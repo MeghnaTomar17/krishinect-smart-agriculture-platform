@@ -1,0 +1,58 @@
+# KrishiNect - Git ignore patterns for local development and secrets
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+ENV/
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+*.log
+npm-debug.log*
+
+# IDE
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+*.swo
+
+# Docker
+*.log
+
+# Datasets (large files - keep structure only in repo)
+datasets/raw/**
+datasets/processed/**
+!datasets/**/README.md
+!datasets/**/.gitkeep
+
+# ML artifacts
+ml-services/**/models/
+ml-services/**/artifacts/
+*.pkl
+*.pt
+*.onnx
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Alembic local overrides (if any)
+alembic.ini.local

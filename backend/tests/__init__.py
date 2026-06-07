@@ -1,0 +1,1 @@
+"""KrishiNect backend test package."""
