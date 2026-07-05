@@ -1,21 +1,13 @@
-"""
-KrishiNect - routers/users.py
-
-Purpose:
-    User profile endpoints
-
-Responsibilities:
-    HTTP routes: /me.
-
-Future Dependencies:
-    users_service
-
-TODOs:
-    - Define APIRouter
-    - Wire to service methods
+"""User profile endpoints."""
 
 from fastapi import APIRouter
 
+from app.core.dependencies import CurrentUser
+from app.schemas.user import UserRead
+
 router = APIRouter()
 
-# TODO: implement endpoints for users
+
+@router.get("/me", response_model=UserRead)
+async def get_current_user_profile(user: CurrentUser) -> UserRead:
+    return UserRead.model_validate(user)

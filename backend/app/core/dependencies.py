@@ -1,63 +1,71 @@
-"""
-KrishiNect - core/dependencies.py
+"""FastAPI dependency injection for DB sessions, auth, and RBAC."""
 
-Purpose:
-    FastAPI dependency injection callables for DB sessions, current user, and RBAC.
-
-Responsibilities:
-    - Provide async DB session per request
-    - Resolve authenticated user from JWT
-    - Enforce farmer/buyer/admin role requirements
-
-Future Dependencies:
-    - All protected routers
-    - security.py for token parsing
-
-TODOs:
-    - Implement get_db, get_current_user, require_role("farmer"|"buyer")
-"""
-
-from typing import Annotated, AsyncGenerator, Optional
+import uuid
+from collections.abc import AsyncGenerator
+from typing import Annotated, Callable
 
 from fastapi import Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordBearer
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
-# TODO: from sqlalchemy.ext.asyncio import AsyncSession
-# TODO: from app.database.session import async_session_maker
+from app.core.config import get_settings
+from app.core.constants import UserRole
+from app.core.security import decode_access_token
+from app.database.session import get_async_session
+from app.models.user import User
+
+settings = get_settings()
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.API_V1_PREFIX}/auth/login")
 
 
-async def get_db() -> AsyncGenerator[None, None]:
-    """Yield database session. TODO: implement with async_session_maker."""
-    # Placeholder – no session yet
-    yield None
+async def get_db() -> AsyncGenerator[AsyncSession, None]:
+    async for session in get_async_session():
+        yield session
 
 
-async def get_current_user_id(
-    # token: str = Depends(oauth2_scheme),
-) -> Optional[str]:
-    """Extract user ID from JWT. TODO: implement."""
-    raise HTTPException(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        detail="Authentication not yet implemented",
+DbSession = Annotated[AsyncSession, Depends(get_db)]
+
+
+async def get_current_user(
+    token: Annotated[str, Depends(oauth2_scheme)],
+    db: DbSession,
+) -> User:
+    credentials_exception = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Could not validate credentials",
+        headers={"WWW-Authenticate": "Bearer"},
     )
+    try:
+        payload = decode_access_token(token)
+        user_id = payload.get("sub")
+        if user_id is None:
+            raise credentials_exception
+        user_uuid = uuid.UUID(str(user_id))
+    except (ValueError, TypeError):
+        raise credentials_exception from None
+
+    result = await db.execute(select(User).where(User.id == user_uuid))
+    user = result.scalar_one_or_none()
+    if user is None or not user.is_active:
+        raise credentials_exception
+    return user
 
 
-def require_farmer(
-    user_id: Annotated[str, Depends(get_current_user_id)],
-) -> str:
-    """Ensure current user has farmer role. TODO: check role claim."""
-    _ = user_id
-    raise HTTPException(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        detail="RBAC not yet implemented",
-    )
+CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
-def require_buyer(
-    user_id: Annotated[str, Depends(get_current_user_id)],
-) -> str:
-    """Ensure current user has buyer role. TODO: check role claim."""
-    _ = user_id
-    raise HTTPException(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        detail="RBAC not yet implemented",
-    )
+def require_role(required_role: UserRole) -> Callable[[User], User]:
+    def dependency(user: CurrentUser) -> User:
+        if user.role != required_role:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Requires {required_role.value} role",
+            )
+        return user
+
+    return dependency
+
+
+RequireFarmer = Annotated[User, Depends(require_role(UserRole.FARMER))]
+RequireBuyer = Annotated[User, Depends(require_role(UserRole.BUYER))]

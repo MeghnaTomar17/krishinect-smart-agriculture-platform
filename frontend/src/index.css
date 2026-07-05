@@ -1,0 +1,182 @@
+:root {
+  font-family: Inter, system-ui, sans-serif;
+  line-height: 1.5;
+  color: #1a2e1a;
+  background: #f4f7f4;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+a {
+  color: #2d6a4f;
+}
+
+.layout-auth {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 2rem;
+}
+
+.layout-auth header {
+  display: none;
+}
+
+.auth-page,
+.page {
+  width: min(720px, 100%);
+  margin: 0 auto;
+}
+
+.auth-form,
+.profile-form {
+  display: grid;
+  gap: 1rem;
+  background: #fff;
+  padding: 1.5rem;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+}
+
+.auth-form label,
+.profile-form label {
+  display: grid;
+  gap: 0.35rem;
+  font-weight: 600;
+}
+
+input,
+select,
+button {
+  font: inherit;
+}
+
+input,
+select {
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #cfd8cf;
+  border-radius: 8px;
+}
+
+button,
+.button-link {
+  display: inline-block;
+  padding: 0.7rem 1rem;
+  border: none;
+  border-radius: 8px;
+  background: #2d6a4f;
+  color: #fff;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.button-link.secondary {
+  background: #52796f;
+}
+
+.form-error {
+  padding: 0.75rem;
+  border-radius: 8px;
+  background: #fdecea;
+  color: #b42318;
+}
+
+.form-success {
+  padding: 0.75rem;
+  border-radius: 8px;
+  background: #ecfdf3;
+  color: #027a48;
+}
+
+.auth-subtitle,
+.page-subtitle,
+.meta-text {
+  color: #5c6b5c;
+}
+
+.layout-dashboard {
+  min-height: 100vh;
+}
+
+.dashboard-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.5rem;
+  background: #1b4332;
+  color: #fff;
+}
+
+.dashboard-header a {
+  color: #d8f3dc;
+}
+
+.brand {
+  font-weight: 700;
+  font-size: 1.1rem;
+  text-decoration: none;
+}
+
+.dashboard-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.dashboard-user {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.dashboard-user button {
+  background: #40916c;
+}
+
+.dashboard-main {
+  padding: 2rem 1.5rem;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+
+.stat-card {
+  background: #fff;
+  padding: 1rem 1.25rem;
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+}
+
+.stat-label {
+  display: block;
+  color: #5c6b5c;
+  margin-bottom: 0.35rem;
+}
+
+.action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.page-loading {
+  padding: 2rem;
+  text-align: center;
+}

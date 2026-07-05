@@ -56,3 +56,7 @@ Thumbs.db
 
 # Alembic local overrides (if any)
 alembic.ini.local
+
+
+#Roadmap
+roadmap.md

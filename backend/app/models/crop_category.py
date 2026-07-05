@@ -1,24 +1,35 @@
-"""
-KrishiNect - models/crop_category.py
+"""Crop category ORM model."""
 
-Purpose:
-    Reference taxonomy for crops in marketplace and mandi modules.
+from __future__ import annotations
 
-Responsibilities:
-    - name, slug, optional parent category
+from typing import TYPE_CHECKING
 
-Future Dependencies:
-    - crop_listing, mandi_price, mandi_service
+from sqlalchemy import ForeignKey, String
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-TODOs:
-    - Seed standard Indian crop categories
-"""
+from app.database.base import Base, UUIDPrimaryKeyMixin
 
-from typing import Optional
+if TYPE_CHECKING:
+    from app.models.crop_listing import CropListing
+    from app.models.mandi_price import MandiPrice
 
 
-class CropCategoryModelPlaceholder:
-    id: Optional[str] = None
-    name: str = ""
-    slug: str = ""
-    parent_id: Optional[str] = None
+class CropCategory(Base, UUIDPrimaryKeyMixin):
+    __tablename__ = "crop_categories"
+
+    name: Mapped[str] = mapped_column(String(128), nullable=False)
+    slug: Mapped[str] = mapped_column(String(128), unique=True, nullable=False)
+    parent_id: Mapped[UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("crop_categories.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+
+    parent: Mapped[CropCategory | None] = relationship(
+        remote_side="CropCategory.id",
+        back_populates="children",
+    )
+    children: Mapped[list[CropCategory]] = relationship(back_populates="parent")
+    crop_listings: Mapped[list[CropListing]] = relationship(back_populates="category")
+    mandi_prices: Mapped[list[MandiPrice]] = relationship(back_populates="crop")

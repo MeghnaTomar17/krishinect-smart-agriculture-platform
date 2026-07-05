@@ -1,17 +1,18 @@
-"""
-KrishiNect - schemas/user.py
+"""User DTOs."""
 
-Purpose:
-    User DTOs for profile and admin views.
+import uuid
+from datetime import datetime
 
-Future Dependencies:
-    - users router, UserContext on frontend
+from pydantic import BaseModel, EmailStr
 
-TODOs:
-    - UserRead, UserUpdate with role constraints
-"""
+from app.core.constants import UserRole
 
-class UserReadPlaceholder:
-    id: str = ""
-    email: str = ""
-    role: str = ""
+
+class UserRead(BaseModel):
+    id: uuid.UUID
+    email: EmailStr
+    role: UserRole
+    is_active: bool
+    created_at: datetime
+
+    model_config = {"from_attributes": True}

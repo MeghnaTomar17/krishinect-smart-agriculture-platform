@@ -1,30 +1,33 @@
-"""
-KrishiNect - schemas/auth.py
+"""Pydantic schemas for authentication."""
 
-Purpose:
-    Pydantic schemas for login, registration, and token responses.
+from pydantic import BaseModel, EmailStr, Field
 
-Responsibilities:
-    - FarmerRegister, BuyerRegister, LoginRequest, TokenResponse
-
-Future Dependencies:
-    - auth router, auth_service
-
-TODOs:
-    - Email validation, password strength rules
-"""
-
-from typing import Optional
-
-# TODO: from pydantic import BaseModel, EmailStr
+from app.core.constants import UserRole
 
 
-class LoginRequestPlaceholder:
-    email: str = ""
-    password: str = ""
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=128)
 
 
-class TokenResponsePlaceholder:
-    access_token: str = ""
+class FarmerRegisterRequest(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=128)
+    display_name: str = Field(min_length=1, max_length=255)
+    phone: str | None = Field(default=None, max_length=32)
+    district: str | None = Field(default=None, max_length=128)
+    state: str | None = Field(default=None, max_length=128)
+
+
+class BuyerRegisterRequest(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=128)
+    display_name: str = Field(min_length=1, max_length=255)
+    organization: str | None = Field(default=None, max_length=255)
+    phone: str | None = Field(default=None, max_length=32)
+
+
+class TokenResponse(BaseModel):
+    access_token: str
     token_type: str = "bearer"
-    role: Optional[str] = None
+    role: UserRole

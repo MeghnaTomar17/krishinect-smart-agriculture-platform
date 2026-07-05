@@ -1,36 +1,42 @@
-"""
-KrishiNect - database/base.py
+"""Declarative base and shared mixins for ORM models."""
 
-Purpose:
-    Declarative base and mixins shared by all ORM models.
-
-Responsibilities:
-    - Base metadata for Alembic autogenerate
-    - Common columns: id, created_at, updated_at
-
-Future Dependencies:
-    - All models in app/models/
-    - alembic/env.py
-
-TODOs:
-    - Add UUID primary keys and soft-delete mixin if required
-"""
-
+import uuid
 from datetime import datetime
-from typing import Any
 
-# TODO: from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
-# TODO: from sqlalchemy import DateTime, func
+from sqlalchemy import DateTime, func
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
-class Base:
-    """Placeholder declarative base. TODO: replace with DeclarativeBase."""
+class Base(DeclarativeBase):
+    pass
 
-    metadata: Any = None  # type: ignore
+
+class UUIDPrimaryKeyMixin:
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
 
 
 class TimestampMixin:
-    """Mixin for audit timestamps. TODO: map columns."""
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
 
-    created_at: datetime
-    updated_at: datetime
+
+class CreatedAtMixin:
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )

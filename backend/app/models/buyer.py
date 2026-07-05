@@ -1,26 +1,31 @@
-"""
-KrishiNect - models/buyer.py
+"""Buyer ORM model."""
 
-Purpose:
-    Buyer profile extension linked to User.
+from __future__ import annotations
 
-Responsibilities:
-    - organization info, contact details
-    - Messaging and marketplace browse context
+import uuid
+from typing import TYPE_CHECKING
 
-Future Dependencies:
-    - buyer_service, buyers router, message.py
+from sqlalchemy import ForeignKey, String
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-TODOs:
-    - Support business vs individual buyer types in schema
-"""
+from app.database.base import Base, CreatedAtMixin, UUIDPrimaryKeyMixin
 
-from typing import Optional
+if TYPE_CHECKING:
+    from app.models.user import User
 
 
-class BuyerModelPlaceholder:
-    id: Optional[str] = None
-    user_id: Optional[str] = None
-    display_name: str = ""
-    organization: Optional[str] = None
-    phone: Optional[str] = None
+class Buyer(Base, UUIDPrimaryKeyMixin, CreatedAtMixin):
+    __tablename__ = "buyers"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        unique=True,
+        nullable=False,
+    )
+    display_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    organization: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    phone: Mapped[str | None] = mapped_column(String(32), nullable=True)
+
+    user: Mapped[User] = relationship(back_populates="buyer")

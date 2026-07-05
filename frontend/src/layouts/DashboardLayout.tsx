@@ -1,21 +1,43 @@
-/**
- * KrishiNect - layouts/DashboardLayout.tsx
- *
- * Purpose: Dashboard shell with nav
- * Responsibilities: Layout wrapper
- * Future Dependencies: react-router
- * TODO: Add navigation
- */
-
-
 import React from 'react';
-import { Outlet } from 'react-router-dom';
+import { Link, Outlet, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 
 export default function DashboardLayout(): React.ReactElement {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login', { replace: true });
+  };
+
+  const homePath = user?.role === 'farmer' ? '/farmer' : '/buyer';
+
   return (
-    <div className="layout-dashboardlayout">
-      <header>KrishiNect</header>
-      <main><Outlet /></main>
+    <div className="layout-dashboard">
+      <header className="dashboard-header">
+        <Link to={homePath} className="brand">
+          KrishiNect
+        </Link>
+        <nav className="dashboard-nav">
+          {user?.role === 'farmer' && <Link to="/farmer">Dashboard</Link>}
+          {user?.role === 'buyer' && <Link to="/buyer">Dashboard</Link>}
+          <Link to="/marketplace">Marketplace</Link>
+          <Link to="/mandi">Mandi Prices</Link>
+          {user?.role === 'farmer' && <Link to="/maps">Farm Map</Link>}
+          <Link to="/messages">Messages</Link>
+          <Link to="/profile">Profile</Link>
+        </nav>
+        <div className="dashboard-user">
+          <span>{user?.email}</span>
+          <button type="button" onClick={handleLogout}>
+            Logout
+          </button>
+        </div>
+      </header>
+      <main className="dashboard-main">
+        <Outlet />
+      </main>
     </div>
   );
 }

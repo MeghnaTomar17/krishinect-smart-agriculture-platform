@@ -1,26 +1,30 @@
-"""
-KrishiNect - models/notification.py
+"""Notification ORM model."""
 
-Purpose:
-    In-app notifications for farmers and buyers.
+from __future__ import annotations
 
-Responsibilities:
-    - type, payload JSON, read flag
-    - Future: push/email channel dispatch
+from typing import TYPE_CHECKING, Any
 
-Future Dependencies:
-    - notification_service, notifications router
+from sqlalchemy import Boolean, ForeignKey, String
+from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-TODOs:
-    - Enum notification types: message, listing, mandi_alert
-"""
+from app.database.base import Base, CreatedAtMixin, UUIDPrimaryKeyMixin
 
-from typing import Any, Optional
+if TYPE_CHECKING:
+    from app.models.user import User
 
 
-class NotificationModelPlaceholder:
-    id: Optional[str] = None
-    user_id: Optional[str] = None
-    type: str = ""
-    payload: Any = None
-    is_read: bool = False
+class Notification(Base, UUIDPrimaryKeyMixin, CreatedAtMixin):
+    __tablename__ = "notifications"
+
+    user_id: Mapped[UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    type: Mapped[str] = mapped_column(String(64), nullable=False)
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    is_read: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+
+    user: Mapped[User] = relationship(back_populates="notifications")

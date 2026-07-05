@@ -1,18 +1,30 @@
-"""
-KrishiNect - schemas/farmer.py
+"""Farmer profile schemas."""
 
-Purpose:
-    Farmer profile request/response schemas.
+import uuid
+from datetime import datetime
 
-Future Dependencies:
-    - farmers router, farmer_service, Profile.tsx
+from pydantic import BaseModel, Field
 
-TODOs:
-    - FarmerCreate, FarmerRead, FarmerUpdate
-"""
 
-class FarmerProfilePlaceholder:
-    display_name: str = ""
-    phone: str | None = None
-    district: str | None = None
-    state: str | None = None
+class FarmerProfileRead(BaseModel):
+    id: uuid.UUID
+    user_id: uuid.UUID
+    display_name: str
+    phone: str | None
+    district: str | None
+    state: str | None
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class FarmerProfileUpdate(BaseModel):
+    display_name: str | None = Field(default=None, min_length=1, max_length=255)
+    phone: str | None = Field(default=None, max_length=32)
+    district: str | None = Field(default=None, max_length=128)
+    state: str | None = Field(default=None, max_length=128)
+
+
+class FarmerStatsRead(BaseModel):
+    listings_count: int
+    active_listings_count: int

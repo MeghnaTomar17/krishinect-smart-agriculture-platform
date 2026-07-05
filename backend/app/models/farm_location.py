@@ -1,27 +1,34 @@
-"""
-KrishiNect - models/farm_location.py
+"""Farm location ORM model with PostGIS geometry."""
 
-Purpose:
-    Geospatial farm parcel storage using PostGIS geometry.
+from __future__ import annotations
 
-Responsibilities:
-    - Point or polygon geometry (GeoAlchemy2)
-    - Link to farmer, optional farm name and area
+from typing import TYPE_CHECKING, Any
 
-Future Dependencies:
-    - gis_service, maps router, geo_utils.py
-    - docs/gis-module.md
+from geoalchemy2 import Geometry
+from sqlalchemy import Float, ForeignKey, String
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-TODOs:
-    - Use Geometry column SRID 4326, GiST index
-"""
+from app.database.base import Base, CreatedAtMixin, UUIDPrimaryKeyMixin
 
-from typing import Any, Optional
+if TYPE_CHECKING:
+    from app.models.farmer import Farmer
 
 
-class FarmLocationModelPlaceholder:
-    id: Optional[str] = None
-    farmer_id: Optional[str] = None
-    name: str = ""
-    geometry: Any = None  # TODO: WKT/GeoJSON via GeoAlchemy2
-    area_hectares: Optional[float] = None
+class FarmLocation(Base, UUIDPrimaryKeyMixin, CreatedAtMixin):
+    __tablename__ = "farm_locations"
+
+    farmer_id: Mapped[UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("farmers.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    geometry: Mapped[Any] = mapped_column(
+        Geometry(geometry_type="GEOMETRY", srid=4326),
+        nullable=False,
+    )
+    area_hectares: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+    farmer: Mapped[Farmer] = relationship(back_populates="farm_locations")

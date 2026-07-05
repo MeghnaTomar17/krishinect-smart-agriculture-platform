@@ -1,18 +1,28 @@
-/**
- * KrishiNect - routes/ProtectedRoutes.tsx
- *
- * Purpose: Auth guard wrapper
- * Responsibilities: Redirect unauthenticated users
- * Future Dependencies: AuthContext
- * TODO: Check JWT
- */
-
-
 import React from 'react';
 import { Navigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import type { UserRole } from '../types/user';
 
-export function ProtectedRoute({ children }: React.PropsWithChildren): React.ReactElement {
-  const isAuthenticated = false; // TODO: read from AuthContext
-  if (!isAuthenticated) return <Navigate to="/login" replace />;
-  return <>{children}</>;
+interface ProtectedRouteProps {
+  children: React.ReactElement;
+  allowedRoles?: UserRole[];
+}
+
+export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps): React.ReactElement {
+  const { isAuthenticated, isLoading, user } = useAuth();
+
+  if (isLoading) {
+    return <div className="page-loading">Loading...</div>;
+  }
+
+  if (!isAuthenticated || !user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (allowedRoles && !allowedRoles.includes(user.role)) {
+    const fallback = user.role === 'farmer' ? '/farmer' : '/buyer';
+    return <Navigate to={fallback} replace />;
+  }
+
+  return children;
 }

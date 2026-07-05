@@ -1,33 +1,35 @@
-"""
-KrishiNect - models/mandi_price.py
+"""Mandi price ORM model."""
 
-Purpose:
-    Mandi (market) price records by state, crop, and date.
-
-Responsibilities:
-    - Historical price storage for charts and future forecasting
-    - State and mandi market identifiers
-
-Future Dependencies:
-    - mandi_service, price_forecasting AI placeholder
-    - docs/database-schema.md mandi_prices
-
-TODOs:
-    - Partitioning by date for scale
-    - Composite index (state, crop_id, price_date)
-"""
+from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
-from typing import Optional
+from typing import TYPE_CHECKING
+
+from sqlalchemy import Date, ForeignKey, Numeric, String
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.database.base import Base, UUIDPrimaryKeyMixin
+
+if TYPE_CHECKING:
+    from app.models.crop_category import CropCategory
 
 
-class MandiPriceModelPlaceholder:
-    id: Optional[str] = None
-    crop_id: Optional[str] = None
-    state: str = ""
-    mandi_name: Optional[str] = None
-    price_min: Optional[Decimal] = None
-    price_max: Optional[Decimal] = None
-    price_modal: Optional[Decimal] = None
-    price_date: Optional[date] = None
+class MandiPrice(Base, UUIDPrimaryKeyMixin):
+    __tablename__ = "mandi_prices"
+
+    crop_id: Mapped[UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("crop_categories.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    state: Mapped[str] = mapped_column(String(128), nullable=False, index=True)
+    mandi_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    price_min: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    price_max: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    price_modal: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    price_date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
+
+    crop: Mapped[CropCategory] = relationship(back_populates="mandi_prices")

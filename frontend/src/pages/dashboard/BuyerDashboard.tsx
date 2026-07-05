@@ -1,21 +1,42 @@
-/**
- * KrishiNect - pages/dashboard/BuyerDashboard.tsx
- *
- * Purpose: Buyer dashboard shell
- * Responsibilities: Render BuyerDashboard UI shell
- * Future Dependencies: DashboardLayout
- * TODO: Implement UI and API wiring in Phase 1
- */
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { authService, type BuyerProfile } from '../../services/authService';
+import { getErrorMessage } from '../../services/api';
 
-
-import React from 'react';
-
-/** Placeholder page – no business logic */
 export default function BuyerDashboard(): React.ReactElement {
+  const [profile, setProfile] = useState<BuyerProfile | null>(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const profileData = await authService.getBuyerProfile();
+        setProfile(profileData);
+      } catch (err) {
+        setError(getErrorMessage(err));
+      }
+    };
+    void load();
+  }, []);
+
   return (
-    <div className="krishinect-page krishinect-buyerdashboard">
-      <h1>BuyerDashboard</h1>
-      <p>TODO: Phase 1 – implement buyer dashboard shell</p>
+    <div className="page">
+      <h1>Buyer Dashboard</h1>
+      {error && <div className="form-error">{error}</div>}
+      {profile && (
+        <p className="page-subtitle">
+          Welcome, {profile.display_name}
+          {profile.organization ? ` · ${profile.organization}` : ''}
+        </p>
+      )}
+      <div className="action-row">
+        <Link className="button-link" to="/marketplace">
+          Browse crop listings
+        </Link>
+        <Link className="button-link secondary" to="/mandi">
+          View mandi prices
+        </Link>
+      </div>
     </div>
   );
 }

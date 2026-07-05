@@ -1,17 +1,13 @@
-"""
-KrishiNect - tests/conftest.py
+"""Pytest fixtures."""
 
-Purpose:
-    Pytest fixtures
+import pytest
+from httpx import ASGITransport, AsyncClient
 
-Responsibilities:
-    Shared test client and DB
+from app.main import app
 
-Future Dependencies:
-    FastAPI app
 
-TODOs:
-    - AsyncClient fixture
-    - Test DB with PostGIS
-
-# TODO: pytest fixtures
+@pytest.fixture
+async def client() -> AsyncClient:
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        yield ac
