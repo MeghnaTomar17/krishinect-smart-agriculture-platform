@@ -1,9 +1,11 @@
 import React from 'react';
 import { Link, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useUnreadMessages } from '../hooks/useUnreadMessages';
 
 export default function DashboardLayout(): React.ReactElement {
   const { user, logout } = useAuth();
+  const { unreadCount } = useUnreadMessages();
   const navigate = useNavigate();
 
   const handleLogout = () => {
@@ -23,9 +25,14 @@ export default function DashboardLayout(): React.ReactElement {
           {user?.role === 'farmer' && <Link to="/farmer">Dashboard</Link>}
           {user?.role === 'buyer' && <Link to="/buyer">Dashboard</Link>}
           <Link to="/marketplace">Marketplace</Link>
+          {user?.role === 'farmer' && <Link to="/marketplace/mine">My Listings</Link>}
           <Link to="/mandi">Mandi Prices</Link>
+          {user?.role === 'farmer' && <Link to="/crop-recommendation">Crop Recommendation</Link>}
           {user?.role === 'farmer' && <Link to="/maps">Farm Map</Link>}
-          <Link to="/messages">Messages</Link>
+          <Link to="/messages">
+            Messages
+            {unreadCount > 0 && <span className="nav-badge">{unreadCount}</span>}
+          </Link>
           <Link to="/profile">Profile</Link>
         </nav>
         <div className="dashboard-user">

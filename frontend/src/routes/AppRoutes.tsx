@@ -14,7 +14,9 @@ import Chat from '../pages/messages/Chat';
 import CropDetails from '../pages/marketplace/CropDetails';
 import CropListings from '../pages/marketplace/CropListings';
 import CreateListing from '../pages/marketplace/CreateListing';
+import MyListings from '../pages/marketplace/MyListings';
 import Profile from '../pages/profile/Profile';
+import CropRecommendation from '../pages/recommendation/CropRecommendation';
 import { ProtectedRoute } from './ProtectedRoutes';
 
 function HomeRedirect(): React.ReactElement {
@@ -57,7 +59,14 @@ export default function AppRoutes(): React.ReactElement {
             }
           />
           <Route path="/marketplace" element={<CropListings />} />
-          <Route path="/marketplace/:id" element={<CropDetails />} />
+          <Route
+            path="/marketplace/mine"
+            element={
+              <ProtectedRoute allowedRoles={['farmer']}>
+                <MyListings />
+              </ProtectedRoute>
+            }
+          />
           <Route
             path="/marketplace/create"
             element={
@@ -66,7 +75,16 @@ export default function AppRoutes(): React.ReactElement {
               </ProtectedRoute>
             }
           />
+          <Route path="/marketplace/:id" element={<CropDetails />} />
           <Route path="/mandi" element={<MandiPrices />} />
+          <Route
+            path="/crop-recommendation"
+            element={
+              <ProtectedRoute allowedRoles={['farmer']}>
+                <CropRecommendation />
+              </ProtectedRoute>
+            }
+          />
           <Route
             path="/maps"
             element={

@@ -3,7 +3,7 @@
 from functools import lru_cache
 from typing import Optional
 
-from pydantic import field_validator
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -23,7 +23,13 @@ class Settings(BaseSettings):
     CORS_ORIGINS: list[str] = ["http://localhost:5173", "http://localhost:3000"]
     LOG_LEVEL: str = "INFO"
     SRID_DEFAULT: int = 4326
-    ML_CROP_RECOMMENDATION_URL: Optional[str] = None
+    UPLOAD_DIR: str = "uploads"
+    MAX_UPLOAD_SIZE_MB: int = 5
+    ALLOWED_IMAGE_TYPES: list[str] = ["image/jpeg", "image/png", "image/webp"]
+    ML_CROP_RECOMMENDATION_URL: str = Field(
+        default="http://127.0.0.1:8001",
+        validation_alias=AliasChoices("ML_CROP_RECOMMENDATION_URL", "CROP_RECOMMENDATION_SERVICE_URL"),
+    )
     ML_YIELD_PREDICTION_URL: Optional[str] = None
 
     @field_validator("CORS_ORIGINS", mode="before")

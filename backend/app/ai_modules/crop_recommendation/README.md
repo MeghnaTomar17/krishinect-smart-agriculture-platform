@@ -1,13 +1,13 @@
 # Crop Recommendation
 
 ## Purpose
-Phase 2 placeholder adapter for Crop Recommendation.
+HTTP adapter for the standalone packaged Crop Recommendation ML service.
 
 ## Contains
 __init__.py, client.py placeholders.
 
 ## Responsibilities
-Soil/weather-based crop suggestions. (not implemented).
+Forward backend requests to the ML service without importing sklearn, joblib, model artifacts, datasets, or notebooks.
 
 ## Future Expansion
-Call ml-services/crop_recommendation over HTTP.
+The backend owns request validation and error translation; the ML service owns model inference.
