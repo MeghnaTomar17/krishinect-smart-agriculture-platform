@@ -1,0 +1,25 @@
+{
+  "raw_sha256_before": "CE698D31A9D3544AAA8E149DA2DE1321CBB9E840020574654BC52D59CA691003",
+  "raw_sha256_after": "CE698D31A9D3544AAA8E149DA2DE1321CBB9E840020574654BC52D59CA691003",
+  "strategies": [
+    "Control",
+    "Balanced",
+    "Balanced Subsample"
+  ],
+  "smote_decision": "SMOTE was not used because imbalanced-learn is unavailable; unsafe interpolation of one-hot categorical features is intentionally avoided.",
+  "minority_definition": "Training support < median (85)",
+  "selection_rule": "Macro F1 gain >= 0.01, positive minority mean F1 change, weighted F1 change >= -0.01, macro F1 std change <= 0.03.",
+  "selected_strategy": "Control",
+  "test_evaluation_note": "Historical control test result reused; no test data was re-evaluated.",
+  "leakage_audit": {
+    "raw_unchanged": true,
+    "link_absent": true,
+    "target_absent": true,
+    "cv_uses_training_only": true,
+    "preprocessing_fitted_inside_each_fold_pipeline": true,
+    "smote_training_only_if_present": true,
+    "test_untouched_during_selection": true,
+    "no_rows_deleted": true,
+    "no_classes_merged": true
+  }
+}

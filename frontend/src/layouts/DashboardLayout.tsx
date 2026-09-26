@@ -28,6 +28,7 @@ export default function DashboardLayout(): React.ReactElement {
           {user?.role === 'farmer' && <Link to="/marketplace/mine">My Listings</Link>}
           <Link to="/mandi">Mandi Prices</Link>
           {user?.role === 'farmer' && <Link to="/crop-recommendation">Crop Recommendation</Link>}
+          {user?.role === 'farmer' && <Link to="/fertilizer-recommendation">Fertilizer Recommendation</Link>}
           {user?.role === 'farmer' && <Link to="/maps">Farm Map</Link>}
           <Link to="/messages">
             Messages

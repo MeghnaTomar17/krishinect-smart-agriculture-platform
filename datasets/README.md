@@ -4,17 +4,15 @@
 
 Staging area for agricultural datasets used by mandi price modules and future ML pipelines.
 
-## Contains
+## Dataset policy
 
-- `raw/` – Unprocessed source data (gitignored large files)
-- `processed/` – Cleaned datasets for training (gitignored)
-- `.gitkeep` files to preserve directory structure
+- `raw/` contains immutable source datasets.
+- `processed/` contains reproducible derived datasets.
 
-## Responsibilities
+Document data provenance and licensing, and version large binaries outside Git. Neither directory may contain silently modified source data.
 
-- Document data provenance and licensing
-- Version datasets outside git for large binaries
+## Future expansion
 
-## Future Expansion
-
-- DVC or lakehouse integration, crop disease image datasets, soil/weather feature stores
+- DVC or lakehouse integration
+- Crop disease image datasets
+- Soil and weather feature stores

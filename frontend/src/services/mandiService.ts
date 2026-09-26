@@ -1,14 +1,40 @@
-/**
- * KrishiNect - services/mandiService.ts
- *
- * Purpose: Mandi API
- * Responsibilities: HTTP client methods
- * Future Dependencies: api.ts
- * TODO: Add typed methods
- */
+import { api } from './api';
+import type {
+  MandiDashboardCard,
+  MandiFilterOptions,
+  MandiFilters,
+  MandiPrice,
+  MandiTrend,
+} from '../types/mandi';
+import type { PaginatedResponse } from '../types/marketplace';
 
-
-// TODO: import axios from 'axios';
 export const mandiService = {
-  notImplemented: async () => { throw new Error('Phase 1: implement mandiService'); },
+  async getPrices(filters: MandiFilters = {}): Promise<PaginatedResponse<MandiPrice>> {
+    const { data } = await api.get<PaginatedResponse<MandiPrice>>('/api/v1/mandi/prices', {
+      params: filters,
+    });
+    return data;
+  },
+
+  async getFilters(): Promise<MandiFilterOptions> {
+    const { data } = await api.get<MandiFilterOptions>('/api/v1/mandi/filters');
+    return data;
+  },
+
+  async getHistory(params: {
+    crop_id: string;
+    state: string;
+    district?: string;
+    days?: number;
+  }): Promise<MandiTrend> {
+    const { data } = await api.get<MandiTrend>('/api/v1/mandi/history', { params });
+    return data;
+  },
+
+  async getDashboard(state?: string, limit = 6): Promise<MandiDashboardCard[]> {
+    const { data } = await api.get<MandiDashboardCard[]>('/api/v1/mandi/dashboard', {
+      params: { state, limit },
+    });
+    return data;
+  },
 };

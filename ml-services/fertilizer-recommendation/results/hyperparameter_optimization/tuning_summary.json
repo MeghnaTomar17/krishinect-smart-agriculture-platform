@@ -1,0 +1,39 @@
+{
+  "search_budget": 24,
+  "control_parameters": {
+    "n_estimators": 200,
+    "random_state": 42,
+    "class_weight": null
+  },
+  "best_candidate_parameters": {
+    "n_estimators": "350",
+    "min_samples_split": "2",
+    "min_samples_leaf": "1",
+    "max_features": null,
+    "max_depth": 15,
+    "bootstrap": "True",
+    "random_state": 42,
+    "class_weight": null,
+    "n_jobs": -1
+  },
+  "selected_configuration": "Fixed Extra Trees Control",
+  "acceptance_decision": {
+    "macro_f1_gain": -0.048594088950049685,
+    "macro_f1_std_change": 0.012601083911084686,
+    "balanced_accuracy_change": -0.03918701132038316,
+    "weighted_f1_change": -0.04711118554257898,
+    "tuned_train_to_cv_gap": 0.0990453144839677,
+    "accepted": "False"
+  },
+  "leakage_audit": {
+    "raw_unchanged": true,
+    "test_set_not_loaded_or_used": true,
+    "link_absent": true,
+    "target_absent": true,
+    "preprocessing_fitted_within_training_pipelines": true,
+    "training_only_cv": true,
+    "no_resampling": true,
+    "no_class_deletion": true,
+    "no_target_derived_features": true
+  }
+}

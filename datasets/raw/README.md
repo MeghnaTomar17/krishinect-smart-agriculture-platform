@@ -1,17 +1,5 @@
 # Raw Datasets
 
-## Purpose
+This directory contains immutable source files for mandi imports and future ML training. Document each source's origin, license, and refresh cadence in the parent dataset documentation.
 
-Unprocessed source files for mandi imports and future ML training.
-
-## Contains
-
-- External CSV/JSON/API dumps (gitignored when large)
-
-## Responsibilities
-
-- Document source, license, and refresh cadence in parent `datasets/README.md`
-
-## Future Expansion
-
-- Automated ingestion jobs from government open data portals
+Do not silently modify source data. Create reproducible derivatives in `../processed/` instead.

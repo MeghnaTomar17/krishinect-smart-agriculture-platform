@@ -1,0 +1,29 @@
+{
+  "raw_sha256_before": "CE698D31A9D3544AAA8E149DA2DE1321CBB9E840020574654BC52D59CA691003",
+  "raw_sha256_after": "CE698D31A9D3544AAA8E149DA2DE1321CBB9E840020574654BC52D59CA691003",
+  "models_compared": [
+    "Extra Trees Control",
+    "HistGradientBoosting",
+    "GradientBoosting",
+    "Random Forest"
+  ],
+  "external_library_status": {
+    "CatBoost": false,
+    "XGBoost": true,
+    "LightGBM": false
+  },
+  "selected_model": "Extra Trees Control",
+  "selection_rule": "Macro F1 gain >= 0.01, macro F1 std increase <= 0.03, no balanced-accuracy or weighted-F1 reduction.",
+  "test_evaluation_note": "Historical Extra Trees test result reused; test data was not re-evaluated.",
+  "leakage_audit": {
+    "raw_unchanged": true,
+    "link_absent": true,
+    "target_absent": true,
+    "preprocessing_inside_training_pipelines": true,
+    "cv_training_only": true,
+    "test_untouched_during_selection": true,
+    "no_resampling": true,
+    "no_class_deletion": true,
+    "no_target_derived_features": true
+  }
+}

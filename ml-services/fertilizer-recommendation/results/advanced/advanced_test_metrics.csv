@@ -1,0 +1,2 @@
+Model,Accuracy,Balanced_Accuracy,Macro_Precision,Macro_Recall,Macro_F1,Weighted_F1
+Extra Trees Control (historical reference),0.9545957918050941,0.9778605738230964,0.965225550485085,0.9778605738230964,0.9712069137838837,0.954612587030303

@@ -2,8 +2,10 @@
 
 # Environment
 .env
+.env.*
 .env.local
 .env.*.local
+!.env.example
 
 # Python
 __pycache__/
@@ -44,11 +46,19 @@ datasets/processed/**
 !datasets/**/.gitkeep
 
 # ML artifacts
-ml-services/**/models/
-ml-services/**/artifacts/
+ml-services/*/models/*
+ml-services/**/artifacts/*
+!ml-services/**/artifacts/.gitkeep
+!ml-services/**/artifacts/crop-recommendation/
+!ml-services/**/artifacts/crop-recommendation/model.joblib
+!ml-services/**/artifacts/crop-recommendation/metadata.json
+!ml-services/**/artifacts/crop-recommendation/manifest.json
 *.pkl
 *.pt
 *.onnx
+
+# Jupyter
+.ipynb_checkpoints/
 
 # OS
 .DS_Store
@@ -60,3 +70,9 @@ alembic.ini.local
 
 #Roadmap
 roadmap.md
+
+
+# Fertilizer Recommendation local data
+ml-services/fertilizer-recommendation/data/**
+!ml-services/fertilizer-recommendation/data/**/README.md
+!ml-services/fertilizer-recommendation/data/**/.gitkeep

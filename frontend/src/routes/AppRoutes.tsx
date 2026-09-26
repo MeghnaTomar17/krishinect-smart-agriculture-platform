@@ -17,6 +17,7 @@ import CreateListing from '../pages/marketplace/CreateListing';
 import MyListings from '../pages/marketplace/MyListings';
 import Profile from '../pages/profile/Profile';
 import CropRecommendation from '../pages/recommendation/CropRecommendation';
+import FertilizerRecommendation from '../pages/recommendation/FertilizerRecommendation';
 import { ProtectedRoute } from './ProtectedRoutes';
 
 function HomeRedirect(): React.ReactElement {
@@ -82,6 +83,14 @@ export default function AppRoutes(): React.ReactElement {
             element={
               <ProtectedRoute allowedRoles={['farmer']}>
                 <CropRecommendation />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/fertilizer-recommendation"
+            element={
+              <ProtectedRoute allowedRoles={['farmer']}>
+                <FertilizerRecommendation />
               </ProtectedRoute>
             }
           />

@@ -1,0 +1,28 @@
+Strategy,Fertilizer,Precision,Recall,F1,Support,Train Support,Minority definition,F1 Change vs Control
+Control,10:10:10 NPK,0.975609756097561,1.0,0.9876543209876543,40.0,40,Training support < median (85),0.0
+Control,13:32:26 NPK,1.0,1.0,1.0,53.0,53,Training support < median (85),0.0
+Control,18:46:00 NPK,1.0,0.8,0.8888888888888888,5.0,5,Training support < median (85),0.0
+Control,20:20:20 NPK,1.0,1.0,1.0,12.0,12,Training support < median (85),0.0
+Control,Ammonium Sulphate,1.0,1.0,1.0,40.0,40,Training support < median (85),0.0
+Control,Ferrous Sulphate,0.9259259259259259,0.9259259259259259,0.9259259259259259,54.0,54,Training support < median (85),0.0
+Control,Hydrated Lime,1.0,0.95,0.9743589743589743,20.0,20,Training support < median (85),0.0
+Control,Sulphur,0.8333333333333334,1.0,0.9090909090909091,5.0,5,Training support < median (85),0.0
+Control,White Potash,0.75,0.6,0.6666666666666666,15.0,15,Training support < median (85),0.0
+Balanced,10:10:10 NPK,0.975609756097561,1.0,0.9876543209876543,40.0,40,Training support < median (85),0.0
+Balanced,13:32:26 NPK,1.0,1.0,1.0,53.0,53,Training support < median (85),0.0
+Balanced,18:46:00 NPK,1.0,0.6,0.75,5.0,5,Training support < median (85),-0.13888888888888884
+Balanced,20:20:20 NPK,1.0,1.0,1.0,12.0,12,Training support < median (85),0.0
+Balanced,Ammonium Sulphate,0.9523809523809523,1.0,0.975609756097561,40.0,40,Training support < median (85),-0.024390243902439046
+Balanced,Ferrous Sulphate,0.9433962264150944,0.9259259259259259,0.9345794392523364,54.0,54,Training support < median (85),0.008653513326410511
+Balanced,Hydrated Lime,1.0,0.95,0.9743589743589743,20.0,20,Training support < median (85),0.0
+Balanced,Sulphur,0.7142857142857143,1.0,0.8333333333333334,5.0,5,Training support < median (85),-0.07575757575757569
+Balanced,White Potash,0.6,0.6,0.6,15.0,15,Training support < median (85),-0.06666666666666665
+Balanced Subsample,10:10:10 NPK,0.975609756097561,1.0,0.9876543209876543,40.0,40,Training support < median (85),0.0
+Balanced Subsample,13:32:26 NPK,1.0,1.0,1.0,53.0,53,Training support < median (85),0.0
+Balanced Subsample,18:46:00 NPK,1.0,0.6,0.75,5.0,5,Training support < median (85),-0.13888888888888884
+Balanced Subsample,20:20:20 NPK,1.0,1.0,1.0,12.0,12,Training support < median (85),0.0
+Balanced Subsample,Ammonium Sulphate,0.9523809523809523,1.0,0.975609756097561,40.0,40,Training support < median (85),-0.024390243902439046
+Balanced Subsample,Ferrous Sulphate,0.9433962264150944,0.9259259259259259,0.9345794392523364,54.0,54,Training support < median (85),0.008653513326410511
+Balanced Subsample,Hydrated Lime,1.0,0.95,0.9743589743589743,20.0,20,Training support < median (85),0.0
+Balanced Subsample,Sulphur,0.7142857142857143,1.0,0.8333333333333334,5.0,5,Training support < median (85),-0.07575757575757569
+Balanced Subsample,White Potash,0.6,0.6,0.6,15.0,15,Training support < median (85),-0.06666666666666665

@@ -1,17 +1,5 @@
 # Processed Datasets
 
-## Purpose
+This directory contains reproducible, feature-ready datasets derived from `../raw/` for future ML pipelines.
 
-Cleaned, feature-ready datasets derived from `raw/`.
-
-## Contains
-
-- Normalized tables and parquet exports (gitignored when large)
-
-## Responsibilities
-
-- Feed `ml-services` training pipelines in Phase 2
-
-## Future Expansion
-
-- DVC pipelines and dataset versioning
+Record each derivation so source data is never silently modified. Large dataset files remain outside Git while the directory structure and documentation are retained.

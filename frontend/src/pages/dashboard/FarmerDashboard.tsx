@@ -90,6 +90,9 @@ export default function FarmerDashboard(): React.ReactElement {
         <Link className="button-link secondary" to="/crop-recommendation">
           Crop recommendation
         </Link>
+        <Link className="button-link secondary" to="/fertilizer-recommendation">
+          Fertilizer recommendation
+        </Link>
         <Link className="button-link secondary" to="/messages">
           Messages
         </Link>

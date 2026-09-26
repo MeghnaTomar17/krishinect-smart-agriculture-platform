@@ -13,7 +13,7 @@ from app.core.config import get_settings
 from app.database.migrations import run_migrations
 from app.database.seed import seed_mandi_prices
 from app.database.session import get_async_session
-from app.routers import auth, buyers, crops, farmers, mandi, maps, messages, recommendations, users
+from app.routers import auth, buyers, crops, farmers, fertilizer_recommendations, mandi, maps, messages, recommendations, users
 
 settings = get_settings()
 
@@ -88,3 +88,4 @@ app.include_router(mandi.router, prefix=f"{settings.API_V1_PREFIX}/mandi", tags=
 app.include_router(maps.router, prefix=f"{settings.API_V1_PREFIX}/maps", tags=["GIS"])
 app.include_router(messages.router, prefix=f"{settings.API_V1_PREFIX}/messages", tags=["Messages"])
 app.include_router(recommendations.router, prefix=f"{settings.API_V1_PREFIX}/crop-recommendation", tags=["Crop Recommendation"])
+app.include_router(fertilizer_recommendations.router, prefix=f"{settings.API_V1_PREFIX}/fertilizer-recommendation", tags=["Fertilizer Recommendation"])

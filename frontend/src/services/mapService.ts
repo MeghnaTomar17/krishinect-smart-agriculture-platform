@@ -1,14 +1,30 @@
-/**
- * KrishiNect - services/mapService.ts
- *
- * Purpose: GIS API
- * Responsibilities: HTTP client methods
- * Future Dependencies: api.ts
- * TODO: Add typed methods
- */
+import { api } from './api';
+import type {
+  FarmLocationCreatePayload,
+  GeoJSONFeature,
+  GeoJSONFeatureCollection,
+} from '../types/map';
 
-
-// TODO: import axios from 'axios';
 export const mapService = {
-  notImplemented: async () => { throw new Error('Phase 1: implement mapService'); },
+  async listFarms(): Promise<GeoJSONFeatureCollection> {
+    const { data } = await api.get<GeoJSONFeatureCollection>('/api/v1/maps/farms');
+    return data;
+  },
+
+  async createFarm(payload: FarmLocationCreatePayload): Promise<GeoJSONFeature> {
+    const { data } = await api.post<GeoJSONFeature>('/api/v1/maps/farms', payload);
+    return data;
+  },
+
+  async updateFarm(
+    farmId: string,
+    payload: Partial<FarmLocationCreatePayload>,
+  ): Promise<GeoJSONFeature> {
+    const { data } = await api.put<GeoJSONFeature>(`/api/v1/maps/farms/${farmId}`, payload);
+    return data;
+  },
+
+  async deleteFarm(farmId: string): Promise<void> {
+    await api.delete(`/api/v1/maps/farms/${farmId}`);
+  },
 };

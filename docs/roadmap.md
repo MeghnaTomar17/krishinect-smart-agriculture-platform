@@ -7,15 +7,15 @@
 | Area | Deliverables | Status |
 |------|--------------|--------|
 | Scaffold | Folder structure, docs, placeholders | ✅ Complete |
-| Auth | JWT, farmer/buyer registration, RBAC | 🔲 TODO |
-| Farmer dashboard | Profile, listings, basic stats | 🔲 TODO |
-| Buyer dashboard | Browse, search, filter, contact | 🔲 TODO |
-| Marketplace | CRUD listings, categories, pricing | 🔲 TODO |
-| Mandi | API layer, state/crop filter, history-ready schema | 🔲 TODO |
-| GIS | PostGIS + Leaflet, farm storage | 🔲 TODO |
-| Messaging | Internal buyer ↔ farmer messages | 🔲 TODO |
-| Deployment | Docker Compose, env templates | 🔲 Partial |
-| Tests | API integration tests | 🔲 TODO |
+| Auth | JWT, farmer/buyer registration, RBAC | ✅ Complete (M1) |
+| Farmer dashboard | Profile, listings, basic stats | ✅ Complete (M1–M2) |
+| Buyer dashboard | Browse, search, filter, contact | ✅ Complete (M2–M3) |
+| Marketplace | CRUD listings, categories, pricing | ✅ Complete (M2) |
+| Mandi | API layer, state/crop filter, history-ready schema | ✅ Complete (M2) |
+| GIS | PostGIS + Leaflet, farm storage | ✅ Complete (M3) |
+| Messaging | Internal buyer ↔ farmer messages | ✅ Complete (M3) |
+| Deployment | Docker Compose, env templates | 🔲 Partial (M4) |
+| Tests | API integration tests | 🔲 Partial (M4 – auth, crops, mandi, maps, messages) |
 
 ## Phase 2 – AI & Intelligence (Placeholders Only)
 

@@ -1,0 +1,66 @@
+{
+  "raw_sha256_before": "CE698D31A9D3544AAA8E149DA2DE1321CBB9E840020574654BC52D59CA691003",
+  "raw_sha256_after": "CE698D31A9D3544AAA8E149DA2DE1321CBB9E840020574654BC52D59CA691003",
+  "models_cross_validated": [
+    "Logistic Regression",
+    "Decision Tree",
+    "Random Forest",
+    "Extra Trees",
+    "HistGradientBoosting",
+    "Dummy (most_frequent)"
+  ],
+  "selected_by_training_cv": {
+    "model": "Extra Trees",
+    "feature_set": "Original",
+    "cv_macro_f1": 0.9260590671319979,
+    "cv_macro_f1_std": 0.048113304753845884
+  },
+  "final_baseline_test_metrics": {
+    "Accuracy": 0.9545957918050941,
+    "Balanced_Accuracy": 0.9778605738230964,
+    "Macro_Precision": 0.965225550485085,
+    "Macro_Recall": 0.9778605738230964,
+    "Macro_F1": 0.9712069137838837,
+    "Weighted_F1": 0.954612587030303
+  },
+  "weakest_classes_by_test_f1": [
+    {
+      "Fertilizer": "Chilated Micronutrient",
+      "Test Support": 22.0,
+      "F1": 0.8936170212765957
+    },
+    {
+      "Fertilizer": "SSP",
+      "Test Support": 83.0,
+      "F1": 0.896969696969697
+    },
+    {
+      "Fertilizer": "10:26:26 NPK",
+      "Test Support": 31.0,
+      "F1": 0.9032258064516129
+    },
+    {
+      "Fertilizer": "MOP",
+      "Test Support": 114.0,
+      "F1": 0.9553571428571429
+    },
+    {
+      "Fertilizer": "Urea",
+      "Test Support": 273.0,
+      "F1": 0.9555555555555556
+    }
+  ],
+  "overlap_audit": {
+    "original": {
+      "test_rows_with_train_feature_match": 1,
+      "unique_overlapping_feature_rows": 1
+    },
+    "engineered": {
+      "test_rows_with_train_feature_match": 1,
+      "unique_overlapping_feature_rows": 1
+    }
+  },
+  "class_imbalance_strategy": "No resampling or class weights in baseline experiments.",
+  "test_set_usage": "One final evaluation after training-only CV selected the configuration.",
+  "models_trained": true
+}
