@@ -1,6 +1,6 @@
 # R04 independent M03 continuation checkpoint
 
-Preserved separately from R01 to allow independent scoped commits. Current status (27 December 2026 IST): owner training completed, selected M03 candidate and saved evaluation independently checked, standalone CPU inference tests passed. See final section for current evidence; earlier preparation and owner instructions are historical only. This is not complete R04 acceptance (M04-M06 remain pending) or a change to the master roadmap.
+Preserved separately from R01 to allow independent scoped commits. Current status (27 December 2026 IST): owner training completed, selected M03 candidate and saved evaluation independently checked, standalone CPU inference tests passed and committed on main at `20a73cf`. Only overnight handoff documentation pending commit. See final section for current evidence; earlier preparation and owner instructions are historical only. This is not complete R04 acceptance (M04-M06 remain pending) or a change to the master roadmap.
 
 ## Independent R04 — M03 continuation preparation (26 December 2026)
 
@@ -71,7 +71,7 @@ Local verification: all notebook code cells compiled; Windows original checkpoin
 
 ## Current checkpoint - M03 owner training and standalone inference (27 December 2026 IST)
 
-R01/G1 is accepted and committed on main at actual HEAD `762c162` (fix(foundation): stabilize auth sessions and close R01 acceptance). Earlier pending-commit and running-Colab descriptions above are historical. No Git writes or push were performed. R02-R10, F01-F27 and all six ML modules remain in scope.
+R01/G1 is accepted and was committed on main at checkpoint `762c162` (fix(foundation): stabilize auth sessions and close R01 acceptance). Earlier pending-commit and running-Colab descriptions above are historical. No Git writes or push were performed. R02-R10, F01-F27 and all six ML modules remain in scope.
 
 Owner supplied the completed Colab run as an extracted directory `continuation_cnn/continuation_from_run_20261216_153918`. Imported into ignored `ml-services/disease-detection/experiments/cnn_v1/runs/continuation_from_run_20261216_153918` without overwriting original files: 75 files, 185,340,740 bytes, all source/destination hashes matched. Original ZIP could not be materialized; archive CRC is not independently verified. Original extraction remains untracked: do not stage it. All three independently supplied selected-checkpoint/model/weight SHA-256 values and five export manifest entries matched; frozen class mapping, preprocessing, split canonical/per-split checksums and counts matched. Epoch generation SHA records, validation selection, saved validation/test prediction identities, report metrics, confusion and per-class CSV and selected weights equality checked. No test inference or retraining.
 
@@ -81,4 +81,56 @@ Standalone module-local FastAPI service now provides verified liveness/readiness
 
 UI design master reconciled with detailed owner specification in a separate docs-only scope; UI-01–03 remain open; UI-04/05 observations to reproduce. The proposed design and schedule are not implemented or committed release dates. No R02, M04–M06 training, M01/M02 retraining, shared schema/backend/frontend changes, deployment or push. R04 is partial: M03 standalone candidate verified, R08 platform integration pending; M04/M05/M06 acquisition, contract and training remain outstanding. Public model distribution requires attribution/share-alike review; not field-validated/calibrated, no diagnosis guarantees.
 
-Next: owner reviews and makes separate design, notebook-preparation, and standalone M03 service commits. Then obtain explicit authorization for R02.1 field-first GIS and history contract review, while M04-M06 dataset qualification remains independent. R08 integrates M03 only after approved R02 field/history and gateway/RBAC contract; owner acceptance and release gates remain separate.
+Historical next action (since completed by owner): review and commit the separate design, notebook-preparation and standalone M03 service scopes. Then obtain explicit authorization for R02.1 field-first GIS and history contract review, while M04-M06 dataset qualification remains independent. R08 integrates M03 only after approved R02 field/history and gateway/RBAC contract; owner acceptance and release gates remain separate.
+
+## Overnight checkpoint and transfer - 27 December 2026 IST (supersedes earlier pending-commit instructions)
+
+**Current verified repository checkpoint:** branch main at `20a73cf`; the local origin/main tracking ref also resolves to `20a73cf` (no fetch or push performed). On wrap-up entry, the index and tracked worktree were clean; the only untracked item was the intentionally preserved `continuation_cnn/` extraction. The three previously requested scoped commits are already present:
+
+| Commit | Completed scope |
+|---|---|
+| `762c162` | R01 foundation/session stabilization; G1 accepted on owner evidence |
+| `d5c46b0` | Detailed frontend design and interaction master |
+| `b99d52e` | Restartable Windows/Colab M03 continuation notebook, helper and tests |
+| `20a73cf` | Verified M03 candidate, serving source, tests, model card, contract and handoff |
+
+Do not run the historical staging commands for those commits again. This wrap-up changes only the four engineering handoff/log/plan documents. No application or ML code, notebooks, datasets, checkpoints, extracted files or artifacts changed.
+
+**Fresh read-only checks:** source and imported experiment directories each contain 75 files and 185,340,740 bytes; every corresponding SHA-256 matched, zero missing/mismatched files. All five pinned export manifest files were rehashed successfully, and the selected best checkpoint SHA-256 still matches the owner-provided value. The imported run, raw dataset and frozen split manifest are Git-ignored; the owner extraction is untracked, not ignored. No archive ZIP/CRC attestation, training, test-set inference, database access, service startup, clean dependency install, browser verification or new automated test execution in this wrap-up.
+
+**Prior verified evidence remains applicable to the unchanged committed code:** R01 230 distinct automated tests passing (106 security, 59 integration passed twice, 45 frontend, 13 M01, 7 M02) and 12 earlier live smoke checks; owner B01-B09 successful, no separately supplied service-log HTTP 200 correlation. M03 full module suite 41 passed, one CUDA-only skip, zero failures, six dependency deprecation warnings, 14.41 s; focused run 21 passed, one skip, same warnings, 13.59 s. The 16 standalone inference cases are a subset, not additional unique tests. Benchmarks were in-process, not production or network latency; independent clean service dependency installation remains unverified.
+
+**Status:** R00 and R01/G1 complete; R02 and R03 not started; R04 M03 candidate training/evaluation/export and standalone in-process CPU inference verified, R04 overall partial because M04-M06 and final six-model contract qualification are outstanding. R05-R10 not started. Existing foundation features are not evidence that their later work packages are complete. G2-G5 not accepted. M03 public release, field validation, calibration/OOD, public distribution license review, production serving and R08 authenticated integration remain open. All six ML modules and complete F01-F27/R02-R10 scope are preserved. Detailed UX master is already committed at `d5c46b0`: 409 lines inspected; all F01-F27 and M01-M06 IDs present; UI-01/02/03 open, UI-04/05 observations to reproduce; no visual redesign or accessibility certification.
+
+**Next:** after owner approval, Claude starts R02.1 only (field-first GIS, ownership and shared prediction-history contract review). Use [DEVELOPMENT_HANDOFF.md](DEVELOPMENT_HANDOFF.md) for the precise dependency-ordered transfer, [R04_M03_CONTINUATION_HANDOFF.md](R04_M03_CONTINUATION_HANDOFF.md) for M03 and M04-M06 blockers, and [EXECUTION_PLAN.md](EXECUTION_PLAN.md) for the one remaining documentation-only commit. Do not push, start R02 during this session, or rerun completed ML training.
+
+
+### Wrap-up artifact fingerprint (fresh SHA-256 check)
+
+Run: `ml-services/disease-detection/experiments/cnn_v1/runs/continuation_from_run_20261216_153918`. Source: `continuation_cnn/continuation_from_run_20261216_153918`. Do not delete, overwrite or stage either dataset/run or extraction.
+
+| File | SHA-256 |
+|---|---|
+| cnn/best_model.pth | `9728e6e1c8c098c7fce1ca4e6fff8efe4d32319d6e475102e871120f7d884076` |
+| export/model.pt | `453b5104f71f1a985d2a133a9014da62670582454c942ed7084ff7a10861c579` |
+| export/weights.pth | `58f6299d605ed792736774dc6c994afc556a2e123e726d93dd2dd2618e69658d` |
+| export/class_mapping.json | `e9ebecb3778910081d0db37cd697516fadff69b312e2372268916e23c1562d64` |
+| export/preprocessing.json | `641dab379151ab74eefa09c65e012e91ac64fef7a2e62165bc309c2225e6ea56` |
+| export/model_metadata.json | `02df36c80da55a0a1b473db11ab062e86993cf67ebb53dc35ca3871770805852` |
+
+CNN-V1 427,174 parameters; actual training completed 20 epochs, selected 18; 38 classes; train/validation/test 36,715/7,873/7,860. Validation accuracy 98.5774%, macro-F1 98.1395%; saved held-out accuracy 98.5369% (7,745/7,860), macro-F1 98.1144%, macro precision 98.6098%, macro recall/balanced accuracy 97.6904%, weighted F1 98.5313%, crop accuracy 99.4148%. MobileNetV3-Small two-epoch comparison validation accuracy 93.3570%, macro-F1 91.1046%. Metrics recomputed from saved predictions in prior verification, no final inference rerun. Standalone model version 1.0.0-candidate, local CPU parity verified in previous test run. Contract: GET /health, /health/ready, /metadata, /classes; POST /predict multipart file, top_k and include_gradcam; JPEG/PNG/WebP, 5 MiB file, 16 million pixels, single frame, fail-closed artifacts, bounded processing and privacy-conscious logging. Previous in-process median 16.40 ms without Grad-CAM and 28.30 ms with. For exact reproducible commands use module reports/M03_INFERENCE_CONTRACT.md; no new server or test run tonight.
+
+
+### M04-M06 blockers and M03 integration qualification
+
+Fresh directory inventory: `ml-services/yield-prediction/`, `ml-services/irrigation-engine/`, `ml-services/price-forecasting/` each have README.md, architecture.md and placeholder.py only. There are no local acquired training datasets, candidate notebooks, trained artifacts or verified prediction APIs in those module directories. The candidate links below were previously identified, not newly researched/downloaded this wrap-up.
+
+| Module | Candidate / required evidence | Blocker before training or integration |
+|---|---|---|
+| M04 yield | [India DES district-wise season-wise crop production](https://data.gov.in/resource/district-wise-season-wise-crop-production-statistics-1997), [APY query](https://www.data.desagri.gov.in/website/apy-query-report-web); state/district/crop/season/year/area and compatible production, target regional aggregate yield t/ha. | Obtain dated official data and terms; verify coverage, missingness, boundary/units and positive area; no production leakage at prediction cutoff. Approve geographic/temporal holdout, baseline, error/scope/uncertainty and regional (not farm-level) estimate contract. No trained model. |
+| M05 irrigation | [USDA ARS Bushland maize measured water balance](https://doi.org/10.15482/USDA.ADC/1526334), matched soil-water/weather; field/year/time/stage, pre-decision soil moisture and lagged weather/irrigation, measured applied daily depth mm including validated zeros. | Obtain joined observed records, definitions and terms; verify zero/event semantics, cutoff and units; distinguish historical applied water from optimal irrigation; US-to-India domain gap, defensible guardrails and asymmetric-error assessment. No local labeled dataset or trained model. |
+| M06 mandi price | [AGMARKNET variety-wise daily market prices](https://data.gov.in/resource/variety-wise-daily-market-prices-data-commodity), historical snapshots via official catalog; date/market/commodity/variety/grade/unit, lagged modal/min/max prices and arrivals only if available; target future observed modal price INR/explicit unit per fixed series and horizon. | Acquire sufficient dated history, confirm download/API rights and coverage, dates, consistent units/grade and missing market days; coordinate R05 ingestion contract, cutoff, rolling-origin/holdout and seasonal-naive baseline; no latest-only or synthetic forecast. No trained model. |
+
+Each requires source/license/label/coverage approval before notebook or training; frozen split and feature availability, baseline, validation-based selection, untouched final holdout/backtest, export/checksum/model card and real standalone API tests before R08. Owner training only; do not manufacture labels/predictions or rewrite M01/M02/M03. R04.9-R04.12 blocked pending these gates; R04.13 notebook count remains within scope (one M03 continuation, no M04-M06 notebooks yet).
+
+M03: R04.1-R04.6 and R04.8 evidence exists in committed notebook/verified report/model card; R04.7 standalone TestClient inference, readiness, upload validation and Grad-CAM passed but independent clean install and live deployed HTTP remain unverified. Serve only verified exports; no direct public exposure. The R08 adapter must authenticate live farmer via existing role dependencies, validate field/resource owner before relay, enforce request limits and timeouts, normalize errors without leaking uploads or private data, persist versioned prediction/observation context and optional private image policy only after owner approval, and exercise actual browser/HTTP/DB paths. Buyer and anonymous must be denied in future R08 integration; this is not yet M03 platform verification. No actual M03 platform routes currently wired.

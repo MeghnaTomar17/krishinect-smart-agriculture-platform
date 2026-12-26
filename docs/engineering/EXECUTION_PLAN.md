@@ -1,5 +1,5 @@
 # KrishiNect execution plan — R00 Git baseline follow-up
-27 December 2026 IST current checkpoint: R00 and R01/G1 complete (`762c162`), R02 not started; independent M03 selected candidate verified and standalone inference prepared/tested. See the newest checkpoint below. Historical R00 plan and subsequent verification records are retained for provenance. Git metadata remains read-only in this environment. See R00_REPOSITORY_EXECUTION_AUDIT_2026-12-26.md for full F01-F27/R00-R10 and schedule.
+27 December 2026 IST current checkpoint: main `20a73cf`, R00 and R01/G1 complete (`762c162`), R02 not started; M03 standalone candidate/service committed and verified. Only overnight documentation handoff pending commit. See the newest checkpoint below. Historical R00 plan and subsequent verification records are retained for provenance. Git metadata remains read-only in this environment. See R00_REPOSITORY_EXECUTION_AUDIT_2026-12-26.md for full F01-F27/R00-R10 and schedule.
 
 ## Git baseline recovery
 Original branch main, HEAD 734c59fdaa4e22b923330090f3229c45293ec905. Initial 113 modified + 144 untracked = 257 paths (including R00 audit); no staged files. .gitignore now excludes .pytest-tmp-*/, runtime media under root/backend uploads (retains .gitkeep), frontend/*.tsbuildinfo and generated vite.config.js/.d.ts. Nine test scratch files and seven upload files become ignored, not deleted. The four already tracked generated files remain dirty until git rm --cached explicitly untracks them; TS sources and config remain tracked. vite.config.ts and tsconfig.node.json composite emit, package build tsc -b && vite build, and generated JS/d.ts confirm the generated origin. Attempted only git add -- .gitignore; fatal index.lock Permission denied. No stage/commit/push; no bypass. On a normal writable Git session, confirm current status and exact matching file contents before acting.
@@ -526,7 +526,7 @@ Do not interrupt the owner-running Colab job or modify its artifacts to perform 
 
 ## Current checkpoint - M03 owner training and standalone inference (27 December 2026 IST)
 
-R01/G1 is accepted and committed on main at actual HEAD `762c162` (fix(foundation): stabilize auth sessions and close R01 acceptance). Earlier pending-commit and running-Colab descriptions above are historical. No Git writes or push were performed. R02-R10, F01-F27 and all six ML modules remain in scope.
+R01/G1 is accepted and was committed on main at checkpoint `762c162` (fix(foundation): stabilize auth sessions and close R01 acceptance). Earlier pending-commit and running-Colab descriptions above are historical. No Git writes or push were performed. R02-R10, F01-F27 and all six ML modules remain in scope.
 
 Owner supplied the completed Colab run as an extracted directory `continuation_cnn/continuation_from_run_20261216_153918`. Imported into ignored `ml-services/disease-detection/experiments/cnn_v1/runs/continuation_from_run_20261216_153918` without overwriting original files: 75 files, 185,340,740 bytes, all source/destination hashes matched. Original ZIP could not be materialized; archive CRC is not independently verified. Original extraction remains untracked: do not stage it. All three independently supplied selected-checkpoint/model/weight SHA-256 values and five export manifest entries matched; frozen class mapping, preprocessing, split canonical/per-split checksums and counts matched. Epoch generation SHA records, validation selection, saved validation/test prediction identities, report metrics, confusion and per-class CSV and selected weights equality checked. No test inference or retraining.
 
@@ -536,9 +536,9 @@ Standalone module-local FastAPI service now provides verified liveness/readiness
 
 UI design master reconciled with detailed owner specification in a separate docs-only scope; UI-01–03 remain open; UI-04/05 observations to reproduce. The proposed design and schedule are not implemented or committed release dates. No R02, M04–M06 training, M01/M02 retraining, shared schema/backend/frontend changes, deployment or push. R04 is partial: M03 standalone candidate verified, R08 platform integration pending; M04/M05/M06 acquisition, contract and training remain outstanding. Public model distribution requires attribution/share-alike review; not field-validated/calibrated, no diagnosis guarantees.
 
-Next: owner reviews and makes separate design, notebook-preparation, and standalone M03 service commits. Then obtain explicit authorization for R02.1 field-first GIS and history contract review, while M04-M06 dataset qualification remains independent. R08 integrates M03 only after approved R02 field/history and gateway/RBAC contract; owner acceptance and release gates remain separate.
+Historical next action (since completed by owner): review and commit the separate design, notebook-preparation and standalone M03 service scopes. Then obtain explicit authorization for R02.1 field-first GIS and history contract review, while M04-M06 dataset qualification remains independent. R08 integrates M03 only after approved R02 field/history and gateway/RBAC contract; owner acceptance and release gates remain separate.
 
-### Manual scoped checkpoints (current, not executed by agent)
+### Historical manual scoped checkpoints (already committed by owner; do not rerun)
 
 Run from repository root. The first commit is documentation-only; the second preserves the already prepared notebook/helper/tests; the third includes the verified model-service source and current engineering handoff. The extracted run and ignored model artifacts must remain local. Stop if any staged paths differ from the explicit list.
 
@@ -593,3 +593,67 @@ git diff --cached --name-only
 ```
 
 Expected remaining untracked directory: continuation_cnn/ (owner extraction; intentionally excluded). Do not add the run, checkpoints, ZIP, datasets, predictions, raw metrics, images, temporary uploads, .env or credentials. Do not push.
+
+## Overnight checkpoint and transfer - 27 December 2026 IST (supersedes earlier pending-commit instructions)
+
+**Current verified repository checkpoint:** branch main at `20a73cf`; the local origin/main tracking ref also resolves to `20a73cf` (no fetch or push performed). On wrap-up entry, the index and tracked worktree were clean; the only untracked item was the intentionally preserved `continuation_cnn/` extraction. The three previously requested scoped commits are already present:
+
+| Commit | Completed scope |
+|---|---|
+| `762c162` | R01 foundation/session stabilization; G1 accepted on owner evidence |
+| `d5c46b0` | Detailed frontend design and interaction master |
+| `b99d52e` | Restartable Windows/Colab M03 continuation notebook, helper and tests |
+| `20a73cf` | Verified M03 candidate, serving source, tests, model card, contract and handoff |
+
+Do not run the historical staging commands for those commits again. This wrap-up changes only the four engineering handoff/log/plan documents. No application or ML code, notebooks, datasets, checkpoints, extracted files or artifacts changed.
+
+**Fresh read-only checks:** source and imported experiment directories each contain 75 files and 185,340,740 bytes; every corresponding SHA-256 matched, zero missing/mismatched files. All five pinned export manifest files were rehashed successfully, and the selected best checkpoint SHA-256 still matches the owner-provided value. The imported run, raw dataset and frozen split manifest are Git-ignored; the owner extraction is untracked, not ignored. No archive ZIP/CRC attestation, training, test-set inference, database access, service startup, clean dependency install, browser verification or new automated test execution in this wrap-up.
+
+**Prior verified evidence remains applicable to the unchanged committed code:** R01 230 distinct automated tests passing (106 security, 59 integration passed twice, 45 frontend, 13 M01, 7 M02) and 12 earlier live smoke checks; owner B01-B09 successful, no separately supplied service-log HTTP 200 correlation. M03 full module suite 41 passed, one CUDA-only skip, zero failures, six dependency deprecation warnings, 14.41 s; focused run 21 passed, one skip, same warnings, 13.59 s. The 16 standalone inference cases are a subset, not additional unique tests. Benchmarks were in-process, not production or network latency; independent clean service dependency installation remains unverified.
+
+**Status:** R00 and R01/G1 complete; R02 and R03 not started; R04 M03 candidate training/evaluation/export and standalone in-process CPU inference verified, R04 overall partial because M04-M06 and final six-model contract qualification are outstanding. R05-R10 not started. Existing foundation features are not evidence that their later work packages are complete. G2-G5 not accepted. M03 public release, field validation, calibration/OOD, public distribution license review, production serving and R08 authenticated integration remain open. All six ML modules and complete F01-F27/R02-R10 scope are preserved. Detailed UX master is already committed at `d5c46b0`: 409 lines inspected; all F01-F27 and M01-M06 IDs present; UI-01/02/03 open, UI-04/05 observations to reproduce; no visual redesign or accessibility certification.
+
+**Next:** after owner approval, Claude starts R02.1 only (field-first GIS, ownership and shared prediction-history contract review). Use [DEVELOPMENT_HANDOFF.md](DEVELOPMENT_HANDOFF.md) for the precise dependency-ordered transfer, [R04_M03_CONTINUATION_HANDOFF.md](R04_M03_CONTINUATION_HANDOFF.md) for M03 and M04-M06 blockers, and [EXECUTION_PLAN.md](EXECUTION_PLAN.md) for the one remaining documentation-only commit. Do not push, start R02 during this session, or rerun completed ML training.
+
+
+### Only remaining scoped commit - documentation wrap-up
+
+Run in local PowerShell at repository root. The UX, notebook and inference commits above already exist; do not re-stage them. The following paths are the entire reviewed wrap-up scope. Execute the commit block only after inspection.
+
+```powershell
+git status --short --branch
+git log -4 --oneline
+if ((git rev-parse --short HEAD) -ne '20a73cf') { throw 'Unexpected HEAD; review before proceeding.' }
+if (git diff --cached --name-only) { throw 'Existing staged changes; stop.' }
+$WrapUp = @(
+    'docs/engineering/IMPLEMENTATION_LOG.md'
+    'docs/engineering/EXECUTION_PLAN.md'
+    'docs/engineering/DEVELOPMENT_HANDOFF.md'
+    'docs/engineering/R04_M03_CONTINUATION_HANDOFF.md'
+)
+git add -- $WrapUp
+if ($LASTEXITCODE -ne 0) { throw 'Staging failed.' }
+$actual = @(git diff --cached --name-only)
+if ($LASTEXITCODE -ne 0 -or (Compare-Object ($WrapUp | Sort-Object) ($actual | Sort-Object))) {
+    throw 'Unexpected staged scope; stop.'
+}
+git diff --cached --check
+if ($LASTEXITCODE -ne 0) { throw 'Whitespace check failed.' }
+git diff --cached --stat
+git diff --cached --name-status
+git diff --cached
+```
+
+After review:
+
+```powershell
+git commit -m "docs(handoff): record verified M03 checkpoint and Claude transfer"
+if ($LASTEXITCODE -ne 0) { throw 'Commit failed.' }
+git log -5 --oneline
+git status --short --branch
+git diff --cached --check
+git diff --cached --name-only
+git check-ignore -- 'ml-services/disease-detection/experiments/cnn_v1/runs/continuation_from_run_20261216_153918/export/model.pt' 'ml-services/disease-detection/data/raw/plantvillage/raw/color' 'ml-services/disease-detection/data/metadata/plantvillage_split_manifest.csv'
+```
+
+Expected tracked tree and index clean after commit; `?? continuation_cnn/` intentionally remains. Do not stage or delete it; preserve ignored datasets, original epoch-2 run/checkpoints, imported 20-epoch run, images, predictions, exports, ZIPs, runtime uploads, venvs, and secrets. No blanket staging, history rewriting or push. Record actual handoff commit only after it exists.

@@ -1,8 +1,8 @@
 # KrishiNect development handoff - R01 foundation stabilization
 
-**27 December 2026 IST | R00 complete; R01/G1 accepted and locally committed at `762c162`; 230 distinct automated tests pass, B01-B09 pass, 12 prior live smoke checks. R02 not started. Independent M03 Colab training completed; selected CNN candidate verified locally and standalone inference implemented. R08 integration and release gates remain pending.**
+**27 December 2026 IST | Current main `20a73cf`; only overnight handoff documentation pending commit. R00 complete; R01/G1 accepted and locally committed at `762c162`; 230 distinct automated tests pass, B01-B09 pass, 12 prior live smoke checks. R02 not started. Independent M03 Colab training completed; selected CNN candidate verified locally and standalone inference implemented. R08 integration and release gates remain pending.**
 
-## Repository state
+## Repository state (historical R00 entry)
 
 Entry main `0c51cd8`, clean, local origin/main aligned; owner reports pushed. No agent Git writes or push during R01.
 
@@ -108,7 +108,7 @@ The master F01-F27 and R02-R10 scope and all M01-M06 commitments are unchanged. 
 
 ## Current checkpoint - M03 owner training and standalone inference (27 December 2026 IST)
 
-R01/G1 is accepted and committed on main at actual HEAD `762c162` (fix(foundation): stabilize auth sessions and close R01 acceptance). Earlier pending-commit and running-Colab descriptions above are historical. No Git writes or push were performed. R02-R10, F01-F27 and all six ML modules remain in scope.
+R01/G1 is accepted and was committed on main at checkpoint `762c162` (fix(foundation): stabilize auth sessions and close R01 acceptance). Earlier pending-commit and running-Colab descriptions above are historical. No Git writes or push were performed. R02-R10, F01-F27 and all six ML modules remain in scope.
 
 Owner supplied the completed Colab run as an extracted directory `continuation_cnn/continuation_from_run_20261216_153918`. Imported into ignored `ml-services/disease-detection/experiments/cnn_v1/runs/continuation_from_run_20261216_153918` without overwriting original files: 75 files, 185,340,740 bytes, all source/destination hashes matched. Original ZIP could not be materialized; archive CRC is not independently verified. Original extraction remains untracked: do not stage it. All three independently supplied selected-checkpoint/model/weight SHA-256 values and five export manifest entries matched; frozen class mapping, preprocessing, split canonical/per-split checksums and counts matched. Epoch generation SHA records, validation selection, saved validation/test prediction identities, report metrics, confusion and per-class CSV and selected weights equality checked. No test inference or retraining.
 
@@ -118,4 +118,47 @@ Standalone module-local FastAPI service now provides verified liveness/readiness
 
 UI design master reconciled with detailed owner specification in a separate docs-only scope; UI-01–03 remain open; UI-04/05 observations to reproduce. The proposed design and schedule are not implemented or committed release dates. No R02, M04–M06 training, M01/M02 retraining, shared schema/backend/frontend changes, deployment or push. R04 is partial: M03 standalone candidate verified, R08 platform integration pending; M04/M05/M06 acquisition, contract and training remain outstanding. Public model distribution requires attribution/share-alike review; not field-validated/calibrated, no diagnosis guarantees.
 
-Next: owner reviews and makes separate design, notebook-preparation, and standalone M03 service commits. Then obtain explicit authorization for R02.1 field-first GIS and history contract review, while M04-M06 dataset qualification remains independent. R08 integrates M03 only after approved R02 field/history and gateway/RBAC contract; owner acceptance and release gates remain separate.
+Historical next action (since completed by owner): review and commit the separate design, notebook-preparation and standalone M03 service scopes. Then obtain explicit authorization for R02.1 field-first GIS and history contract review, while M04-M06 dataset qualification remains independent. R08 integrates M03 only after approved R02 field/history and gateway/RBAC contract; owner acceptance and release gates remain separate.
+
+## Overnight checkpoint and transfer - 27 December 2026 IST (supersedes earlier pending-commit instructions)
+
+**Current verified repository checkpoint:** branch main at `20a73cf`; the local origin/main tracking ref also resolves to `20a73cf` (no fetch or push performed). On wrap-up entry, the index and tracked worktree were clean; the only untracked item was the intentionally preserved `continuation_cnn/` extraction. The three previously requested scoped commits are already present:
+
+| Commit | Completed scope |
+|---|---|
+| `762c162` | R01 foundation/session stabilization; G1 accepted on owner evidence |
+| `d5c46b0` | Detailed frontend design and interaction master |
+| `b99d52e` | Restartable Windows/Colab M03 continuation notebook, helper and tests |
+| `20a73cf` | Verified M03 candidate, serving source, tests, model card, contract and handoff |
+
+Do not run the historical staging commands for those commits again. This wrap-up changes only the four engineering handoff/log/plan documents. No application or ML code, notebooks, datasets, checkpoints, extracted files or artifacts changed.
+
+**Fresh read-only checks:** source and imported experiment directories each contain 75 files and 185,340,740 bytes; every corresponding SHA-256 matched, zero missing/mismatched files. All five pinned export manifest files were rehashed successfully, and the selected best checkpoint SHA-256 still matches the owner-provided value. The imported run, raw dataset and frozen split manifest are Git-ignored; the owner extraction is untracked, not ignored. No archive ZIP/CRC attestation, training, test-set inference, database access, service startup, clean dependency install, browser verification or new automated test execution in this wrap-up.
+
+**Prior verified evidence remains applicable to the unchanged committed code:** R01 230 distinct automated tests passing (106 security, 59 integration passed twice, 45 frontend, 13 M01, 7 M02) and 12 earlier live smoke checks; owner B01-B09 successful, no separately supplied service-log HTTP 200 correlation. M03 full module suite 41 passed, one CUDA-only skip, zero failures, six dependency deprecation warnings, 14.41 s; focused run 21 passed, one skip, same warnings, 13.59 s. The 16 standalone inference cases are a subset, not additional unique tests. Benchmarks were in-process, not production or network latency; independent clean service dependency installation remains unverified.
+
+**Status:** R00 and R01/G1 complete; R02 and R03 not started; R04 M03 candidate training/evaluation/export and standalone in-process CPU inference verified, R04 overall partial because M04-M06 and final six-model contract qualification are outstanding. R05-R10 not started. Existing foundation features are not evidence that their later work packages are complete. G2-G5 not accepted. M03 public release, field validation, calibration/OOD, public distribution license review, production serving and R08 authenticated integration remain open. All six ML modules and complete F01-F27/R02-R10 scope are preserved. Detailed UX master is already committed at `d5c46b0`: 409 lines inspected; all F01-F27 and M01-M06 IDs present; UI-01/02/03 open, UI-04/05 observations to reproduce; no visual redesign or accessibility certification.
+
+**Next:** after owner approval, Claude starts R02.1 only (field-first GIS, ownership and shared prediction-history contract review). Use [DEVELOPMENT_HANDOFF.md](DEVELOPMENT_HANDOFF.md) for the precise dependency-ordered transfer, [R04_M03_CONTINUATION_HANDOFF.md](R04_M03_CONTINUATION_HANDOFF.md) for M03 and M04-M06 blockers, and [EXECUTION_PLAN.md](EXECUTION_PLAN.md) for the one remaining documentation-only commit. Do not push, start R02 during this session, or rerun completed ML training.
+
+
+### Claude transfer - start here
+
+Authoritative references, in order: root `KrishiNect_Product_Development_Master_FINAL.md` (scope, dependency graph, gates), this handoff (actual state), `EXECUTION_PLAN.md` (checkpoints), `IMPLEMENTATION_LOG.md` (historical evidence), `FRONTEND_DESIGN_AND_UX_MASTER.md` (proposed UX and issue backlog), `R04_M03_CONTINUATION_HANDOFF.md` and module `reports/M03_MODEL_CARD.md` / `reports/M03_INFERENCE_CONTRACT.md` (ML evidence and service contract). Do not repeat the R00 comprehensive audit.
+
+| Package | Starting state and authorized future dependency sequence |
+|---|---|
+| R02 | Not started. Begin R02.1 contract review: inspect existing farm_location/maps routes, ORM/migrations, PostGIS constraints and UI; resolve farm/field identity, legacy association and owner-scoped geometry, revision, archive, area units, crop cycle and prediction/observation history. Deliver reviewed additive schema/API proposal and two-account acceptance fixtures before implementation. Then R02.2-R02.7, with real isolated PostGIS tests. |
+| R03 | After R02 history contract: preserve M01/M02 exact input/encoding/artifact and farmer auth; adapt versioned history/field association, UI units and real failures; actual local E2E. No retraining or re-inference on history read. |
+| R04 | Independent ML track. M03 candidate and module service already committed; do not retrain. M04-M06 dataset/target approval, training and six-model checksum/contract freeze incomplete. At most one compact notebook per remaining module, owner runs training only after data gate. |
+| R05 | After R02 contract: weather source/freshness, normalized dated mandi ingestion, location/proximity and public listing privacy. M06 needs provenance, market/commodity/variety/unit and historical cutoff; no invented live data. |
+| R06 | R01 foundation available; finish persisted listing/inquiry lifecycle and atomic communication; explicit approval for optional reservation/order; real two-account farmer/buyer flow. Serialize shared schema/models/routes with R05. |
+| R07 | After R05/R06: scoped real analytics; approved admin/audit and licensed retrieval corpus; conditional grounded generation only if verified. No fake revenue, fake knowledge or unsupported feature claim. |
+| R08 | After R02, R03, R04 qualification, R05 and R06: integrate real model services with farmer-only gateway/ownership, M03 geotag/history/private image retention policy, confidence/Grad-CAM limitations; M04/M05/M06 only with qualified contracts/artifacts. Test valid/invalid/failure/anonymous/buyer paths and six real UI predictions; responsive UX polish per design master. |
+| R09/R10 | Future release gates G4/G5 only after real G2/G3 evidence; no deployment, push or release date commitment in this checkpoint. |
+
+R02.1 exact deliverable: document current farm_location/map identity and migration head; choose farm vs field and legacy data mapping without silently deleting or relabeling records; specify geometry type/SRID/validity, area derivation and units, revisions/archive, indexes/query behavior, ownership checks and history relationships for M01-M05 (M06 uses market-series context); write exact endpoint/schema plan, additive migration sequence, rollback/compatibility considerations and isolated two-account test fixtures. Stop for contract approval before mutating schema. R02.2 begins only after that review. Preserve security session rotation/replay/RBAC and all genuine current services.
+
+Database testing safety: only approved disposable PostgreSQL 18.4/PostGIS 3.6.2 at 127.0.0.1:55433, database krishinect_test_disposable, role krishinect_test. Verify parsed target and actual server identity, existing fixture safety gates and process-local test consent prior to destructive fixture setup or migrations; never use development/production DB; no credentials in logs or docs. If owner credentials unavailable, report blocker and continue independent checks.
+
+UX execution: apply UI-01/02 contrast and UI-03 independent sidebar scroll as reviewed shared primitives when approved, verify real rendered contrast, keyboard, mobile and zoom; investigate UI-04/05 rather than assuming defects. Keep established React/FastAPI contracts and real data. Preserve UX master completeness, no redesign-only acceptance. Stop each dependency checkpoint for actual evidence and scoped commit; stage no datasets/checkpoints/uploads/secrets.
