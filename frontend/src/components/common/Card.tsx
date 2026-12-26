@@ -1,15 +1,12 @@
-/**
- * KrishiNect - components/common/Card.tsx
- *
- * Purpose: Reusable Card component
- * Responsibilities: UI primitive shell
- * Future Dependencies: pages
- * TODO: Style and props in Phase 1
- */
-
-
 import React from 'react';
 
-export function Card(props: React.PropsWithChildren): React.ReactElement {
-  return <div className="krishinect-card">{props.children}</div>;
+export interface CardProps extends React.HTMLAttributes<HTMLElement> {
+  as?: 'article' | 'section' | 'div';
+  elevated?: boolean;
+}
+
+export function Card({ as = 'section', children, className = '', elevated = false, ...props }: CardProps): React.ReactElement {
+  const Component = as;
+  const classes = ['ui-card', elevated ? 'ui-card--elevated' : '', className].filter(Boolean).join(' ');
+  return <Component {...props} className={classes}>{children}</Component>;
 }

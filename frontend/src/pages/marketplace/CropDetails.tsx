@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { getErrorMessage } from '../../services/api';
@@ -13,23 +13,25 @@ export default function CropDetails(): React.ReactElement {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const load = async () => {
-      if (!id) return;
-      try {
-        const data = await cropService.getListing(id);
-        setListing(data);
-      } catch (err) {
-        setError(getErrorMessage(err));
-      } finally {
-        setLoading(false);
-      }
-    };
-    void load();
+  const loadListing = useCallback(async () => {
+    if (!id) return;
+    setLoading(true);
+    setError('');
+    try {
+      const data = await cropService.getListing(id);
+      setListing(data);
+    } catch (err) {
+      setError(getErrorMessage(err));
+      setListing(null);
+    } finally {
+      setLoading(false);
+    }
   }, [id]);
 
-  if (loading) return <div className="page-loading">Loading listing...</div>;
-  if (error || !listing) return <div className="form-error">{error || 'Listing not found'}</div>;
+  useEffect(() => { void loadListing(); }, [loadListing]);
+
+  if (loading) return <div className="page-loading" role="status">Loading listing…</div>;
+  if (error || !listing) return <div className="form-error" role="alert">{error || 'Listing not found'} <button type="button" onClick={() => void loadListing()}>Try again</button></div>;
 
   const imageUrl = resolveImageUrl(listing.image_url);
 
@@ -50,17 +52,22 @@ export default function CropDetails(): React.ReactElement {
           <h1>{listing.title}</h1>
           <p className="page-subtitle">
             {listing.category?.name} · {listing.farmer?.display_name}
-            {listing.farmer?.state ? ` · ${listing.farmer.state}` : ''}
+            {listing.farmer?.district || listing.farmer?.state
+              ? ` · ${[listing.farmer.district, listing.farmer.state].filter(Boolean).join(', ')}`
+              : ''}
+          </p>
+          <p className={`status-badge status-${listing.status}`}>
+            {listing.status === 'active' ? 'Available' : `Listing ${listing.status}`}
           </p>
           <div className="detail-price">
             ₹{listing.price_per_unit} <span>/ {listing.unit}</span>
           </div>
           <p>
-            Available quantity: {listing.quantity} {listing.unit}
+            {listing.status === 'active' ? 'Available quantity' : 'Listed quantity'}: {listing.quantity} {listing.unit}
           </p>
           {listing.description && <p>{listing.description}</p>}
           <div className="action-row">
-            {user?.role === 'buyer' && listing.farmer?.user_id && (
+            {user?.role === 'buyer' && listing.status === 'active' && listing.farmer?.user_id && (
               <Link
                 className="button-link"
                 to={`/messages?with=${listing.farmer.user_id}&listing=${listing.id}`}
@@ -68,10 +75,11 @@ export default function CropDetails(): React.ReactElement {
                 Contact farmer
               </Link>
             )}
-            {user?.role === 'farmer' && (
-              <Link className="button-link secondary" to="/marketplace/mine">
-                Manage my listings
-              </Link>
+            {user?.role === 'farmer' && listing.farmer?.user_id === user.id && (
+              <>
+                <Link className="button-link" to={`/marketplace/${listing.id}/edit`}>Edit listing</Link>
+                <Link className="button-link secondary" to="/marketplace/mine">Manage my listings</Link>
+              </>
             )}
           </div>
         </div>

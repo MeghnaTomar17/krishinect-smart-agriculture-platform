@@ -12,7 +12,8 @@ const API_BASE = import.meta.env.VITE_API_URL ?? '';
 
 export function resolveImageUrl(imageUrl: string | null | undefined): string | null {
   if (!imageUrl) return null;
-  if (imageUrl.startsWith('http')) return imageUrl;
+  if (/^https?:\/\//i.test(imageUrl)) return imageUrl;
+  if (!imageUrl.startsWith('/uploads/listings/') || imageUrl.split('/').includes('..')) return null;
   return `${API_BASE}${imageUrl}`;
 }
 

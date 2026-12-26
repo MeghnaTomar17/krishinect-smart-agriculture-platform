@@ -13,4 +13,6 @@ export interface User {
   id: string;
   email: string;
   role: UserRole;
+  is_active?: boolean;
+  email_verified_at?: string | null;
 }

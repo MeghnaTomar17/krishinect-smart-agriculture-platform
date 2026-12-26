@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { Button } from '../../components/common/Button';
+import { FormField } from '../../components/forms/FormField';
 import { useAuth } from '../../context/AuthContext';
 import { getErrorMessage } from '../../services/api';
 
@@ -11,7 +13,7 @@ export default function Login(): React.ReactElement {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = async (event: React.FormEvent) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError('');
     setSubmitting(true);
@@ -27,38 +29,39 @@ export default function Login(): React.ReactElement {
 
   return (
     <div className="auth-page">
-      <h1>Sign in</h1>
-      <p className="auth-subtitle">Access your KrishiNect account</p>
-      <form className="auth-form" onSubmit={handleSubmit}>
-        {error && <div className="form-error">{error}</div>}
-        <label>
-          Email
+      <p className="eyebrow">WELCOME BACK</p>
+      <h1>Sign in to your workspace</h1>
+      <p className="auth-subtitle">Pick up where your work in the field left off.</p>
+      <form className="auth-form" onSubmit={handleSubmit} aria-busy={submitting}>
+        {error && <div className="form-error" role="alert">{error}</div>}
+        <FormField label="Email address" required>
           <input
             type="email"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(event) => setEmail(event.target.value)}
             required
             autoComplete="email"
+            placeholder="you@example.com"
           />
-        </label>
-        <label>
-          Password
+        </FormField>
+        <FormField label="Password" required>
           <input
             type="password"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(event) => setPassword(event.target.value)}
             required
             minLength={8}
             autoComplete="current-password"
+            placeholder="Enter your password"
           />
-        </label>
-        <button type="submit" disabled={submitting}>
-          {submitting ? 'Signing in...' : 'Sign in'}
-        </button>
+        </FormField>
+        <Button type="submit" isLoading={submitting} className="auth-submit">
+          {submitting ? 'Signing in' : 'Sign in'}
+        </Button>
       </form>
-      <p className="auth-footer">
-        New here? <Link to="/register">Create an account</Link>
-      </p>
+      <p className="auth-footer"><Link to="/forgot-password">Forgot your password?</Link></p>
+      <p className="auth-footer"><Link to="/check-email">Need an email verification link?</Link></p>
+      <p className="auth-footer">New to KrishiNect? <Link to="/register">Create an account</Link></p>
     </div>
   );
 }

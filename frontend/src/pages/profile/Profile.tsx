@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { authService, type BuyerProfile, type FarmerProfile } from '../../services/authService';
 import { getErrorMessage } from '../../services/api';
+import AccountSecurity from './AccountSecurity';
 
 export default function Profile(): React.ReactElement {
   const { user, refreshUser } = useAuth();
@@ -126,6 +127,7 @@ export default function Profile(): React.ReactElement {
       {profile && (
         <p className="meta-text">Member since {new Date(profile.created_at).toLocaleDateString()}</p>
       )}
+      <AccountSecurity />
     </div>
   );
 }

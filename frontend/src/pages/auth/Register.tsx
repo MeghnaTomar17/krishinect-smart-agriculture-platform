@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { Button } from '../../components/common/Button';
+import { FormField } from '../../components/forms/FormField';
 import { useAuth } from '../../context/AuthContext';
 import { getErrorMessage } from '../../services/api';
 import type { UserRole } from '../../types/user';
@@ -18,29 +20,30 @@ export default function Register(): React.ReactElement {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = async (event: React.FormEvent) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError('');
     setSubmitting(true);
     try {
-      const registeredRole =
-        role === 'farmer'
-          ? await registerFarmer({
-              email,
-              password,
-              display_name: displayName,
-              phone: phone || undefined,
-              district: district || undefined,
-              state: state || undefined,
-            })
-          : await registerBuyer({
-              email,
-              password,
-              display_name: displayName,
-              phone: phone || undefined,
-              organization: organization || undefined,
-            });
-      navigate(registeredRole === 'farmer' ? '/farmer' : '/buyer', { replace: true });
+      if (role === 'farmer') {
+        await registerFarmer({
+            email,
+            password,
+            display_name: displayName,
+            phone: phone || undefined,
+            district: district || undefined,
+            state: state || undefined,
+          });
+      } else {
+        await registerBuyer({
+            email,
+            password,
+            display_name: displayName,
+            phone: phone || undefined,
+            organization: organization || undefined,
+          });
+      }
+      navigate(`/check-email?email=${encodeURIComponent(email)}`, { replace: true });
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
@@ -49,80 +52,49 @@ export default function Register(): React.ReactElement {
   };
 
   return (
-    <div className="auth-page">
-      <h1>Create account</h1>
-      <p className="auth-subtitle">Join KrishiNect as a farmer or buyer</p>
-      <form className="auth-form" onSubmit={handleSubmit}>
-        {error && <div className="form-error">{error}</div>}
-        <label>
-          I am a
-          <select value={role} onChange={(e) => setRole(e.target.value as UserRole)}>
+    <div className="auth-page auth-page--register">
+      <p className="eyebrow">GET STARTED</p>
+      <h1>Create your account</h1>
+      <p className="auth-subtitle">Set up a workspace that fits the way you work.</p>
+      <form className="auth-form auth-form--register" onSubmit={handleSubmit} aria-busy={submitting}>
+        {error && <div className="form-error auth-form-wide" role="alert">{error}</div>}
+        <FormField label="I am joining as" id="account-role" required>
+          <select value={role} onChange={(event) => setRole(event.target.value as UserRole)}>
             <option value="farmer">Farmer</option>
             <option value="buyer">Buyer</option>
           </select>
-        </label>
-        <label>
-          Display name
-          <input
-            type="text"
-            value={displayName}
-            onChange={(e) => setDisplayName(e.target.value)}
-            required
-          />
-        </label>
-        <label>
-          Email
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            autoComplete="email"
-          />
-        </label>
-        <label>
-          Password
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            minLength={8}
-            autoComplete="new-password"
-          />
-        </label>
-        <label>
-          Phone (optional)
-          <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
-        </label>
+        </FormField>
+        <FormField label="Your name" id="display-name" required>
+          <input type="text" value={displayName} onChange={(event) => setDisplayName(event.target.value)} required autoComplete="name" placeholder="Name shown in your workspace" />
+        </FormField>
+        <FormField label="Email address" id="register-email" required>
+          <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required autoComplete="email" placeholder="you@example.com" />
+        </FormField>
+        <FormField label="Password" id="register-password" hint="Use at least 12 characters (up to 72 UTF-8 bytes)." required>
+          <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} required minLength={12} maxLength={72} autoComplete="new-password" placeholder="Create a password" />
+        </FormField>
+        <FormField label="Phone" id="register-phone" hint="Optional">
+          <input type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} autoComplete="tel" placeholder="Add a contact number" />
+        </FormField>
         {role === 'farmer' ? (
           <>
-            <label>
-              District (optional)
-              <input type="text" value={district} onChange={(e) => setDistrict(e.target.value)} />
-            </label>
-            <label>
-              State (optional)
-              <input type="text" value={state} onChange={(e) => setState(e.target.value)} />
-            </label>
+            <FormField label="District" id="register-district" hint="Optional">
+              <input type="text" value={district} onChange={(event) => setDistrict(event.target.value)} autoComplete="address-level2" placeholder="Your district" />
+            </FormField>
+            <FormField label="State" id="register-state" hint="Optional">
+              <input type="text" value={state} onChange={(event) => setState(event.target.value)} autoComplete="address-level1" placeholder="Your state" />
+            </FormField>
           </>
         ) : (
-          <label>
-            Organization (optional)
-            <input
-              type="text"
-              value={organization}
-              onChange={(e) => setOrganization(e.target.value)}
-            />
-          </label>
+          <FormField label="Organization" id="register-organization" hint="Optional">
+            <input type="text" value={organization} onChange={(event) => setOrganization(event.target.value)} autoComplete="organization" placeholder="Your business or organization" />
+          </FormField>
         )}
-        <button type="submit" disabled={submitting}>
-          {submitting ? 'Creating account...' : 'Create account'}
-        </button>
+        <Button type="submit" isLoading={submitting} className="auth-submit auth-form-wide">
+          {submitting ? 'Creating your account' : 'Create account'}
+        </Button>
       </form>
-      <p className="auth-footer">
-        Already have an account? <Link to="/login">Sign in</Link>
-      </p>
+      <p className="auth-footer">Already have an account? <Link to="/login">Sign in</Link></p>
     </div>
   );
 }

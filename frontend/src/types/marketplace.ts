@@ -59,8 +59,11 @@ export interface ListingFilters {
   category_id?: string;
   status?: ListingStatus;
   state?: string;
+  district?: string;
   min_price?: string;
   max_price?: string;
+  min_quantity?: string;
+  max_quantity?: string;
   sort_by?: ListingSortField;
   sort_order?: SortOrder;
 }

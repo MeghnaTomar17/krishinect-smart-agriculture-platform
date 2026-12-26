@@ -12,6 +12,17 @@ export interface Message {
   recipient_name: string | null;
 }
 
+export interface MessageCursor {
+  beforeCreatedAt: string;
+  beforeId: string;
+}
+
+export interface ConversationPage {
+  messages: Message[];
+  hasMore: boolean;
+  nextCursor: MessageCursor | null;
+}
+
 export interface ConversationSummary {
   other_user_id: string;
   other_user_name: string;

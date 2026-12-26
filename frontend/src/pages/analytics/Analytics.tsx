@@ -1,21 +1,61 @@
-/**
- * KrishiNect - pages/analytics/Analytics.tsx
- *
- * Purpose: Phase 2 analytics placeholder
- * Responsibilities: Render Analytics UI shell
- * Future Dependencies: none
- * TODO: Implement UI and API wiring in Phase 1
- */
+import React, { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { analyticsService } from '../../services/analyticsService';
+import { mandiService } from '../../services/mandiService';
+import type { FarmerAnalytics } from '../../types/analytics';
+import type { MandiDashboardCard } from '../../types/mandi';
 
+function dateRange(days: number): [string, string] {
+  const end = new Date(); const start = new Date(); start.setDate(end.getDate() - (days - 1));
+  const localDate = (value: Date) => new Date(value.getTime() - value.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+  return [localDate(start), localDate(end)];
+}
 
-import React from 'react';
+function ActivityChart({ points }: { points: FarmerAnalytics['listings_created'] }): React.ReactElement {
+  const max = Math.max(1, ...points.map((point) => point.count));
+  const pointsString = points.map((point, index) => `${points.length < 2 ? 50 : index * (100 / (points.length - 1))},${90 - point.count / max * 76}`).join(' ');
+  const firstNonzero = points.findIndex((point) => point.count > 0);
+  const firstY = firstNonzero < 0 ? 90 : 90 - points[firstNonzero].count / max * 76;
+  const firstX = points.length < 2 ? 50 : firstNonzero * (100 / (points.length - 1));
+  return <svg className="activity-chart" viewBox="0 0 100 100" role="img" aria-label={`Listing activity: ${points.reduce((sum, point) => sum + point.count, 0)} listings across ${points.length} dates.`} preserveAspectRatio="none"><line x1="0" y1="90" x2="100" y2="90"/><polyline points={pointsString} fill="none" stroke="currentColor" strokeWidth="2.5" vectorEffect="non-scaling-stroke"/>{points.length === 1 && <circle cx={firstX} cy={firstY} r="2" fill="currentColor"/>}</svg>;
+}
 
-/** Placeholder page – no business logic */
 export default function Analytics(): React.ReactElement {
-  return (
-    <div className="krishinect-page krishinect-analytics">
-      <h1>Analytics</h1>
-      <p>TODO: Phase 1 – implement phase 2 analytics placeholder</p>
-    </div>
-  );
+  const { user } = useAuth(); const farmer = user?.role === 'farmer';
+  const [range, setRange] = useState(30); const [data, setData] = useState<FarmerAnalytics | null>(null);
+  const [market, setMarket] = useState<MandiDashboardCard[]>([]); const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(''); const [marketError, setMarketError] = useState('');
+  const load = useCallback(async () => {
+    setLoading(true); setError(''); setMarketError('');
+    try {
+      if (farmer) {
+        const [from, to] = dateRange(range);
+        setData(await analyticsService.getFarmer(from, to));
+      }
+    } catch { setError('Analytics could not be loaded. Try refreshing in a moment.'); }
+    try { setMarket(await mandiService.getDashboard(undefined, 8)); }
+    catch { setMarket([]); setMarketError('Mandi price summary is unavailable.'); }
+    finally { setLoading(false); }
+  }, [farmer, range]);
+  useEffect(() => { void load(); }, [load]);
+  const createdTotal = data?.listings_created.reduce((sum, point) => sum + point.count, 0) ?? 0;
+
+  return <section className="insights-page">
+    <header className="page-header"><div><p className="eyebrow">REAL PLATFORM DATA</p><h1>Analytics</h1><p className="page-subtitle">A clear view of {farmer ? 'your listings, farms and market prices' : 'current market prices'}.</p></div><button type="button" className="ui-button ui-button--secondary" onClick={() => void load()} disabled={loading}>Refresh</button></header>
+    {farmer && <div className="analytics-toolbar"><label htmlFor="analytics-range">Listing activity period</label><select id="analytics-range" value={range} onChange={(event) => setRange(Number(event.target.value))}><option value={7}>Last 7 days</option><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option><option value={365}>Last 365 days</option></select></div>}
+    {loading && <div className="analytics-skeleton" aria-label="Loading analytics"><span/><span/><span/></div>}
+    {!loading && error && <div className="state-card ui-card" role="alert"><h2>Analytics unavailable</h2><p>{error}</p><button className="ui-button ui-button--secondary" onClick={() => void load()} type="button">Try again</button></div>}
+    {!loading && !error && farmer && data && <>
+      <div className="analytics-stat-grid"><article className="analytics-stat ui-card"><span>Listings created</span><strong>{createdTotal}</strong><small>{data.from_date} to {data.to_date}</small></article><article className="analytics-stat ui-card"><span>Active listings</span><strong>{data.current_status_counts.active ?? 0}</strong><small>Currently available</small></article><article className="analytics-stat ui-card"><span>Farm locations</span><strong>{data.farm_count}</strong><small>{data.farm_area_hectares.toLocaleString()} ha recorded</small></article></div>
+      <div className="analytics-content-grid"><section className="analytics-panel ui-card"><div className="section-heading"><div><p className="eyebrow">LISTING ACTIVITY</p><h2>Created by day</h2></div><span>{createdTotal} total</span></div>{createdTotal ? <><ActivityChart points={data.listings_created}/><div className="chart-period"><span>{data.from_date}</span><span>{data.to_date}</span></div></> : <div className="inline-empty">No listings were created in this period.</div>}</section>
+      <section className="analytics-panel ui-card"><p className="eyebrow">AVAILABLE QUANTITY</p><h2>By unit</h2>{data.available_quantity_by_unit.length ? <ul className="metric-list">{data.available_quantity_by_unit.map((item) => <li key={item.unit}><span>{item.unit}</span><strong>{Number(item.quantity).toLocaleString()}</strong></li>)}</ul> : <div className="inline-empty">No active listing quantity to summarize.</div>}</section></div>
+      <MarketSummary cards={market} error={marketError}/><p className="analytics-note">Quantities are shown by recorded unit. Sales and order totals are unavailable because this workspace has no completed order workflow.</p>
+    </>}
+    {!loading && !error && !farmer && <MarketSummary cards={market} error={marketError}/>}
+  </section>;
+}
+
+function MarketSummary({ cards, error }: { cards: MandiDashboardCard[]; error: string }): React.ReactElement {
+  return <section className="analytics-panel ui-card"><div className="section-heading"><div><p className="eyebrow">MARKET CONTEXT</p><h2>Latest mandi prices</h2></div><Link to="/mandi">Explore prices</Link></div>{error ? <p role="status">{error}</p> : cards.length ? <ul className="market-summary">{cards.map((item) => <li key={`${item.crop_slug}-${item.state}-${item.district ?? ''}`}><span><strong>{item.crop_name}</strong><small>{item.district ? `${item.district}, ` : ''}{item.state}</small></span><strong>₹{Number(item.latest_modal).toLocaleString()}<small> / quintal</small></strong></li>)}</ul> : <div className="inline-empty">No mandi prices are available for this market.</div>}</section>;
 }

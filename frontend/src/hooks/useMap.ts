@@ -7,19 +7,26 @@ export function useMap() {
   const [farms, setFarms] = useState<GeoJSONFeature[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(0);
+  const [total, setTotal] = useState(0);
 
-  const refresh = useCallback(async () => {
+  const loadPage = useCallback(async (pageNumber: number) => {
     setLoading(true);
     setError(null);
     try {
-      const data = await mapService.listFarms();
+      const data = await mapService.listFarms(pageNumber);
       setFarms(data.features);
+      setPages(data.pages);
+      setTotal(data.total);
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
       setLoading(false);
     }
   }, []);
+
+  const refresh = useCallback(() => loadPage(page), [loadPage, page]);
 
   useEffect(() => {
     void refresh();
@@ -28,36 +35,51 @@ export function useMap() {
   const createFarm = useCallback(
     async (payload: FarmLocationCreatePayload) => {
       const feature = await mapService.createFarm(payload);
-      await refresh();
+      setPage(1);
+      await loadPage(1);
       return feature;
     },
-    [refresh],
+    [loadPage],
   );
 
   const updateFarm = useCallback(
     async (farmId: string, payload: Partial<FarmLocationCreatePayload>) => {
       const feature = await mapService.updateFarm(farmId, payload);
-      await refresh();
+      await loadPage(page);
       return feature;
     },
-    [refresh],
+    [loadPage, page],
   );
 
   const deleteFarm = useCallback(
     async (farmId: string) => {
       await mapService.deleteFarm(farmId);
-      await refresh();
+      const nextPage = page > 1 && farms.length === 1 ? page - 1 : page;
+      if (nextPage !== page) setPage(nextPage);
+      await loadPage(nextPage);
     },
-    [refresh],
+    [farms.length, loadPage, page],
   );
+
+  const importFarms = async (features: Parameters<typeof mapService.importFarms>[0]) => {
+    const result = await mapService.importFarms(features);
+    setPage(1);
+    await loadPage(1);
+    return result;
+  };
 
   return {
     farms,
     loading,
     error,
     refresh,
+    page,
+    pages,
+    total,
+    setPage,
     createFarm,
     updateFarm,
     deleteFarm,
+    importFarms,
   };
 }

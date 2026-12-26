@@ -1,6 +1,6 @@
 export interface GeoJSONGeometry {
-  type: string;
-  coordinates: number[] | number[][] | number[][][];
+  type: 'Point' | 'Polygon' | 'MultiPolygon';
+  coordinates: number[] | number[][] | number[][][] | number[][][][];
 }
 
 export interface GeoJSONFeature {
@@ -18,6 +18,13 @@ export interface GeoJSONFeature {
 export interface GeoJSONFeatureCollection {
   type: 'FeatureCollection';
   features: GeoJSONFeature[];
+}
+
+export interface GeoJSONFeaturePage extends GeoJSONFeatureCollection {
+  page: number;
+  page_size: number;
+  total: number;
+  pages: number;
 }
 
 export interface FarmLocationCreatePayload {

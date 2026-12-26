@@ -1,15 +1,24 @@
-/**
- * KrishiNect - components/common/Button.tsx
- *
- * Purpose: Reusable Button component
- * Responsibilities: UI primitive shell
- * Future Dependencies: pages
- * TODO: Style and props in Phase 1
- */
-
-
 import React from 'react';
 
-export function Button(props: React.PropsWithChildren): React.ReactElement {
-  return <div className="krishinect-button">{props.children}</div>;
+export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: 'primary' | 'secondary' | 'quiet' | 'danger';
+  isLoading?: boolean;
+}
+
+export function Button({
+  children,
+  className = '',
+  disabled = false,
+  isLoading = false,
+  variant = 'primary',
+  type = 'button',
+  ...props
+}: ButtonProps): React.ReactElement {
+  const classes = ['ui-button', `ui-button--${variant}`, className].filter(Boolean).join(' ');
+  return (
+    <button {...props} className={classes} type={type} disabled={disabled || isLoading} aria-busy={isLoading || undefined}>
+      {isLoading && <span className="ui-button__spinner" aria-hidden="true" />}
+      {children}
+    </button>
+  );
 }

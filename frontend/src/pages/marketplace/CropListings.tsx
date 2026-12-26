@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import ListingCard from '../../components/marketplace/ListingCard';
 import { getErrorMessage } from '../../services/api';
 import { cropService } from '../../services/cropService';
@@ -7,9 +7,16 @@ import type { CropCategory, CropListing, ListingSortField, SortOrder } from '../
 export default function CropListings(): React.ReactElement {
   const [listings, setListings] = useState<CropListing[]>([]);
   const [categories, setCategories] = useState<CropCategory[]>([]);
+  const categoriesRef = useRef<CropCategory[]>([]);
+  const categoriesLoaded = useRef(false);
   const [search, setSearch] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [state, setState] = useState('');
+  const [district, setDistrict] = useState('');
+  const [minPrice, setMinPrice] = useState('');
+  const [maxPrice, setMaxPrice] = useState('');
+  const [minQuantity, setMinQuantity] = useState('');
+  const [maxQuantity, setMaxQuantity] = useState('');
   const [sortBy, setSortBy] = useState<ListingSortField>('created_at');
   const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
   const [page, setPage] = useState(1);
@@ -23,19 +30,27 @@ export default function CropListings(): React.ReactElement {
     setError('');
     try {
       const [categoryData, listingData] = await Promise.all([
-        categories.length ? Promise.resolve(categories) : cropService.getCategories(),
+        categoriesLoaded.current ? Promise.resolve(categoriesRef.current) : cropService.getCategories(),
         cropService.browseListings({
           page,
           page_size: 9,
           search: search || undefined,
           category_id: categoryId || undefined,
           state: state || undefined,
+          district: district || undefined,
+          min_price: minPrice || undefined,
+          max_price: maxPrice || undefined,
+          min_quantity: minQuantity || undefined,
+          max_quantity: maxQuantity || undefined,
           sort_by: sortBy,
           sort_order: sortOrder,
-          status: 'active',
         }),
       ]);
-      if (!categories.length) setCategories(categoryData);
+      if (!categoriesLoaded.current) {
+        categoriesRef.current = categoryData;
+        categoriesLoaded.current = true;
+        setCategories(categoryData);
+      }
       setListings(listingData.items);
       setPages(listingData.pages);
       setTotal(listingData.total);
@@ -44,7 +59,7 @@ export default function CropListings(): React.ReactElement {
     } finally {
       setLoading(false);
     }
-  }, [categories, page, search, categoryId, state, sortBy, sortOrder]);
+  }, [page, search, categoryId, state, district, minPrice, maxPrice, minQuantity, maxQuantity, sortBy, sortOrder]);
 
   useEffect(() => {
     void loadListings();
@@ -59,17 +74,23 @@ export default function CropListings(): React.ReactElement {
         </div>
       </div>
 
-      <div className="filters-panel">
-        <input
+      <section className="filters-panel" aria-label="Filter marketplace listings">
+        <label>
+          Search
+          <input
+          id="listing-search"
           type="search"
-          placeholder="Search listings..."
+          placeholder="Crop or listing name"
           value={search}
           onChange={(e) => {
             setPage(1);
             setSearch(e.target.value);
           }}
-        />
+          />
+        </label>
+        <label htmlFor="listing-category">Crop category</label>
         <select
+          id="listing-category"
           value={categoryId}
           onChange={(e) => {
             setPage(1);
@@ -83,40 +104,67 @@ export default function CropListings(): React.ReactElement {
             </option>
           ))}
         </select>
-        <input
+        <label>
+          State
+          <input
+          id="listing-state"
           type="text"
-          placeholder="Filter by state"
+          placeholder="e.g. Maharashtra"
           value={state}
           onChange={(e) => {
             setPage(1);
             setState(e.target.value);
           }}
-        />
+          />
+        </label>
+        <label>
+          District
+          <input id="listing-district" type="text" value={district} onChange={(e) => { setPage(1); setDistrict(e.target.value); }} />
+        </label>
+        <label>
+          Minimum price (₹ / unit)
+          <input id="listing-min-price" type="number" min="0" step="0.01" value={minPrice} onChange={(e) => { setPage(1); setMinPrice(e.target.value); }} />
+        </label>
+        <label>
+          Maximum price (₹ / unit)
+          <input id="listing-max-price" type="number" min="0" step="0.01" value={maxPrice} onChange={(e) => { setPage(1); setMaxPrice(e.target.value); }} />
+        </label>
+        <label>
+          Minimum available quantity
+          <input id="listing-min-quantity" type="number" min="0" step="0.01" value={minQuantity} onChange={(e) => { setPage(1); setMinQuantity(e.target.value); }} />
+        </label>
+        <label>
+          Maximum available quantity
+          <input id="listing-max-quantity" type="number" min="0" step="0.01" value={maxQuantity} onChange={(e) => { setPage(1); setMaxQuantity(e.target.value); }} />
+        </label>
+        <label htmlFor="listing-sort">Sort by</label>
         <select
+          id="listing-sort"
           value={sortBy}
-          onChange={(e) => setSortBy(e.target.value as ListingSortField)}
+          onChange={(e) => { setPage(1); setSortBy(e.target.value as ListingSortField); }}
         >
           <option value="created_at">Newest</option>
           <option value="price_per_unit">Price</option>
           <option value="title">Title</option>
         </select>
+        <label htmlFor="listing-sort-order">Order</label>
         <select
+          id="listing-sort-order"
           value={sortOrder}
-          onChange={(e) => setSortOrder(e.target.value as SortOrder)}
+          onChange={(e) => { setPage(1); setSortOrder(e.target.value as SortOrder); }}
         >
           <option value="desc">Descending</option>
           <option value="asc">Ascending</option>
         </select>
-      </div>
+      </section>
 
-      {error && <div className="form-error">{error}</div>}
-      {loading ? (
-        <div className="page-loading">Loading listings...</div>
+      {error ? <div className="form-error" role="alert">{error}<button type="button" onClick={() => void loadListings()}>Try again</button></div> : loading ? (
+        <div className="page-loading" role="status" aria-live="polite">Loading listings...</div>
       ) : listings.length === 0 ? (
-        <p className="empty-state">No active listings found.</p>
+        <p className="empty-state" role="status">No active listings match these filters.</p>
       ) : (
         <>
-          <p className="results-meta">{total} listings found</p>
+          <p className="results-meta" aria-live="polite">{total} active {total === 1 ? 'listing' : 'listings'} found</p>
           <div className="listing-grid">
             {listings.map((listing) => (
               <ListingCard key={listing.id} listing={listing} />

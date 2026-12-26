@@ -1,10 +1,18 @@
-import { api, setAuthToken } from './api';
+import { api, getAuthToken, setAuthToken } from './api';
 import type { User, UserRole } from '../types/user';
 
 export interface TokenResponse {
   access_token: string;
   token_type: string;
   role: UserRole;
+}
+
+export interface AuthSession {
+  id: string;
+  created_at: string;
+  last_used_at: string;
+  expires_at: string;
+  is_current: boolean;
 }
 
 export interface FarmerRegisterPayload {
@@ -48,44 +56,103 @@ export interface FarmerStats {
   active_listings_count: number;
 }
 
-const TOKEN_KEY = 'krishinect_token';
+function csrfHeaders(): Record<string, string> {
+  const cookie = document.cookie.split('; ').find((item) => item.startsWith('krishinect_csrf='))
+    ?? document.cookie.split('; ').find((item) => item.startsWith('__Host-krishinect_csrf='));
+  const token = cookie ? decodeURIComponent(cookie.slice(cookie.indexOf('=') + 1)) : '';
+  return token ? { 'X-CSRF-Token': token } : {};
+}
+
+function persistToken(token: string): void {
+  setAuthToken(token);
+}
 
 export const authService = {
   getStoredToken(): string | null {
-    return localStorage.getItem(TOKEN_KEY);
-  },
-
-  persistToken(token: string): void {
-    localStorage.setItem(TOKEN_KEY, token);
-    setAuthToken(token);
+    return getAuthToken();
   },
 
   clearToken(): void {
-    localStorage.removeItem(TOKEN_KEY);
     setAuthToken(null);
+  },
+
+  async restoreSession(): Promise<void> {
+    const { data } = await api.post<TokenResponse>('/api/v1/auth/refresh', {}, { headers: csrfHeaders() });
+    persistToken(data.access_token);
   },
 
   async login(email: string, password: string): Promise<TokenResponse> {
     const { data } = await api.post<TokenResponse>('/api/v1/auth/login', { email, password });
-    this.persistToken(data.access_token);
+    persistToken(data.access_token);
     return data;
   },
 
-  async registerFarmer(payload: FarmerRegisterPayload): Promise<TokenResponse> {
-    const { data } = await api.post<TokenResponse>('/api/v1/auth/register/farmer', payload);
-    this.persistToken(data.access_token);
-    return data;
+  async registerFarmer(payload: FarmerRegisterPayload): Promise<void> {
+    await api.post('/api/v1/auth/register/farmer', payload);
+    this.clearToken();
   },
 
-  async registerBuyer(payload: BuyerRegisterPayload): Promise<TokenResponse> {
-    const { data } = await api.post<TokenResponse>('/api/v1/auth/register/buyer', payload);
-    this.persistToken(data.access_token);
-    return data;
+  async registerBuyer(payload: BuyerRegisterPayload): Promise<void> {
+    await api.post('/api/v1/auth/register/buyer', payload);
+    this.clearToken();
   },
 
   async getMe(): Promise<User> {
     const { data } = await api.get<User>('/api/v1/users/me');
     return data;
+  },
+
+  async logout(): Promise<void> {
+    try {
+      await api.post('/api/v1/auth/logout', {}, { headers: csrfHeaders() });
+    } finally {
+      this.clearToken();
+    }
+  },
+
+  async logoutAll(): Promise<void> {
+    try {
+      await api.post('/api/v1/auth/logout-all');
+    } finally {
+      this.clearToken();
+    }
+  },
+
+  async listSessions(): Promise<AuthSession[]> {
+    const { data } = await api.get<AuthSession[]>('/api/v1/auth/sessions');
+    return data;
+  },
+
+  async revokeSession(sessionId: string): Promise<void> {
+    await api.delete(`/api/v1/auth/sessions/${sessionId}`);
+  },
+
+  async changePassword(current_password: string, new_password: string): Promise<void> {
+    const { data } = await api.post<TokenResponse>('/api/v1/auth/password/change', {
+      current_password,
+      new_password,
+    });
+    persistToken(data.access_token);
+  },
+
+  async requestPasswordReset(email: string): Promise<void> {
+    await api.post('/api/v1/auth/password/forgot', { email });
+  },
+
+  async resetPassword(token: string, new_password: string): Promise<void> {
+    await api.post('/api/v1/auth/password/reset', { token, new_password });
+  },
+
+  async requestEmailVerification(): Promise<void> {
+    await api.post('/api/v1/auth/email/verification/request');
+  },
+
+  async confirmEmailVerification(token: string): Promise<void> {
+    await api.post('/api/v1/auth/email/verification/confirm', { token });
+  },
+
+  async requestEmailVerificationFor(email: string): Promise<void> {
+    await api.post('/api/v1/auth/email/verification/request', { email });
   },
 
   async getFarmerProfile(): Promise<FarmerProfile> {
@@ -111,9 +178,5 @@ export const authService = {
   async getFarmerStats(): Promise<FarmerStats> {
     const { data } = await api.get<FarmerStats>('/api/v1/farmers/stats');
     return data;
-  },
-
-  logout(): void {
-    this.clearToken();
   },
 };

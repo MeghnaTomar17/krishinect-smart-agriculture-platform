@@ -14,15 +14,16 @@ interface AuthContextValue {
     phone?: string;
     district?: string;
     state?: string;
-  }) => Promise<UserRole>;
+  }) => Promise<void>;
   registerBuyer: (payload: {
     email: string;
     password: string;
     display_name: string;
     organization?: string;
     phone?: string;
-  }) => Promise<UserRole>;
-  logout: () => void;
+  }) => Promise<void>;
+  logout: () => Promise<void>;
+  logoutAll: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
 
@@ -33,13 +34,15 @@ export function AuthProvider({ children }: React.PropsWithChildren): React.React
   const [isLoading, setIsLoading] = useState(true);
 
   const refreshUser = useCallback(async () => {
-    const token = authService.getStoredToken();
-    if (!token) {
-      setUser(null);
-      return;
-    }
+    if (!authService.getStoredToken()) await authService.restoreSession();
     const me = await authService.getMe();
     setUser(me);
+  }, []);
+
+  useEffect(() => {
+    const onSessionExpired = () => setUser(null);
+    window.addEventListener('krishinect:session-expired', onSessionExpired);
+    return () => window.removeEventListener('krishinect:session-expired', onSessionExpired);
   }, []);
 
   useEffect(() => {
@@ -47,7 +50,7 @@ export function AuthProvider({ children }: React.PropsWithChildren): React.React
       try {
         await refreshUser();
       } catch {
-        authService.logout();
+        authService.clearToken();
         setUser(null);
       } finally {
         setIsLoading(false);
@@ -72,10 +75,8 @@ export function AuthProvider({ children }: React.PropsWithChildren): React.React
       district?: string;
       state?: string;
     }) => {
-      const tokenResponse = await authService.registerFarmer(payload);
-      const me = await authService.getMe();
-      setUser(me);
-      return tokenResponse.role;
+      await authService.registerFarmer(payload);
+      setUser(null);
     },
     [],
   );
@@ -88,17 +89,26 @@ export function AuthProvider({ children }: React.PropsWithChildren): React.React
       organization?: string;
       phone?: string;
     }) => {
-      const tokenResponse = await authService.registerBuyer(payload);
-      const me = await authService.getMe();
-      setUser(me);
-      return tokenResponse.role;
+      await authService.registerBuyer(payload);
+      setUser(null);
     },
     [],
   );
 
-  const logout = useCallback(() => {
-    authService.logout();
-    setUser(null);
+  const logout = useCallback(async () => {
+    try {
+      await authService.logout();
+    } finally {
+      setUser(null);
+    }
+  }, []);
+
+  const logoutAll = useCallback(async () => {
+    try {
+      await authService.logoutAll();
+    } finally {
+      setUser(null);
+    }
   }, []);
 
   const value = useMemo<AuthContextValue>(
@@ -110,9 +120,10 @@ export function AuthProvider({ children }: React.PropsWithChildren): React.React
       registerFarmer,
       registerBuyer,
       logout,
+      logoutAll,
       refreshUser,
     }),
-    [user, isLoading, login, registerFarmer, registerBuyer, logout, refreshUser],
+    [user, isLoading, login, registerFarmer, registerBuyer, logout, logoutAll, refreshUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

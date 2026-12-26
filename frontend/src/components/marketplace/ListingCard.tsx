@@ -9,7 +9,6 @@ interface ListingCardProps {
   showStatus?: boolean;
   manageMode?: boolean;
   onStatusChange?: (id: string, status: CropListing['status']) => void;
-  onDelete?: (id: string) => void;
 }
 
 export default function ListingCard({
@@ -17,7 +16,6 @@ export default function ListingCard({
   showStatus = false,
   manageMode = false,
   onStatusChange,
-  onDelete,
 }: ListingCardProps): React.ReactElement {
   const { user } = useAuth();
   const imageUrl = resolveImageUrl(listing.image_url);
@@ -41,7 +39,9 @@ export default function ListingCard({
         </p>
         <p className="listing-card-meta">
           Qty: {listing.quantity} {listing.unit}
-          {listing.farmer?.state ? ` · ${listing.farmer.state}` : ''}
+          {listing.farmer?.district || listing.farmer?.state
+            ? ` · ${[listing.farmer.district, listing.farmer.state].filter(Boolean).join(', ')}`
+            : ''}
         </p>
         {listing.description && <p className="listing-card-description">{listing.description}</p>}
         <div className="listing-card-actions">
@@ -57,20 +57,26 @@ export default function ListingCard({
             </Link>
           )}
           {manageMode && onStatusChange && listing.status !== 'active' && (
-            <button type="button" onClick={() => onStatusChange(listing.id, 'active')}>
-              Publish
-            </button>
+            listing.status === 'draft' || listing.status === 'archived' ? (
+              <button type="button" onClick={() => onStatusChange(listing.id, 'active')}>
+                {listing.status === 'draft' ? 'Publish' : 'Reactivate'}
+              </button>
+            ) : null
           )}
           {manageMode && onStatusChange && listing.status === 'active' && (
-            <button type="button" onClick={() => onStatusChange(listing.id, 'sold')}>
-              Mark sold
-            </button>
+            <>
+              <button type="button" onClick={() => onStatusChange(listing.id, 'sold')}>
+                Mark sold
+              </button>
+              <button type="button" onClick={() => onStatusChange(listing.id, 'archived')}>
+                Archive
+              </button>
+            </>
           )}
-          {manageMode && onDelete && (
-            <button type="button" className="danger-button" onClick={() => onDelete(listing.id)}>
-              Delete
-            </button>
+          {manageMode && listing.status !== 'sold' && (
+            <Link to={`/marketplace/${listing.id}/edit`} className="button-link secondary">Edit</Link>
           )}
+          {manageMode && <span className="listing-retention-note">Listings are archived instead of deleted so their history is preserved.</span>}
         </div>
       </div>
     </article>

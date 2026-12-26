@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { getErrorMessage } from '../../services/api';
-import { cropService } from '../../services/cropService';
+import { cropService, resolveImageUrl } from '../../services/cropService';
 import type { CropCategory, ListingStatus } from '../../types/marketplace';
+import { validateListingDraft } from './listingValidation';
 
 export default function CreateListing(): React.ReactElement {
   const navigate = useNavigate();
+  const { id } = useParams();
   const [categories, setCategories] = useState<CropCategory[]>([]);
   const [categoryId, setCategoryId] = useState('');
   const [title, setTitle] = useState('');
@@ -18,15 +20,42 @@ export default function CreateListing(): React.ReactElement {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   useEffect(() => {
+    let cancelled = false;
     const load = async () => {
-      const data = await cropService.getCategories();
-      setCategories(data);
-      if (data[0]) setCategoryId(data[0].id);
+      setLoading(true);
+      setError('');
+      try {
+        const [data, listing] = await Promise.all([
+          cropService.getCategories(),
+          id ? cropService.getListing(id) : Promise.resolve(null),
+        ]);
+        if (cancelled) return;
+        setCategories(data);
+        if (listing) {
+          setCategoryId(listing.category_id);
+          setTitle(listing.title);
+          setDescription(listing.description ?? '');
+          setPricePerUnit(listing.price_per_unit);
+          setQuantity(listing.quantity);
+          setUnit(listing.unit);
+          setStatus(listing.status);
+          setImageUrl(listing.image_url);
+        } else if (data[0]) {
+          setCategoryId(data[0].id);
+        }
+      } catch (err) {
+        if (!cancelled) setError(getErrorMessage(err));
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
     };
     void load();
-  }, []);
+    return () => { cancelled = true; };
+  }, [id, loadAttempt]);
 
   const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -43,21 +72,32 @@ export default function CreateListing(): React.ReactElement {
     }
   };
 
-  const handleSubmit = async (event: React.FormEvent) => {
-    event.preventDefault();
+  const saveListing = async () => {
+    const validationError = validateListingDraft({
+      categoryId,
+      title,
+      pricePerUnit,
+      quantity,
+    });
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
     setSubmitting(true);
     setError('');
     try {
-      const listing = await cropService.createListing({
+      const listingFields = {
         category_id: categoryId,
-        title,
+        title: title.trim(),
         description: description || undefined,
         price_per_unit: pricePerUnit,
         quantity,
         unit,
-        status,
         image_url: imageUrl,
-      });
+      };
+      const listing = id
+        ? await cropService.updateListing(id, listingFields)
+        : await cropService.createListing({ ...listingFields, status });
       navigate(`/marketplace/${listing.id}`);
     } catch (err) {
       setError(getErrorMessage(err));
@@ -68,10 +108,11 @@ export default function CreateListing(): React.ReactElement {
 
   return (
     <div className="page">
-      <h1>Create Listing</h1>
-      <p className="page-subtitle">List your produce on the KrishiNect marketplace</p>
-      <form className="profile-form" onSubmit={handleSubmit}>
-        {error && <div className="form-error">{error}</div>}
+      <h1>{id ? 'Edit listing' : 'Create listing'}</h1>
+      <p className="page-subtitle">Manage your produce details and availability.</p>
+      {loading ? <div className="page-loading" role="status">Loading listing form…</div> : (
+      <form className="profile-form" onSubmit={(event) => { event.preventDefault(); void saveListing(); }}>
+        {error && <div className="form-error" role="alert">{error}{!categories.length && <button type="button" onClick={() => setLoadAttempt((attempt) => attempt + 1)}>Try loading again</button>}</div>}
         <label>
           Category
           <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} required>
@@ -84,7 +125,7 @@ export default function CreateListing(): React.ReactElement {
         </label>
         <label>
           Title
-          <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} required />
+          <input type="text" minLength={3} maxLength={255} value={title} onChange={(e) => setTitle(e.target.value)} required />
         </label>
         <label>
           Description
@@ -94,7 +135,7 @@ export default function CreateListing(): React.ReactElement {
           Price per unit (₹)
           <input
             type="number"
-            min="0"
+            min="0.01"
             step="0.01"
             value={pricePerUnit}
             onChange={(e) => setPricePerUnit(e.target.value)}
@@ -105,7 +146,7 @@ export default function CreateListing(): React.ReactElement {
           Quantity
           <input
             type="number"
-            min="0"
+            min="0.01"
             step="0.01"
             value={quantity}
             onChange={(e) => setQuantity(e.target.value)}
@@ -120,23 +161,33 @@ export default function CreateListing(): React.ReactElement {
             <option value="ton">Ton</option>
           </select>
         </label>
-        <label>
-          Status
-          <select value={status} onChange={(e) => setStatus(e.target.value as ListingStatus)}>
-            <option value="draft">Draft</option>
-            <option value="active">Active</option>
-          </select>
-        </label>
+        {id ? (
+          <p className="meta-text">Current status: <strong>{status}</strong>. Change availability from My Listings.</p>
+        ) : (
+          <label>
+            Status
+            <select value={status} onChange={(e) => setStatus(e.target.value as ListingStatus)}>
+              <option value="draft">Draft</option>
+              <option value="active">Active</option>
+            </select>
+          </label>
+        )}
         <label>
           Listing image
           <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleImageUpload} />
-          {uploading && <span className="meta-text">Uploading...</span>}
-          {imageUrl && <span className="meta-text">Image uploaded</span>}
+          {uploading && <span className="meta-text" role="status">Uploading image…</span>}
+          {imageUrl && (
+            <div className="uploaded-image-preview">
+              <img src={resolveImageUrl(imageUrl) ?? undefined} alt="Current listing" />
+              <button type="button" className="text-button" onClick={() => setImageUrl(null)}>Remove image</button>
+            </div>
+          )}
         </label>
-        <button type="submit" disabled={submitting || uploading}>
-          {submitting ? 'Creating...' : 'Create listing'}
+        <button type="submit" disabled={submitting || uploading || !categories.length}>
+          {submitting ? 'Saving…' : id ? 'Save changes' : 'Save listing'}
         </button>
       </form>
+      )}
     </div>
   );
 }

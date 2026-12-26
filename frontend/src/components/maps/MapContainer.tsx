@@ -6,6 +6,8 @@ import React, { useEffect } from 'react';
 import {
   MapContainer as LeafletMap,
   Marker,
+  Polygon,
+  Polyline,
   Popup,
   TileLayer,
   useMap,
@@ -13,6 +15,7 @@ import {
 } from 'react-leaflet';
 
 import 'leaflet/dist/leaflet.css';
+import type { GeoJSONFeature } from '../../types/map';
 
 L.Icon.Default.mergeOptions({
   iconRetinaUrl: markerIcon2x,
@@ -34,6 +37,12 @@ interface FarmMapContainerProps {
   selectedPosition?: [number, number] | null;
   onMapClick?: (lat: number, lng: number) => void;
   fitToMarkers?: boolean;
+  farms?: GeoJSONFeature[];
+  selectedFarmId?: string | null;
+  boundaryPoints?: [number, number][];
+  interactionMode?: 'point' | 'boundary' | 'none';
+  showLocations?: boolean;
+  showBoundaries?: boolean;
 }
 
 function MapClickHandler({
@@ -59,6 +68,30 @@ export function FitBounds({ markers }: { markers: MapMarker[] }): null {
   return null;
 }
 
+function coordinatePositions(value: unknown): [number, number][] {
+  if (!Array.isArray(value)) return [];
+  if (value.length === 2 && typeof value[0] === 'number' && typeof value[1] === 'number') return [[value[1], value[0]]];
+  return value.flatMap(coordinatePositions);
+}
+
+function FitFarmBounds({ farms, active }: { farms: GeoJSONFeature[]; active: boolean }): null {
+  const map = useMap();
+  useEffect(() => {
+    if (!active || !farms.length) return;
+    const positions = farms.flatMap((farm) => coordinatePositions(farm.geometry.coordinates));
+    if (positions.length) map.fitBounds(L.latLngBounds(positions), { padding: [28, 28], maxZoom: 12 });
+  }, [active, farms, map]);
+  return null;
+}
+
+function MapViewController({ center, zoom, active }: { center: [number, number]; zoom: number; active: boolean }): null {
+  const map = useMap();
+  useEffect(() => {
+    if (active) map.setView(center, zoom, { animate: false });
+  }, [active, center, map, zoom]);
+  return null;
+}
+
 export default function FarmMapContainer({
   center,
   zoom,
@@ -66,6 +99,12 @@ export default function FarmMapContainer({
   selectedPosition,
   onMapClick,
   fitToMarkers = false,
+  farms = [],
+  selectedFarmId = null,
+  boundaryPoints = [],
+  interactionMode = 'point',
+  showLocations = true,
+  showBoundaries = true,
 }: FarmMapContainerProps): React.ReactElement {
   return (
     <div className="map-container">
@@ -75,17 +114,26 @@ export default function FarmMapContainer({
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         <MapClickHandler onMapClick={onMapClick} />
-        {fitToMarkers && markers.length > 0 && <FitBounds markers={markers} />}
-        {markers.map((marker) => (
+        <FitFarmBounds farms={farms} active={fitToMarkers && !selectedFarmId && !selectedPosition} />
+        <MapViewController center={center} zoom={zoom} active={!!selectedFarmId || !!selectedPosition} />
+        {showLocations && markers.map((marker) => (
           <Marker key={marker.id} position={[marker.lat, marker.lng]}>
             <Popup>{marker.label}</Popup>
           </Marker>
         ))}
-        {selectedPosition && (
+        {showLocations && selectedPosition && (
           <Marker position={selectedPosition}>
-            <Popup>New farm location</Popup>
+            <Popup>{selectedFarmId ? 'Selected farm location' : 'New farm location'}</Popup>
           </Marker>
         )}
+        {showBoundaries && farms.filter((farm) => farm.geometry.type !== 'Point').map((farm) => {
+          const coordinates = farm.geometry.coordinates as number[][][] | number[][][][];
+          const positions = farm.geometry.type === 'Polygon'
+            ? (coordinates as number[][][]).map((ring) => ring.map(([lng, lat]) => [lat, lng] as [number, number]))
+            : (coordinates as number[][][][]).map((polygon) => polygon.map((ring) => ring.map(([lng, lat]) => [lat, lng] as [number, number])));
+          return <Polygon key={farm.properties.id} positions={positions as never} pathOptions={{ color: farm.properties.id === selectedFarmId ? '#d88c36' : '#3e7750', fillColor: farm.properties.id === selectedFarmId ? '#edb15c' : '#78a86f', fillOpacity: farm.properties.id === selectedFarmId ? 0.28 : 0.18, weight: farm.properties.id === selectedFarmId ? 3 : 2 }}><Popup>{farm.properties.name}</Popup></Polygon>;
+        })}
+        {interactionMode === 'boundary' && boundaryPoints.length > 0 && <Polyline positions={boundaryPoints} pathOptions={{ color: '#cf812b', dashArray: '6 5' }} />}
       </LeafletMap>
     </div>
   );

@@ -9,6 +9,9 @@ export default function MyListings(): React.ReactElement {
   const [listings, setListings] = useState<CropListing[]>([]);
   const [statusFilter, setStatusFilter] = useState<ListingStatus | ''>('');
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [total, setTotal] = useState(0);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -19,15 +22,18 @@ export default function MyListings(): React.ReactElement {
       const data = await cropService.getMyListings({
         search: search || undefined,
         status: statusFilter || undefined,
-        page_size: 20,
+        page,
+        page_size: 12,
       });
       setListings(data.items);
+      setPages(data.pages);
+      setTotal(data.total);
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
       setLoading(false);
     }
-  }, [search, statusFilter]);
+  }, [search, statusFilter, page]);
 
   useEffect(() => {
     void loadListings();
@@ -36,16 +42,6 @@ export default function MyListings(): React.ReactElement {
   const handleStatusChange = async (id: string, status: ListingStatus) => {
     try {
       await cropService.updateListingStatus(id, status);
-      await loadListings();
-    } catch (err) {
-      setError(getErrorMessage(err));
-    }
-  };
-
-  const handleDelete = async (id: string) => {
-    if (!window.confirm('Delete this listing?')) return;
-    try {
-      await cropService.deleteListing(id);
       await loadListings();
     } catch (err) {
       setError(getErrorMessage(err));
@@ -65,16 +61,12 @@ export default function MyListings(): React.ReactElement {
       </div>
 
       <div className="filters-panel">
-        <input
-          type="search"
-          placeholder="Search my listings..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as ListingStatus | '')}
-        >
+        <label>
+          Search my listings
+          <input type="search" value={search} onChange={(e) => { setPage(1); setSearch(e.target.value); }} />
+        </label>
+        <label htmlFor="my-listings-status">Status</label>
+        <select id="my-listings-status" value={statusFilter} onChange={(e) => { setPage(1); setStatusFilter(e.target.value as ListingStatus | ''); }}>
           <option value="">All statuses</option>
           <option value="draft">Draft</option>
           <option value="active">Active</option>
@@ -83,12 +75,14 @@ export default function MyListings(): React.ReactElement {
         </select>
       </div>
 
-      {error && <div className="form-error">{error}</div>}
+      {error && <div className="form-error" role="alert">{error}<button type="button" onClick={() => void loadListings()}>Try again</button></div>}
       {loading ? (
-        <div className="page-loading">Loading your listings...</div>
+        <div className="page-loading" role="status">Loading your listings…</div>
       ) : listings.length === 0 ? (
-        <p className="empty-state">You have no listings yet.</p>
+        <p className="empty-state" role="status">No listings match these filters.</p>
       ) : (
+        <>
+        <p className="results-meta" aria-live="polite">{total} {total === 1 ? 'listing' : 'listings'}</p>
         <div className="listing-grid">
           {listings.map((listing) => (
             <ListingCard
@@ -97,10 +91,15 @@ export default function MyListings(): React.ReactElement {
               showStatus
               manageMode
               onStatusChange={handleStatusChange}
-              onDelete={handleDelete}
             />
           ))}
         </div>
+        {pages > 1 && <div className="pagination" aria-label="My listings pages">
+          <button type="button" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>Previous</button>
+          <span aria-live="polite">Page {page} of {pages}</span>
+          <button type="button" disabled={page >= pages} onClick={() => setPage((current) => current + 1)}>Next</button>
+        </div>}
+        </>
       )}
     </div>
   );
