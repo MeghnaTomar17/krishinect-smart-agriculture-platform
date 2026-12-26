@@ -3,7 +3,7 @@
 Database: **PostgreSQL 16+** with **PostGIS** extension.  
 ORM: SQLAlchemy 2.x. Migrations: Alembic.
 
-> Tables below are **design documentation**. SQLAlchemy models in `backend/app/models/` are placeholders until Phase 1 migration `001_initial`.
+> This document describes the current intended domain schema. SQLAlchemy models are implemented under `backend/app/models/`; Alembic revisions `001_initial`, `002_marketplace_mandi`, and `003_domain_integrity_constraints` exist. Revision 003 adds core price/quantity checks. It has not been applied or validated against a live disposable database in this work.
 
 ## Entity Relationship Overview
 
@@ -114,11 +114,13 @@ erDiagram
 
 **Indexes (planned)**: `(status, category_id, created_at DESC)` for browse/search.
 
+**Database checks**: listing unit price and quantity must be positive (revision 003).
+
 **Scalability**: Full-text search (PostgreSQL `tsvector`) or Elasticsearch for large catalogs.
 
 ---
 
-## farm_locations
+## farm_locations (current)
 
 **Purpose**: Geospatial farm parcels (PostGIS).
 
@@ -127,11 +129,13 @@ erDiagram
 | id | UUID PK | |
 | farmer_id | UUID FK | → farmers |
 | name | VARCHAR | |
-| geometry | GEOMETRY(Geometry, 4326) | Point or polygon |
-| area_hectares | FLOAT | Optional |
+| geometry | GEOMETRY(Geometry, 4326) | API domain accepts 2D Point, Polygon, MultiPolygon in WGS84 / EPSG:4326 |
+| area_hectares | FLOAT | Polygon area is PostGIS geography surface area in hectares; Point area is optional/manual |
 | created_at | TIMESTAMPTZ | |
 
-**Indexes**: GiST on `geometry`.
+**Indexes**: `ix_farm_locations_farmer_id`; GiST `idx_farm_locations_geometry`.
+
+**Relationship**: multiple farm locations per farmer. Farm crop history, season, soil, activity, and archive/deletion audit entities do not exist. See [GIS gap analysis](engineering/GIS_GAP_ANALYSIS.md) for the design proposal and owner decisions.
 
 **Scalability**: Tile caching for map layers; simplify geometries for low zoom levels.
 
@@ -153,6 +157,8 @@ erDiagram
 | price_date | DATE | |
 
 **Indexes**: `(state, crop_id, price_date DESC)`.
+
+**Database check**: `0 <= price_min <= price_modal <= price_max` (revision 003).
 
 **Scalability**: **Partition by `price_date`** (monthly/yearly) when volume grows; archive cold partitions to object storage. Feeds Phase 2 price forecasting.
 

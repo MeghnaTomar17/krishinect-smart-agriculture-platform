@@ -1,52 +1,35 @@
-# Future AI Modules (Phase 2 – Placeholders Only)
+# AI and intelligence module status
 
-Phase 1 must **not** implement ML inference. This document describes planned modules and integration points.
+The root [roadmap.md](../roadmap.md) and AI/ML Engineering constitution define the authoritative direction. This document is a module status and integration note, not a model-development plan.
 
-## Module Matrix
+## Existing recommendation integrations
 
-| Module | Backend Adapter | ML Service | Primary Inputs | Output |
-|--------|-----------------|------------|----------------|--------|
-| Crop Recommendation | `ai_modules/crop_recommendation/` | `ml-services/crop-recommendation/` | Soil, weather, location | Ranked crops |
-| Yield Prediction | `ai_modules/yield_prediction/` | `ml-services/yield-prediction/` | Crop, area, history | Yield estimate |
-| Price Forecasting | `ai_modules/price_forecasting/` | `ml-services/price-forecasting/` | `mandi_prices` history | Price trend |
-| Disease Detection | `ai_modules/disease_detection/` | `ml-services/disease-detection/` | Crop images | Disease label |
-| Weather Intelligence | `ai_modules/weather_intelligence/` | `ml-services/weather-intelligence/` | Lat/lon | Alerts, forecasts |
-| Smart Irrigation | `ai_modules/irrigation_engine/` | `ml-services/irrigation-engine/` | Weather, soil moisture | Schedule |
-| AI Assistant | `ai_modules/ai_assistant/` | `ml-services/ai-assistant/` | Natural language | Multilingual replies |
-| Analytics Dashboard | Frontend `Analytics.tsx` | Multiple services | Aggregates | Insights UI |
+| Module | Current state | Boundary and limits |
+|---|---|---|
+| Crop Recommendation | Service, packaged artifact, FastAPI inference API, backend HTTP adapter and farmer UI exist. Deployment validation is incomplete. | Preserve the existing model, artifact, dataset, notebook and evaluation. Do not retrain or change model logic. |
+| Fertilizer Recommendation | Inference service, verified pipeline artifact, backend HTTP adapter and farmer UI exist. Deployment validation is incomplete. | Preserve the existing model, artifact, dataset, notebook and evaluation. It predicts a fertilizer category, not dosage. |
 
-## Integration Pattern
+Both modules should be treated as existing owner-maintained components. Their reported development metrics are not evidence of field validation.
 
-1. **Service** layer calls **ai_modules client** (HTTP to `ml-services`)
-2. Client uses circuit breaker, timeout, and structured errors
-3. Results stored optionally in DB or cache for audit
-4. Long-running jobs → queue (Celery/SQS) in later phases
+## Planned modules
 
-## Planned Technology Stack
+| Module | Backend adapter | Service/data status |
+|---|---|---|
+| Yield Prediction | Placeholder | Not implemented; model work is owner-reserved. |
+| Price Forecasting | Placeholder | Needs traceable market history; model work is owner-reserved. |
+| Disease Detection | Placeholder | Dataset and model work is owner-reserved. |
+| Pest Prediction | No complete implementation | Model work is owner-reserved. |
+| Weather Intelligence | Non-ML application slice implemented; ML remains placeholder | Provider-neutral contract, opt-in Open-Meteo adapter, cache, and farm forecast UI exist. Provider defaults disabled pending owner license/plan configuration. Weather ML/irrigation predictions are not implemented. |
+| Smart Irrigation | Placeholder | Needs weather/soil inputs; no model implementation in this scope. |
+| Agricultural Assistant / RAG | Placeholder | Application infrastructure may use self-hostable models; approved documents/runtime are required. |
+| Model registry and monitoring | Not implemented | Governance and operations work remains. |
 
-- Tabular ML: Scikit-learn, XGBoost
-- Deep learning: PyTorch (disease detection, assistant embeddings)
-- LLM orchestration: LangChain + vector DB for assistant RAG
-- Feature store: TBD (may start with PostgreSQL materialized views)
+## Integration principles
 
-## Data Dependencies
+1. Business services call an explicit adapter; they do not import model libraries or load artifacts.
+2. Use timeouts, structured errors, readiness checks, and clear unavailable states.
+3. Record model/version and data provenance where appropriate.
+4. Do not invent datasets, documents, model outputs, or market/weather values.
+5. Preserve the self-hostable, model-agnostic direction in the root roadmap; do not add proprietary hosted LLM APIs as a core dependency.
 
-| Module | Dataset Location |
-|--------|------------------|
-| Mandi forecasting | `mandi_prices`, `datasets/processed/` |
-| Disease detection | `datasets/raw/` image corpora |
-| Recommendation | Soil/weather APIs + internal features |
-
-## Governance
-
-- Model versioning and rollback
-- Bias/fairness review for recommendations
-- Farmer-facing explanations for AI outputs
-
-## Do Not Implement in Phase 1
-
-- Training pipelines
-- Model weights in repo
-- Production inference endpoints (stubs only)
-
-See each `ml-services/*/architecture.md` for service-level design.
+Any new training, dataset acquisition, experimentation, or model evaluation remains owner-reserved.

@@ -1,84 +1,59 @@
-# KrishiNect System Architecture
+# KrishiNect system architecture
 
-## Vision
+The root [roadmap.md](../roadmap.md) is the authoritative architecture and delivery standard. This document describes the current implementation and identifies target boundaries that are not yet complete.
 
-KrishiNect is a modular agricultural intelligence platform: one API and one SPA for Phase 1 MVP, with Phase 2 AI capabilities delivered as separate `ml-services` and thin adapters in `backend/app/ai_modules/`.
-
-## High-Level Diagram
+## Current runtime
 
 ```mermaid
 flowchart TB
-    subgraph clients [Clients]
-        Web[React SPA]
-    end
-    subgraph api [Backend API]
-        Routers[FastAPI Routers]
-        Services[Service Layer]
-        ORM[SQLAlchemy Models]
-    end
-    subgraph data [Data]
-        PG[(PostgreSQL + PostGIS)]
-    end
-    subgraph future [Phase 2 - Placeholders]
-        ML[ml-services]
-        AI[ai_modules clients]
-    end
-    Web --> Routers
+    Browser[React + TypeScript SPA]
+    API[FastAPI modular monolith]
+    Routers[HTTP routers and Pydantic schemas]
+    Services[Application/service classes]
+    ORM[SQLAlchemy models]
+    DB[(PostgreSQL + PostGIS)]
+    Crop[Crop Recommendation service]
+    Fert[Fertilizer Recommendation service]
+    Browser --> API
+    API --> Routers
     Routers --> Services
     Services --> ORM
-    ORM --> PG
-    Services -.-> AI
-    AI -.-> ML
+    ORM --> DB
+    Services -->|HTTP adapters| Crop
+    Services -->|HTTP adapters| Fert
 ```
 
-## Layered Backend Design
+The core platform is a modular monolith. Crop and Fertilizer Recommendation remain separate inference services. Their models, artifacts, datasets, notebooks, and evaluation are owner-maintained; no additional ML capability is implied by this diagram.
 
-| Layer | Location | Responsibility |
-|-------|----------|----------------|
-| Routers | `backend/app/routers/` | HTTP, status codes, auth deps |
-| Services | `backend/app/services/` | Business rules (Phase 1) |
-| Schemas | `backend/app/schemas/` | Pydantic DTOs |
-| Models | `backend/app/models/` | Persistence |
-| Core | `backend/app/core/` | Config, JWT, DI, constants |
+## Backend layers
 
-Routers stay thin; services orchestrate models and external calls.
+| Layer | Location | Current responsibility |
+|---|---|---|
+| Routers | backend/app/routers/ | HTTP contracts, request dependencies and authorization |
+| Schemas | backend/app/schemas/ | Pydantic request/response DTOs |
+| Services | backend/app/services/ | Business orchestration and SQLAlchemy queries |
+| Models | backend/app/models/ | ORM persistence mapping |
+| Core | backend/app/core/ | Configuration, JWT, dependencies, safe API errors |
+| Database | backend/app/database/ and backend/alembic/ | Async sessions, seed commands, explicit migrations |
 
-## Frontend Architecture
+The target roadmap specifies a repository/persistence boundary. Current services query SQLAlchemy models directly, so that boundary is not yet implemented.
 
-- **Pages** – route-level screens
-- **Components** – reusable UI by domain
-- **Services** – Axios API layer
-- **Context / Hooks** – auth and feature state
-- **Routes** – `AppRoutes`, `ProtectedRoutes`
+## Frontend layers
 
-## Phase Boundaries
+The SPA uses route-level pages, layouts, components, hooks, feature services, shared Axios API integration, auth context, and TypeScript DTOs under frontend/src/. The current UI is an early MVP rather than the final design system.
 
-### Phase 1 (Implement here)
+## Database and startup
 
-Authentication, dashboards, marketplace, mandi API, GIS storage, messaging, Docker.
+PostgreSQL/PostGIS is the persistence target; SQLAlchemy and Alembic define the schema. Migrations are explicit operations and are not run by API startup. Demonstration mandi prices are opt-in development data and are not live market information.
 
-### Phase 2 (Placeholders only)
+## Planned boundaries
 
-Do not implement ML in Phase 1. Use `ai_modules/` and `ml-services/` documentation only.
+Weather has a non-ML provider-gated application slice, farmer analytics aggregate existing listing/farm data, and farm GIS uses PostGIS geometry with Shapely validation. Farm crop-cycle/soil/activity history, orders, full notification lifecycle, admin workflows, Knowledge Hub/RAG, and additional intelligence features remain incomplete. New standalone services should not be introduced for core business modules without a demonstrated need. Existing ML services remain isolated behind HTTP adapters.
 
-## Cross-Cutting Concerns
+## Related documents
 
-- **Security**: JWT + RBAC (`farmer`, `buyer`, future `admin`)
-- **GIS**: PostGIS geometries, GeoJSON at API boundary
-- **Observability** (future): structured logs, metrics, tracing
-
-## Scalability Path
-
-1. Vertical scale API + DB
-2. Read replicas for mandi/historical queries
-3. Extract `ml-services` to independent deployables
-4. Event bus for notifications and async inference
-
-## Related Documents
-
-- [database-schema.md](./database-schema.md)
-- [api-documentation.md](./api-documentation.md)
-- [gis-module.md](./gis-module.md)
-- [future-ai-modules.md](./future-ai-modules.md)
-- [deployment-guide.md](./deployment-guide.md)
-- [roadmap.md](./roadmap.md)
+- [Database schema](database-schema.md)
+- [Current API reference](api-documentation.md)
+- [GIS module](gis-module.md)
+- [Planned AI modules](future-ai-modules.md)
+- [Deployment guide](deployment-guide.md)

@@ -22,18 +22,27 @@ docker compose up --build
 
 ### Environment
 
-1. Copy `backend/.env.example` → `backend/.env`
-2. Copy `infrastructure/.env.example` → `infrastructure/.env` (optional)
-3. Set strong `JWT_SECRET_KEY` before any deployment
+1. Copy `backend/.env.example` → `backend/.env`.
+2. Set `APP_ENV=development` for local use and generate a unique `JWT_SECRET_KEY` of at least 32 characters. Set explicit non-local origins and a managed secret for production (`APP_ENV=production`).
+3. Copy `infrastructure/.env.example` → `infrastructure/.env` (optional).
 
-### Database Migrations (Phase 1 TODO)
+### Database Migrations
+
+Run migrations as an explicit operation before starting the API. API startup does not migrate the schema or seed sample prices.
 
 ```powershell
 cd backend
 alembic upgrade head
 ```
 
-Wire migration execution into container entrypoint for production.
+For local demo data, seed categories and optionally demonstration mandi records explicitly:
+
+```powershell
+python -m app.database.seed --categories
+python -m app.database.seed --demo-mandi
+```
+
+Demonstration mandi values require an explicitly configured `APP_ENV=development`; do not use them as live market data. If the current local `.env` predates this setting, add it before running the demo seed command.
 
 ## Local Development (Without Docker)
 

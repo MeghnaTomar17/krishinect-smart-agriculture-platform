@@ -1,80 +1,39 @@
-# KrishiNect GIS Module
+# KrishiNect GIS and farm management
 
-## Goals (Phase 1)
+GIS status is **partial**. See [GIS_GAP_ANALYSIS.md](engineering/GIS_GAP_ANALYSIS.md) for the full audit, verification boundaries, and farm-data schema proposal.
 
-- Store farmer farm locations in **PostGIS**
-- Expose **GeoJSON** via REST API
-- Render maps in the SPA with **Leaflet** + **react-leaflet**
+## Current storage and contract
 
-## Backend Components
+- `FarmLocation.geometry` is PostGIS `GEOMETRY(Geometry,4326)` using GeoAlchemy2. Migration `001_initial.py` creates `idx_farm_locations_geometry` with GiST; each farmer can own multiple farm locations.
+- GeoJSON coordinates are `[longitude, latitude]`, two dimensional and WGS84 / EPSG:4326. API accepts Point, Polygon and MultiPolygon only; it does not reproject coordinates.
+- Shapely rejects unsupported types, empty or malformed coordinates, out-of-range/non-finite values, unclosed or short rings, invalid topology, and geometries over 10,000 positions.
+- Polygon/MultiPolygon boundary area uses PostGIS geography area converted from square metres to hectares. Point locations retain an optional manually entered area.
+- The browser map uses existing React Leaflet and attributed OpenStreetMap tiles; no new map account/key is required.
 
-| File | Role |
-|------|------|
-| `models/farm_location.py` | Geometry column (SRID 4326) |
-| `schemas/map.py` | GeoJSON DTO validation |
-| `services/gis_service.py` | CRUD, GeoJSON serialization |
-| `routers/maps.py` | `/api/v1/maps/farms` |
-| `utils/geo_utils.py` | WKT ↔ GeoJSON helpers |
+## Current API
 
-## PostGIS Conventions
+- `GET /api/v1/maps/farms`: owner-scoped GeoJSON FeatureCollection retained for compatibility.
+- `GET /api/v1/maps/farms/page?page=1&page_size=20`: owner-scoped, bounded farm page; page size max 100.
+- `GET /api/v1/maps/farms/{farm_id}`: owner-scoped detail.
+- `POST /api/v1/maps/farms`, `PUT /api/v1/maps/farms/{farm_id}`, `DELETE /api/v1/maps/farms/{farm_id}`: owner-scoped farm CRUD. Delete remains a hard delete inherited from the existing behavior; retention/audit policy requires an owner decision.
+- `POST /api/v1/maps/farms/import`: owner-scoped atomic import of 1–100 named GeoJSON features, capped at 100,000 total coordinate positions.
+- `GET /api/v1/maps/farms/intersecting?west=&south=&east=&north=&limit=50`: owner-scoped rectangle intersection, max 100 results; antimeridian-crossing boxes are unsupported.
+- `GET /api/v1/maps/farms/nearby?latitude=&longitude=&radius_m=5000&limit=50`: owner-scoped exact geography distance, max 50 km and 100 results, with a GiST bounding prefilter.
 
-- Default SRID: **4326** (WGS84) — see `core/config.py` `SRID_DEFAULT`
-- Index: **GiST** on `geometry`
-- Accept GeoJSON in API; persist via GeoAlchemy2
+All routes require a farmer role. Creation, detail, update, delete, import and spatial DB execution still need tests against a disposable PostGIS database.
 
-## API Contract (Planned)
+## Current frontend
 
-**Create farm**
+The farm map displays point, Polygon and MultiPolygon records, lets farmers select farms, place points, draw/replace simple polygon rings, view boundary-derived hectares, page the farm list, toggle location/boundary layers, and import/export GeoJSON. Server validation is authoritative. Drawing supports one exterior ring without holes; imported/API polygons may contain valid interior rings. Browser rendering and mobile touch behavior are not yet verified.
 
-```json
-POST /api/v1/maps/farms
-{
-  "name": "North Field",
-  "geojson": {
-    "type": "Feature",
-    "geometry": { "type": "Point", "coordinates": [77.2, 28.6] },
-    "properties": {}
-  }
-}
-```
+Leaflet marker icons are configured in `components/maps/MapContainer.tsx`; boundary drawing uses React Leaflet layers and map clicks without a drawing-plugin dependency.
 
-**List farms (farmer)**
+## Farm management scope still missing
 
-```json
-GET /api/v1/maps/farms
-{
-  "type": "FeatureCollection",
-  "features": []
-}
-```
-
-## Frontend Components
-
-| File | Role |
-|------|------|
-| `pages/maps/FarmMap.tsx` | Full-page map |
-| `components/maps/MapContainer.tsx` | Leaflet wrapper |
-| `hooks/useMap.ts` | Load farm GeoJSON |
-| `services/mapService.ts` | API client |
-
-## Leaflet Notes
-
-- CSS loaded in `frontend/index.html`
-- TODO: fix default marker icons in Vite bundler
-- Future: draw plugin for polygon farms
-
-## Security
-
-- Farmers may only read/write **own** `farm_locations`
-- Buyers: optional read access for listings near farms (product decision)
-
-## Phase 2 GIS Enhancements
-
-- Soil layer overlays
-- Weather raster tiles
-- Irrigation zone polygons from `irrigation_engine`
+There are no farm-linked crop cycles/varieties, season records, sowing/harvest dates, activity history, or soil observations. Crop listings link to a farmer rather than a farm. Do not infer or fabricate these records. The proposed additive schema is documented in [GIS_GAP_ANALYSIS.md](engineering/GIS_GAP_ANALYSIS.md); review it before creating migrations.
 
 ## Related
 
-- [database-schema.md](./database-schema.md) — `farm_locations` table
-- [architecture.md](./architecture.md)
+- [Database schema](database-schema.md)
+- [Current API reference](api-documentation.md)
+- [Architecture decisions](engineering/ARCHITECTURE_DECISIONS.md)

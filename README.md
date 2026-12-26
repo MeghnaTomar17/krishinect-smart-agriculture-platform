@@ -1,49 +1,60 @@
-# KrishiNect – AI Powered Agricultural Intelligence Platform
+# Plant Disease Detection
 
-KrishiNect is a modular, production-grade digital operating system for farmers, buyers, and future agricultural stakeholders. This repository contains the **Phase 1 MVP foundation** (architecture and placeholders only—no business logic yet) and **Phase 2 AI module placeholders**.
+## Objective
 
-## Repository Layout
+Explore and validate candidate plant leaf image datasets for disease classification. This module is an independent research workspace; it is not connected to the KrishiNect backend or frontend.
 
-| Path | Purpose |
-|------|---------|
-| `backend/` | FastAPI application, PostgreSQL/PostGIS models, API routers, services |
-| `frontend/` | React + TypeScript + Vite SPA |
-| `ml-services/` | Future ML/AI microservice placeholders (Phase 2) |
-| `infrastructure/` | Docker, Docker Compose, deployment configs |
-| `datasets/` | Data staging area for future ML training |
-| `docs/` | Architecture, API, database, deployment, GIS, roadmap |
+## Development status
 
-## Phase 1 (MVP Foundation)
+**Module 03 — Stage 3A complete:** workspace and isolated image exploration environment established. **Current next stage: Image Data Exploration.** Dataset choice is preliminary; no dataset has been approved or downloaded.
 
-- Authentication (JWT, RBAC)
-- Farmer & Buyer dashboards
-- Marketplace (crop listings)
-- Mandi price API layer
-- GIS foundation (Leaflet + PostGIS)
-- Internal messaging
-- Docker deployment
+## Workspace
 
-## Phase 2 (Placeholders Only)
-
-AI modules exist as documented placeholders under `backend/app/ai_modules/` and `ml-services/`. Do not implement models until Phase 2.
-
-## Quick Start (After Implementation)
-
-```bash
-# From repository root
-cd infrastructure
-docker compose up --build
+```text
+data/raw/        Local source datasets (ignored by Git)
+data/processed/  Large derived datasets (ignored by Git)
+data/metadata/   Lightweight dataset manifests and metadata
+notebooks/       Image data exploration notebooks
+src/             Reusable research code
+artifacts/       Model and other large artifacts (ignored by Git)
+experiments/     Local experiment outputs (ignored by Git)
+reports/         Lightweight reports\ntests/          Module checks
 ```
 
-See [docs/deployment-guide.md](docs/deployment-guide.md) for full instructions.
+## Environment setup (Windows PowerShell)
 
-## Developer Onboarding
+From this directory:
 
-1. Read [docs/architecture.md](docs/architecture.md)
-2. Read [docs/database-schema.md](docs/database-schema.md)
-3. Explore `backend/app/` and `frontend/src/` README files in each folder
-4. Review [docs/roadmap.md](docs/roadmap.md)
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+```
 
-## License
+The checked-in `requirements.txt` pins the resolved environment; `requirements.in` lists the direct Stage 3 exploration dependencies. PyTorch and Torchvision are intentionally not installed in Stage 3A. Their CPU or CUDA build should be selected after GPU/driver compatibility is verified and before model development.
 
-Proprietary – KrishiNect Platform (placeholder).
+## Framework
+
+PyTorch is selected for the later deep learning stages. The project intends to build a custom CNN before comparing pretrained architectures. No model has been implemented or trained in this stage.
+
+## Preliminary dataset candidates
+
+| Candidate | Intended use | Status |
+|---|---|---|
+| PlantVillage | Primary training candidate | Preliminary; not approved or downloaded |
+| PlantDoc | External field-image evaluation candidate | Preliminary; not approved or downloaded |
+| ICAR Rice & Maize | Indian agricultural data candidate | Preliminary; not approved or downloaded |
+| Cassava | Optional benchmark | Preliminary; not approved or downloaded |
+
+Licensing, class coverage, image quality, provenance, leakage risk, and suitability remain to be assessed during exploration before any dataset is selected.
+
+## Limitations
+
+- No dataset has been approved or downloaded.
+- This setup does not establish CUDA availability; see the Stage 3A environment inspection results recorded in the project handoff.
+- Controlled-image results may not represent field conditions, crops, devices, or regions not included in the data.
+- Outputs are research results and are not diagnoses or agronomic advice.
+
+## Next planned stage
+
+Stage 3B — Image Data Exploration: review candidate dataset documentation and permissions, acquire an approved dataset only after selection, then inventory classes, image dimensions, corruption, duplicates, provenance, and train/validation/test leakage. No preprocessing or model training is part of Stage 3A.
