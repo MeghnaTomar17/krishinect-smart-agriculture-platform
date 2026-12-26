@@ -32,6 +32,19 @@ def get_session_maker() -> async_sessionmaker[AsyncSession]:
     return _async_session_maker
 
 
+async def dispose_engine() -> None:
+    """Dispose the application engine during shutdown on its owning loop."""
+    global _engine, _async_session_maker
+    engine = _engine
+    if engine is None:
+        return
+    try:
+        await engine.dispose()
+    finally:
+        _engine = None
+        _async_session_maker = None
+
+
 async def get_async_session() -> AsyncGenerator[AsyncSession, None]:
     session_maker = get_session_maker()
     async with session_maker() as session:

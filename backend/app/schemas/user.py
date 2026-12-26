@@ -14,5 +14,6 @@ class UserRead(BaseModel):
     role: UserRole
     is_active: bool
     created_at: datetime
+    email_verified_at: datetime | None = None
 
     model_config = {"from_attributes": True}

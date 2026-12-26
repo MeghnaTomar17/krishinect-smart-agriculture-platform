@@ -1,0 +1,96 @@
+"""Safe, stable API error responses."""
+
+from logging import getLogger
+
+from fastapi import Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+logger = getLogger(__name__)
+
+_SAFE_HTTP_DETAILS = frozenset(
+    {
+        "Account is inactive",
+        "Boundary area is calculated from the polygon",
+        "Bounding box bounds are invalid",
+        "Cannot message yourself",
+        "Could not validate credentials",
+        "CSRF validation failed",
+        "Current password is incorrect",
+        "Email already registered",
+        "Email delivery is not configured",
+        "Farm not found",
+        "Every imported farm needs a name property",
+        "Farmer profile not found",
+        "Farmer profile required",
+        "Image exceeds the configured upload size limit",
+        "Incorrect email or password",
+        "Invalid category",
+        "Invalid conversation cursor",
+        "Invalid conversation partner",
+        "Listing not found",
+        "Message not found",
+        "Not your message",
+        "Notification not found",
+        "Recipient not found",
+        "Requires admin role",
+        "Requires buyer role",
+        "Requires farmer role",
+        "Request failed",
+        "Request validation failed",
+        "This link is invalid or expired",
+        "Too many requests. Try again later",
+        "Point area must be a finite nonnegative number",
+        "Unsupported image type. Allowed: JPEG, PNG, WEBP",
+        "Uploaded file is not a valid supported image",
+        "recipient_id or listing_id is required",
+    }
+)
+
+
+def request_validation_error_handler(
+    _: Request,
+    error: RequestValidationError,
+) -> JSONResponse:
+    """Return a generic validation response without serializing rejected input."""
+
+    # Inspect only field paths. Never serialize validation values, which may contain
+    # passwords, tokens, or arbitrary GeoJSON supplied by the caller.
+    is_geometry_error = any("geojson" in item.get("loc", ()) for item in error.errors())
+    if is_geometry_error:
+        return JSONResponse(
+            status_code=422,
+            content={
+                "detail": "Farm geometry is invalid. Check its type, WGS84 coordinates, closed rings, and topology.",
+                "code": "INVALID_GEOMETRY",
+            },
+        )
+    return JSONResponse(
+        status_code=422,
+        content={"detail": "Request validation failed", "code": "VALIDATION_ERROR"},
+    )
+
+
+def http_error_handler(
+    _: Request,
+    error: StarletteHTTPException,
+) -> JSONResponse:
+    """Keep existing detail strings while adding a stable machine-readable code."""
+
+    detail = error.detail if isinstance(error.detail, str) and error.detail in _SAFE_HTTP_DETAILS else "Request failed"
+    return JSONResponse(
+        status_code=error.status_code,
+        content={"detail": detail, "code": f"HTTP_{error.status_code}"},
+        headers=error.headers,
+    )
+
+
+def unexpected_error_handler(_: Request, error: Exception) -> JSONResponse:
+    """Hide exception messages and log only non-sensitive exception metadata."""
+
+    logger.error("Unhandled API exception (type=%s)", type(error).__name__)
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "Internal server error", "code": "INTERNAL_ERROR"},
+    )

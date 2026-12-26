@@ -1,21 +1,60 @@
-"""
-KrishiNect - routers/messages.py
+"""Internal messaging endpoints."""
 
-Purpose:
-    Messaging
+import uuid
+from datetime import datetime
 
-Responsibilities:
-    HTTP routes: /threads.
+from fastapi import APIRouter, Query, Response, status
 
-Future Dependencies:
-    messages_service
-
-TODOs:
-    - Define APIRouter
-    - Wire to service methods
-
-from fastapi import APIRouter
+from app.core.dependencies import CurrentUser, DbSession
+from app.schemas.message import ConversationSummary, MessageCreate, MessageRead
+from app.services.message_service import message_service
 
 router = APIRouter()
 
-# TODO: implement endpoints for messages
+
+@router.post("", response_model=MessageRead, status_code=status.HTTP_201_CREATED)
+async def send_message(
+    payload: MessageCreate,
+    user: CurrentUser,
+    db: DbSession,
+) -> MessageRead:
+    return await message_service.send_message(db, user, payload)
+
+
+@router.get("/threads", response_model=list[ConversationSummary])
+async def list_threads(user: CurrentUser, db: DbSession) -> list[ConversationSummary]:
+    return await message_service.list_threads(db, user)
+
+
+@router.get("/with/{other_user_id}", response_model=list[MessageRead])
+async def get_conversation(
+    other_user_id: uuid.UUID,
+    user: CurrentUser,
+    db: DbSession,
+    response: Response,
+    limit: int = Query(default=50, ge=1, le=100),
+    before_created_at: datetime | None = None,
+    before_id: uuid.UUID | None = None,
+) -> list[MessageRead]:
+    page = await message_service.list_conversation(
+        db,
+        user,
+        other_user_id,
+        limit=limit,
+        before_created_at=before_created_at,
+        before_id=before_id,
+    )
+    response.headers["X-Has-More"] = str(page.has_more).lower()
+    if page.has_more and page.next_before_created_at and page.next_before_id:
+        response.headers["X-Next-Before-Created-At"] = page.next_before_created_at.isoformat()
+        response.headers["X-Next-Before-Id"] = str(page.next_before_id)
+    return page.messages
+
+
+@router.patch("/{message_id}/read", response_model=MessageRead)
+async def mark_message_read(
+    message_id: uuid.UUID,
+    user: CurrentUser,
+    db: DbSession,
+) -> MessageRead:
+    return await message_service.mark_read(db, user, message_id)

@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Boolean, Enum, String
+from datetime import datetime
+
+from sqlalchemy import Boolean, DateTime, Enum, String, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.constants import UserRole
@@ -26,12 +28,18 @@ class User(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         Enum(
             UserRole,
             name="user_role",
-            native_enum=False,
+            native_enum=True,
             values_callable=lambda enum: [e.value for e in enum],
         ),
         nullable=False,
     )
-    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    is_active: Mapped[bool] = mapped_column(
+        Boolean,
+        default=True,
+        server_default=text("true"),
+        nullable=False,
+    )
+    email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     farmer: Mapped[Farmer | None] = relationship(back_populates="user", uselist=False)
     buyer: Mapped[Buyer | None] = relationship(back_populates="user", uselist=False)

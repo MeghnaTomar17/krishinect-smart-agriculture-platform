@@ -12,5 +12,6 @@ Future Dependencies:
 
 TODOs:
     - Register in FastAPI app
+"""
 
 # TODO: class BaseHTTPMiddleware implementation

@@ -38,9 +38,15 @@ class Message(Base, UUIDPrimaryKeyMixin, CreatedAtMixin):
     )
     body: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[MessageStatus] = mapped_column(
-        Enum(MessageStatus, name="message_status", native_enum=False),
+        Enum(
+            MessageStatus,
+            name="message_status",
+            native_enum=True,
+            values_callable=lambda enum: [e.value for e in enum],
+        ),
         nullable=False,
         default=MessageStatus.SENT,
+        server_default=MessageStatus.SENT.value,
     )
 
     sender: Mapped[User] = relationship(

@@ -1,11 +1,15 @@
-"""Reference data seeding for development and tests."""
+"""Explicit reference/demo data seeding for development and tests."""
 
+import argparse
+import asyncio
 from datetime import date, timedelta
 from decimal import Decimal
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
+from app.database.session import get_session_maker
 from app.models.crop_category import CropCategory
 from app.models.mandi_price import MandiPrice
 
@@ -21,16 +25,14 @@ DEFAULT_CATEGORIES = [
 
 async def seed_categories(db: AsyncSession) -> list[CropCategory]:
     result = await db.execute(select(CropCategory))
-    existing = list(result.scalars().all())
-    if existing:
-        return existing
-
-    categories = [CropCategory(**item) for item in DEFAULT_CATEGORIES]
-    db.add_all(categories)
-    await db.commit()
-    for category in categories:
-        await db.refresh(category)
-    return categories
+    existing = {category.slug: category for category in result.scalars().all()}
+    missing = [item for item in DEFAULT_CATEGORIES if item["slug"] not in existing]
+    if missing:
+        db.add_all([CropCategory(**item) for item in missing])
+        await db.commit()
+        result = await db.execute(select(CropCategory))
+        existing = {category.slug: category for category in result.scalars().all()}
+    return sorted(existing.values(), key=lambda category: category.name)
 
 
 async def seed_mandi_prices(db: AsyncSession) -> None:
@@ -95,3 +97,45 @@ async def seed_mandi_prices(db: AsyncSession) -> None:
     ]
     db.add_all(records)
     await db.commit()
+
+
+async def _run_seed_command(*, include_categories: bool, include_demo_mandi: bool) -> None:
+    settings = get_settings()
+    if include_demo_mandi and (
+        settings.APP_ENV != "development" or "APP_ENV" not in settings.model_fields_set
+    ):
+        raise RuntimeError(
+            "Set APP_ENV=development explicitly before seeding demonstration mandi prices"
+        )
+
+    async with get_session_maker()() as session:
+        if include_categories or include_demo_mandi:
+            await seed_categories(session)
+        if include_demo_mandi:
+            await seed_mandi_prices(session)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Explicit KrishiNect reference/demo data seeding")
+    parser.add_argument("--categories", action="store_true", help="insert missing default categories")
+    parser.add_argument(
+        "--demo-mandi",
+        action="store_true",
+        help="insert development-only demonstration mandi prices",
+    )
+    args = parser.parse_args()
+    if not args.categories and not args.demo_mandi:
+        parser.error("choose --categories or --demo-mandi")
+    try:
+        asyncio.run(
+            _run_seed_command(
+                include_categories=args.categories,
+                include_demo_mandi=args.demo_mandi,
+            )
+        )
+    except RuntimeError as error:
+        parser.error(str(error))
+
+
+if __name__ == "__main__":
+    main()

@@ -6,7 +6,7 @@ from datetime import date
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Date, ForeignKey, Numeric, String
+from sqlalchemy import CheckConstraint, Date, ForeignKey, Numeric, String
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -18,6 +18,12 @@ if TYPE_CHECKING:
 
 class MandiPrice(Base, UUIDPrimaryKeyMixin):
     __tablename__ = "mandi_prices"
+    __table_args__ = (
+        CheckConstraint(
+            "price_min >= 0 AND price_min <= price_modal AND price_modal <= price_max",
+            name="ck_mandi_prices_valid_price_range",
+        ),
+    )
 
     crop_id: Mapped[UUID] = mapped_column(
         UUID(as_uuid=True),
@@ -26,6 +32,7 @@ class MandiPrice(Base, UUIDPrimaryKeyMixin):
         index=True,
     )
     state: Mapped[str] = mapped_column(String(128), nullable=False, index=True)
+    district: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
     mandi_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
     price_min: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     price_max: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)

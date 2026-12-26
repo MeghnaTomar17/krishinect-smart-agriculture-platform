@@ -1,21 +1,33 @@
 """KrishiNect FastAPI application entry point."""
 
 from pathlib import Path
-import math
+from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.config import get_settings
-from app.database.migrations import run_migrations
-from app.database.seed import seed_mandi_prices
-from app.database.session import get_async_session
-from app.routers import auth, buyers, crops, farmers, fertilizer_recommendations, mandi, maps, messages, recommendations, users
+from app.core.errors import (
+    http_error_handler,
+    request_validation_error_handler,
+    unexpected_error_handler,
+)
+from app.database.session import dispose_engine
+from app.routers import analytics, auth, buyers, crops, farmers, fertilizer_recommendations, mandi, maps, messages, notifications, recommendations, users, weather
 
 settings = get_settings()
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    """Release pooled database connections after request processing stops."""
+    try:
+        yield
+    finally:
+        await dispose_engine()
 
 app = FastAPI(
     title="KrishiNect API",
@@ -24,41 +36,13 @@ app = FastAPI(
     docs_url="/api/docs",
     redoc_url="/api/redoc",
     openapi_url="/api/openapi.json",
+    lifespan=lifespan,
 )
 
 
-def _json_safe(value: object) -> object:
-    """Keep validation errors JSON serializable for NaN/infinity payloads."""
-
-    if isinstance(value, float) and not math.isfinite(value):
-        return "non-finite number"
-    if isinstance(value, BaseException):
-        return str(value)
-    if isinstance(value, dict):
-        return {key: _json_safe(item) for key, item in value.items()}
-    if isinstance(value, (list, tuple)):
-        return [_json_safe(item) for item in value]
-    return value
-
-
-@app.exception_handler(RequestValidationError)
-async def request_validation_error(_: Request, error: RequestValidationError) -> JSONResponse:
-    return JSONResponse(status_code=422, content={"detail": _json_safe(error.errors())})
-
-
-@app.on_event("startup")
-async def on_startup() -> None:
-    run_migrations()
-    upload_dir = Path(settings.UPLOAD_DIR)
-    upload_dir.mkdir(parents=True, exist_ok=True)
-    async for session in get_async_session():
-        await seed_mandi_prices(session)
-        break
-
-
-@app.on_event("shutdown")
-async def on_shutdown() -> None:
-    pass
+app.add_exception_handler(RequestValidationError, request_validation_error_handler)
+app.add_exception_handler(StarletteHTTPException, http_error_handler)
+app.add_exception_handler(Exception, unexpected_error_handler)
 
 
 app.add_middleware(
@@ -67,7 +51,26 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["X-Has-More", "X-Next-Before-Created-At", "X-Next-Before-Id"],
 )
+
+
+@app.middleware("http")
+async def security_headers(request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    if request.url.path.startswith(f"{settings.API_V1_PREFIX}/auth/"):
+        response.headers.setdefault("Cache-Control", "no-store")
+        response.headers.setdefault("Pragma", "no-cache")
+    if request.url.path not in {"/api/docs", "/api/redoc", "/api/openapi.json"}:
+        response.headers.setdefault(
+            "Content-Security-Policy",
+            "default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
+        )
+    return response
 
 uploads_path = Path(settings.UPLOAD_DIR)
 uploads_path.mkdir(parents=True, exist_ok=True)
@@ -85,7 +88,10 @@ app.include_router(farmers.router, prefix=f"{settings.API_V1_PREFIX}/farmers", t
 app.include_router(buyers.router, prefix=f"{settings.API_V1_PREFIX}/buyers", tags=["Buyers"])
 app.include_router(crops.router, prefix=f"{settings.API_V1_PREFIX}/crops", tags=["Marketplace"])
 app.include_router(mandi.router, prefix=f"{settings.API_V1_PREFIX}/mandi", tags=["Mandi"])
+app.include_router(weather.router, prefix=f"{settings.API_V1_PREFIX}/weather", tags=["Weather"])
+app.include_router(analytics.router, prefix=f"{settings.API_V1_PREFIX}/analytics", tags=["Analytics"])
 app.include_router(maps.router, prefix=f"{settings.API_V1_PREFIX}/maps", tags=["GIS"])
 app.include_router(messages.router, prefix=f"{settings.API_V1_PREFIX}/messages", tags=["Messages"])
+app.include_router(notifications.router, prefix=f"{settings.API_V1_PREFIX}/notifications", tags=["Notifications"])
 app.include_router(recommendations.router, prefix=f"{settings.API_V1_PREFIX}/crop-recommendation", tags=["Crop Recommendation"])
 app.include_router(fertilizer_recommendations.router, prefix=f"{settings.API_V1_PREFIX}/fertilizer-recommendation", tags=["Fertilizer Recommendation"])

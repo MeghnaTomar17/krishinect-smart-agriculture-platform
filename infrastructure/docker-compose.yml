@@ -1,4 +1,4 @@
-# KrishiNect - Docker Compose stack (Phase 1 scaffold)
+# KrishiNect - local development stack
 # Purpose: Local development with API, frontend, and PostGIS database
 
 services:
@@ -25,7 +25,7 @@ services:
       dockerfile: Dockerfile
     container_name: krishinect-api
     env_file:
-      - ../backend/.env.example
+      - ../backend/.env
     environment:
       DATABASE_URL: postgresql+asyncpg://krishinect:krishinect@db:5432/krishinect
       ML_FERTILIZER_RECOMMENDATION_URL: http://fertilizer-recommendation:8000
@@ -36,7 +36,6 @@ services:
         condition: service_healthy
       fertilizer-recommendation:
         condition: service_healthy
-    # TODO: run alembic upgrade head on startup
 
   fertilizer-recommendation:
     build:

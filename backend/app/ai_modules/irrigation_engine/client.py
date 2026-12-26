@@ -13,6 +13,7 @@ Future Dependencies:
 TODOs:
     - Do not implement ML logic
     - Add health-check stub only
+"""
 
 class IrrigationEngineClient:
     """Calls external ML service when Phase 2 starts."""

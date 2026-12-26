@@ -1,6 +1,7 @@
 """ORM model exports for Alembic autogenerate."""
 
 from app.models.buyer import Buyer
+from app.models.auth_session import AuthActionToken, AuthRateLimitBucket, AuthRefreshToken, AuthSession
 from app.models.crop_category import CropCategory
 from app.models.crop_listing import CropListing
 from app.models.farm_location import FarmLocation
@@ -12,6 +13,10 @@ from app.models.user import User
 
 __all__ = [
     "User",
+    "AuthSession",
+    "AuthRefreshToken",
+    "AuthActionToken",
+    "AuthRateLimitBucket",
     "Farmer",
     "Buyer",
     "CropCategory",

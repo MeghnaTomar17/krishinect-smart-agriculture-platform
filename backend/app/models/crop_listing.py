@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import uuid
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Enum, ForeignKey, Numeric, String, Text
+from sqlalchemy import CheckConstraint, Enum, ForeignKey, Index, Numeric, String, Text, text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -20,14 +21,23 @@ if TYPE_CHECKING:
 
 class CropListing(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "crop_listings"
+    __table_args__ = (
+        CheckConstraint("price_per_unit > 0", name="ck_crop_listings_price_positive"),
+        CheckConstraint("quantity > 0", name="ck_crop_listings_quantity_positive"),
+        Index(
+            "ix_crop_listings_title_search",
+            text("to_tsvector('english', coalesce(title, '') || ' ' || coalesce(description, ''))"),
+            postgresql_using="gin",
+        ),
+    )
 
-    farmer_id: Mapped[UUID] = mapped_column(
+    farmer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("farmers.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
-    category_id: Mapped[UUID] = mapped_column(
+    category_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("crop_categories.id", ondelete="RESTRICT"),
         nullable=False,
@@ -38,14 +48,17 @@ class CropListing(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     price_per_unit: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     quantity: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     unit: Mapped[str] = mapped_column(String(32), nullable=False)
+    image_url: Mapped[str | None] = mapped_column(String(512), nullable=True)
     status: Mapped[ListingStatus] = mapped_column(
         Enum(
             ListingStatus,
             name="listing_status",
-            native_enum=False,
+            native_enum=True,
             values_callable=lambda enum: [e.value for e in enum],
         ),
         nullable=False,
+        server_default=ListingStatus.DRAFT.value,
+        index=True,
     )
 
     farmer: Mapped[Farmer] = relationship(back_populates="crop_listings")

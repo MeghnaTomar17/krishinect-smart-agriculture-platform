@@ -1,16 +1,19 @@
-"""
-KrishiNect - utils/pagination.py
+"""Offset/limit pagination helpers."""
 
-Purpose:
-    Offset/limit pagination helpers
+import math
 
-Responsibilities:
-    Pure functions
 
-Future Dependencies:
-    services, routers
-
-TODOs:
-    - Implement when needed
-
-pass  # placeholder
+def build_paginated_response(
+    items: list,
+    total: int,
+    page: int,
+    page_size: int,
+) -> dict:
+    pages = math.ceil(total / page_size) if page_size else 0
+    return {
+        "items": items,
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "pages": pages,
+    }
