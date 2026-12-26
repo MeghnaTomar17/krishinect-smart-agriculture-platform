@@ -17,6 +17,7 @@ __pycache__/
 venv/
 ENV/
 .pytest_cache/
+.pytest-tmp-*/
 .coverage
 htmlcov/
 *.egg-info/
@@ -26,6 +27,9 @@ build/
 # Node / Frontend
 node_modules/
 frontend/dist/
+frontend/*.tsbuildinfo
+frontend/vite.config.js
+frontend/vite.config.d.ts
 *.log
 npm-debug.log*
 
@@ -38,6 +42,12 @@ npm-debug.log*
 
 # Docker
 *.log
+
+# Runtime media (retain directory markers, never commit uploaded files)
+/backend/uploads/*
+!/backend/uploads/.gitkeep
+/uploads/*
+!/uploads/.gitkeep
 
 # Datasets (large files - keep structure only in repo)
 datasets/raw/**
