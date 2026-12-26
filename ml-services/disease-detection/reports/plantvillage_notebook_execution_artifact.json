@@ -1,0 +1,184 @@
+{
+  "notebook": "notebooks/02_dataset_preprocessing.ipynb",
+  "executed_at_utc": "2026-12-16T09:34:01.131864+00:00",
+  "dataset_version": "7f7ecc7e1eaca78107e3affe7cb5abd9427e139a",
+  "split_counts": {
+    "train": 36715,
+    "validation": 7873,
+    "test": 7860
+  },
+  "split_manifest_checksums": {
+    "combined_split_manifest_sha256": "af49d9305be0f55dc58f12923dd538df91955fe1e363134e3cdedbd1bc6915a3",
+    "split_rows": 52448,
+    "split_counts": {
+      "test": 7860,
+      "train": 36715,
+      "validation": 7873
+    },
+    "frozen_test_split_sha256": "ad47b232bc74c0188510b936a61a8536ccb4fc3f1a05a1454887a9815843a2b3",
+    "per_split_sha256": {
+      "train": "f1be3a88a65513bf6d446f612cbef46ed016e3f36f1677c51b65e2c41b1f8f71",
+      "validation": "0914b41e73ee7bb204318ab6c8f4bce7ed17ac88c80dd697bc5f949650893ac7",
+      "test": "ad47b232bc74c0188510b936a61a8536ccb4fc3f1a05a1454887a9815843a2b3"
+    }
+  },
+  "normalization": {
+    "method": "streaming population mean/std over resized train split only",
+    "mean": [
+      0.46602069168864746,
+      0.4883375652793082,
+      0.4088867287188162
+    ],
+    "std": [
+      0.18827396407828786,
+      0.16333760065290254,
+      0.20798678201891765
+    ],
+    "pixel_count_per_channel": 601538560
+  },
+  "dataloader": {
+    "batch_size": 32,
+    "num_workers": 0,
+    "pin_memory": false,
+    "train_shuffle": true,
+    "validation_test_shuffle": false,
+    "drop_last": false,
+    "worker_policy": "0 workers for Windows and low available memory; configurable"
+  },
+  "smoke_batches": {
+    "train": {
+      "dataset_size": 36715,
+      "batch_count": 1148,
+      "batch_shape": [
+        32,
+        3,
+        128,
+        128
+      ],
+      "image_dtype": "torch.float32",
+      "label_shape": [
+        32
+      ],
+      "label_dtype": "torch.int64",
+      "label_index_range": [
+        3,
+        37
+      ]
+    },
+    "validation": {
+      "dataset_size": 7873,
+      "batch_count": 247,
+      "batch_shape": [
+        32,
+        3,
+        128,
+        128
+      ],
+      "image_dtype": "torch.float32",
+      "label_shape": [
+        32
+      ],
+      "label_dtype": "torch.int64",
+      "label_index_range": [
+        0,
+        0
+      ]
+    },
+    "test": {
+      "dataset_size": 7860,
+      "batch_count": 246,
+      "batch_shape": [
+        32,
+        3,
+        128,
+        128
+      ],
+      "image_dtype": "torch.float32",
+      "label_shape": [
+        32
+      ],
+      "label_dtype": "torch.int64",
+      "label_index_range": [
+        0,
+        0
+      ]
+    }
+  },
+  "validation": {
+    "split_rows": 52448,
+    "split_counts": {
+      "train": 36715,
+      "validation": 7873,
+      "test": 7860
+    },
+    "all_paths_unique": true,
+    "all_38_classes_in_each_split": true,
+    "group_split_crossings": 0,
+    "real_dataloader_smoke": {
+      "train": {
+        "dataset_size": 36715,
+        "batch_count": 1148,
+        "batch_shape": [
+          32,
+          3,
+          128,
+          128
+        ],
+        "image_dtype": "torch.float32",
+        "label_shape": [
+          32
+        ],
+        "label_dtype": "torch.int64",
+        "label_index_range": [
+          3,
+          37
+        ]
+      },
+      "validation": {
+        "dataset_size": 7873,
+        "batch_count": 247,
+        "batch_shape": [
+          32,
+          3,
+          128,
+          128
+        ],
+        "image_dtype": "torch.float32",
+        "label_shape": [
+          32
+        ],
+        "label_dtype": "torch.int64",
+        "label_index_range": [
+          0,
+          0
+        ]
+      },
+      "test": {
+        "dataset_size": 7860,
+        "batch_count": 246,
+        "batch_shape": [
+          32,
+          3,
+          128,
+          128
+        ],
+        "image_dtype": "torch.float32",
+        "label_shape": [
+          32
+        ],
+        "label_dtype": "torch.int64",
+        "label_index_range": [
+          0,
+          0
+        ]
+      }
+    }
+  },
+  "visualizations": [
+    "reports\\plantvillage_preprocessing_figures\\normalization_statistics.png",
+    "reports\\plantvillage_preprocessing_figures\\original_vs_resized.png",
+    "reports\\plantvillage_preprocessing_figures\\representative_batch.png",
+    "reports\\plantvillage_preprocessing_figures\\rgb_channels.png",
+    "reports\\plantvillage_preprocessing_figures\\split_class_distribution.png"
+  ]
+}

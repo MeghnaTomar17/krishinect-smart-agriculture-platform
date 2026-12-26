@@ -1,0 +1,15 @@
+{
+  "combined_split_manifest_sha256": "af49d9305be0f55dc58f12923dd538df91955fe1e363134e3cdedbd1bc6915a3",
+  "split_rows": 52448,
+  "split_counts": {
+    "test": 7860,
+    "train": 36715,
+    "validation": 7873
+  },
+  "frozen_test_split_sha256": "ad47b232bc74c0188510b936a61a8536ccb4fc3f1a05a1454887a9815843a2b3",
+  "per_split_sha256": {
+    "train": "f1be3a88a65513bf6d446f612cbef46ed016e3f36f1677c51b65e2c41b1f8f71",
+    "validation": "0914b41e73ee7bb204318ab6c8f4bce7ed17ac88c80dd697bc5f949650893ac7",
+    "test": "ad47b232bc74c0188510b936a61a8536ccb4fc3f1a05a1454887a9815843a2b3"
+  }
+}

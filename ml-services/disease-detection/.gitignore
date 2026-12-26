@@ -1,0 +1,60 @@
+# Module-local Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Dataset files: retain folder markers and lightweight metadata only
+/data/raw/*
+!/data/raw/.gitkeep
+/data/processed/*
+!/data/processed/.gitkeep
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+*.rar
+*.parquet
+
+# Generated per-image and per-pair inventories can be large; summaries stay trackable.
+/data/metadata/plantvillage_image_inventory.csv
+/data/metadata/plantvillage_exact_duplicate_groups.csv
+/data/metadata/plantvillage_identical_phash_groups.csv
+/data/metadata/plantvillage_perceptual_candidates.csv
+/data/metadata/plantvillage_training_eligibility.csv
+
+# Image-based review artifacts can be large; compact manifests remain trackable.
+/reports/plantvillage_figures/
+/reports/plantvillage_candidate_contact_sheets/
+
+# Large experiment outputs and trained model files
+/experiments/*
+!/experiments/.gitkeep
+!/experiments/README.md
+# The shared repository ignores artifacts by default; re-allow small metadata here.
+!/artifacts/**
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.safetensors
+*.h5
+*.hdf5
+*.keras
+*.joblib
+*.tflite
+*.pb
+*.bin
+
+# Notebook runtime state and temporary outputs
+.ipynb_checkpoints/
+*.tmp
+
+/data/metadata/plantvillage_split_manifest.csv
+
+
+/reports/plantvillage_preprocessing_figures/

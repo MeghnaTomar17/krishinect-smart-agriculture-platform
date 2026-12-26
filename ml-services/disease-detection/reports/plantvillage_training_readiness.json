@@ -1,0 +1,352 @@
+{
+  "audit_date": "2026-12-16",
+  "dataset_id": "plantvillage_color",
+  "source_revision": "7f7ecc7e1eaca78107e3affe7cb5abd9427e139a",
+  "source_tree_object_raw_color": "6985a76f66926faf50eeae1299ccc50bc01a0a4a",
+  "raw_image_changes_by_stage3d_operations": 0,
+  "integrity_verification": {
+    "verification_date": "2026-12-16",
+    "baseline_inventory": "data/metadata/plantvillage_image_inventory.csv",
+    "baseline_hash_algorithm": "SHA-256, streamed per file during Stage 3C inventory",
+    "baseline_provenance": "Pre-existing local Stage 3C inventory associated with the pinned PlantVillage Git snapshot; inventory is not a signed or immutable external attestation.",
+    "verification_scope": "Current supported image paths, file sizes, and SHA-256 values compared with Stage 3C inventory.",
+    "baseline_images": 54305,
+    "current_supported_images": 54305,
+    "matched_file_count": 54305,
+    "missing_file_count": 0,
+    "added_file_count": 0,
+    "size_mismatch_count": 0,
+    "sha256_mismatch_count": 0,
+    "missing_path_examples": [],
+    "added_path_examples": [],
+    "size_mismatch_examples": [],
+    "sha256_mismatch_examples": [],
+    "current_matches_recorded_baseline": true,
+    "audit_code_mutation_status": "The Stage 3C and Stage 3D audit code paths read raw files and write reports/manifests outside data/raw; they contain no raw-image edit or delete operation.",
+    "historical_immutability_status": "Cannot be established retrospectively from a local unsigned inventory. A match shows current files equal the recorded Stage 3C SHA-256 values, not that no change-and-reversion occurred between checks.",
+    "cryptographic_integrity_status": "Current bytes were compared cryptographically with the local per-file SHA-256 baseline; baseline authenticity is limited as stated above."
+  },
+  "integrity_statement": "Current files match the recorded Stage 3C local per-file SHA-256 inventory if current_matches_recorded_baseline is true. This does not prove historical immutability or authenticate the local baseline independently.",
+  "original_inventory_count": 54305,
+  "original_class_count": 38,
+  "original_crop_count": 14,
+  "raw_label_changes": 0,
+  "exact_duplicate_review": {
+    "prior_stage3c_groups": 21,
+    "stage3d_groups_from_inventory_sha256": 21,
+    "stage3d_member_rows": 42,
+    "membership_matches_stage3c_duplicate_csv": true,
+    "cross_class_exact_conflict_groups": 0
+  },
+  "exact_duplicate_representatives": 21,
+  "exact_duplicate_redundant_copies": 21,
+  "exact_duplicate_group_rows": 42,
+  "training_eligibility_status_counts": {
+    "eligible": 52448,
+    "unresolved_review": 1836,
+    "redundant_exact_duplicate": 21
+  },
+  "image_pair_candidate_unit": "Each row is one unique pair of original relative image paths, expanded across memberships of two distinct pHash buckets.",
+  "hash_bucket_pair_count_all_classes": 1454,
+  "hash_bucket_pair_count_cross_class": 310,
+  "expanded_unique_image_pair_count_all_classes": 1455,
+  "expanded_unique_image_pair_count_cross_class": 311,
+  "expanded_unique_image_pair_count_within_class": 1144,
+  "pHash_algorithm": "64-bit DCT perceptual hash: grayscale, 32x32 Lanczos, 2D orthonormal DCT, top-left 8x8 coefficients thresholded at median; Hamming radius <=4.",
+  "cross_class_distance_distribution_image_pairs": {
+    "2": 7,
+    "4": 304
+  },
+  "all_candidate_distance_distribution_image_pairs": {
+    "2": 97,
+    "4": 1358
+  },
+  "cross_class_same_vs_different_crop_image_pairs": {
+    "different_crop": 304,
+    "same_crop": 7
+  },
+  "cross_class_candidate_unique_images": 492,
+  "all_candidate_unique_images": 1711,
+  "cross_class_affected_class_pairs": [
+    {
+      "class_pair": "Raspberry___healthy <> Soybean___healthy",
+      "candidate_image_pair_count": 84
+    },
+    {
+      "class_pair": "Pepper,_bell___healthy <> Soybean___healthy",
+      "candidate_image_pair_count": 47
+    },
+    {
+      "class_pair": "Orange___Haunglongbing_(Citrus_greening) <> Soybean___healthy",
+      "candidate_image_pair_count": 23
+    },
+    {
+      "class_pair": "Cherry_(including_sour)___healthy <> Soybean___healthy",
+      "candidate_image_pair_count": 22
+    },
+    {
+      "class_pair": "Apple___healthy <> Soybean___healthy",
+      "candidate_image_pair_count": 18
+    },
+    {
+      "class_pair": "Soybean___healthy <> Tomato___Bacterial_spot",
+      "candidate_image_pair_count": 18
+    },
+    {
+      "class_pair": "Pepper,_bell___Bacterial_spot <> Soybean___healthy",
+      "candidate_image_pair_count": 11
+    },
+    {
+      "class_pair": "Blueberry___healthy <> Soybean___healthy",
+      "candidate_image_pair_count": 8
+    },
+    {
+      "class_pair": "Soybean___healthy <> Tomato___Septoria_leaf_spot",
+      "candidate_image_pair_count": 6
+    },
+    {
+      "class_pair": "Potato___Late_blight <> Soybean___healthy",
+      "candidate_image_pair_count": 5
+    },
+    {
+      "class_pair": "Soybean___healthy <> Tomato___Leaf_Mold",
+      "candidate_image_pair_count": 5
+    },
+    {
+      "class_pair": "Apple___healthy <> Cherry_(including_sour)___healthy",
+      "candidate_image_pair_count": 3
+    },
+    {
+      "class_pair": "Orange___Haunglongbing_(Citrus_greening) <> Pepper,_bell___healthy",
+      "candidate_image_pair_count": 3
+    },
+    {
+      "class_pair": "Pepper,_bell___healthy <> Tomato___Bacterial_spot",
+      "candidate_image_pair_count": 3
+    },
+    {
+      "class_pair": "Potato___healthy <> Soybean___healthy",
+      "candidate_image_pair_count": 3
+    },
+    {
+      "class_pair": "Soybean___healthy <> Tomato___Early_blight",
+      "candidate_image_pair_count": 3
+    },
+    {
+      "class_pair": "Apple___healthy <> Raspberry___healthy",
+      "candidate_image_pair_count": 2
+    },
+    {
+      "class_pair": "Blueberry___healthy <> Cherry_(including_sour)___healthy",
+      "candidate_image_pair_count": 2
+    },
+    {
+      "class_pair": "Blueberry___healthy <> Tomato___Spider_mites Two-spotted_spider_mite",
+      "candidate_image_pair_count": 2
+    },
+    {
+      "class_pair": "Grape___Black_rot <> Orange___Haunglongbing_(Citrus_greening)",
+      "candidate_image_pair_count": 2
+    },
+    {
+      "class_pair": "Orange___Haunglongbing_(Citrus_greening) <> Tomato___Bacterial_spot",
+      "candidate_image_pair_count": 2
+    },
+    {
+      "class_pair": "Pepper,_bell___Bacterial_spot <> Raspberry___healthy",
+      "candidate_image_pair_count": 2
+    },
+    {
+      "class_pair": "Pepper,_bell___healthy <> Raspberry___healthy",
+      "candidate_image_pair_count": 2
+    },
+    {
+      "class_pair": "Raspberry___healthy <> Tomato___Bacterial_spot",
+      "candidate_image_pair_count": 2
+    },
+    {
+      "class_pair": "Soybean___healthy <> Tomato___Late_blight",
+      "candidate_image_pair_count": 2
+    },
+    {
+      "class_pair": "Soybean___healthy <> Tomato___Tomato_Yellow_Leaf_Curl_Virus",
+      "candidate_image_pair_count": 2
+    },
+    {
+      "class_pair": "Tomato___Spider_mites Two-spotted_spider_mite <> Tomato___Target_Spot",
+      "candidate_image_pair_count": 2
+    },
+    {
+      "class_pair": "Apple___Apple_scab <> Blueberry___healthy",
+      "candidate_image_pair_count": 1
+    },
+    {
+      "class_pair": "Apple___Black_rot <> Raspberry___healthy",
+      "candidate_image_pair_count": 1
+    },
+    {
+      "class_pair": "Apple___healthy <> Potato___Late_blight",
+      "candidate_image_pair_count": 1
+    },
+    {
+      "class_pair": "Blueberry___healthy <> Pepper,_bell___healthy",
+      "candidate_image_pair_count": 1
+    },
+    {
+      "class_pair": "Blueberry___healthy <> Raspberry___healthy",
+      "candidate_image_pair_count": 1
+    },
+    {
+      "class_pair": "Blueberry___healthy <> Tomato___Leaf_Mold",
+      "candidate_image_pair_count": 1
+    },
+    {
+      "class_pair": "Blueberry___healthy <> Tomato___Tomato_mosaic_virus",
+      "candidate_image_pair_count": 1
+    },
+    {
+      "class_pair": "Cherry_(including_sour)___Powdery_mildew <> Orange___Haunglongbing_(Citrus_greening)",
+      "candidate_image_pair_count": 1
+    },
+    {
+      "class_pair": "Cherry_(including_sour)___healthy <> Peach___healthy",
+      "candidate_image_pair_count": 1
+    },
+    {
+      "class_pair": "Cherry_(including_sour)___healthy <> Raspberry___healthy",
+      "candidate_image_pair_count": 1
+    },
+    {
+      "class_pair": "Cherry_(including_sour)___healthy <> Tomato___Early_blight",
+      "candidate_image_pair_count": 1
+    },
+    {
+      "class_pair": "Cherry_(including_sour)___healthy <> Tomato___Septoria_leaf_spot",
+      "candidate_image_pair_count": 1
+    },
+    {
+      "class_pair": "Grape___Esca_(Black_Measles) <> Pepper,_bell___healthy",
+      "candidate_image_pair_count": 1
+    },
+    {
+      "class_pair": "Grape___Esca_(Black_Measles) <> Tomato___Bacterial_spot",
+      "candidate_image_pair_count": 1
+    },
+    {
+      "class_pair": "Orange___Haunglongbing_(Citrus_greening) <> Potato___Late_blight",
+      "candidate_image_pair_count": 1
+    },
+    {
+      "class_pair": "Orange___Haunglongbing_(Citrus_greening) <> Potato___healthy",
+      "candidate_image_pair_count": 1
+    },
+    {
+      "class_pair": "Orange___Haunglongbing_(Citrus_greening) <> Tomato___Septoria_leaf_spot",
+      "candidate_image_pair_count": 1
+    },
+    {
+      "class_pair": "Peach___Bacterial_spot <> Tomato___Early_blight",
+      "candidate_image_pair_count": 1
+    },
+    {
+      "class_pair": "Pepper,_bell___Bacterial_spot <> Pepper,_bell___healthy",
+      "candidate_image_pair_count": 1
+    },
+    {
+      "class_pair": "Potato___Early_blight <> Soybean___healthy",
+      "candidate_image_pair_count": 1
+    },
+    {
+      "class_pair": "Potato___Late_blight <> Strawberry___Leaf_scorch",
+      "candidate_image_pair_count": 1
+    },
+    {
+      "class_pair": "Soybean___healthy <> Strawberry___Leaf_scorch",
+      "candidate_image_pair_count": 1
+    },
+    {
+      "class_pair": "Soybean___healthy <> Tomato___Target_Spot",
+      "candidate_image_pair_count": 1
+    },
+    {
+      "class_pair": "Tomato___Bacterial_spot <> Tomato___Tomato_Yellow_Leaf_Curl_Virus",
+      "candidate_image_pair_count": 1
+    },
+    {
+      "class_pair": "Tomato___Leaf_Mold <> Tomato___Septoria_leaf_spot",
+      "candidate_image_pair_count": 1
+    },
+    {
+      "class_pair": "Tomato___Leaf_Mold <> Tomato___Spider_mites Two-spotted_spider_mite",
+      "candidate_image_pair_count": 1
+    },
+    {
+      "class_pair": "Tomato___Septoria_leaf_spot <> Tomato___Spider_mites Two-spotted_spider_mite",
+      "candidate_image_pair_count": 1
+    }
+  ],
+  "additional_similarity_metrics": {
+    "metric": "global grayscale SSIM and mean absolute pixel error on existing same-size images; screening scores only, not adjudication.",
+    "global_grayscale_ssim_min_median_max": [
+      0.3442678256509283,
+      0.6371962056626661,
+      0.7982453836070361
+    ],
+    "grayscale_mae_0_255_min_median_max": [
+      18.248184204101562,
+      35.90126037597656,
+      72.94332885742188
+    ]
+  },
+  "filename_identifier_analysis": {
+    "images_with_double_underscore_filename_separator": 53113,
+    "uuid_shaped_filename_prefixes": 53113,
+    "unique_filename_prefixes": 53113,
+    "repeated_filename_prefix_values": 0,
+    "filenames_without_uuid_separator": 1192,
+    "filenames_without_uuid_separator_by_class": {
+      "Corn_(maize)___Common_rust_": 1192
+    },
+    "leaf_token_filename_count": 1945,
+    "unique_class_series_leaf_keys": 1865,
+    "repeated_class_series_leaf_groups": 52,
+    "images_in_repeated_class_series_leaf_groups": 132,
+    "repeated_leaf_groups_with_multiple_day_values": 40,
+    "images_in_multi_day_leaf_groups": 108,
+    "unique_filename_suffixes": 50901,
+    "repeated_filename_suffix_values": 2185,
+    "repeated_suffix_values_crossing_classes": 2171,
+    "limitation": "UUID-shaped prefixes identify files. A subset of suffixes explicitly includes series, Leaf number, and Day tokens and yields provisional same-leaf groups; raw filenames lack an authoritative specimen manifest, so these groups require source confirmation. Other repeated suffixes are reused across classes and are not safe identity keys."
+  },
+  "filename_leaf_group_review": {
+    "repeated_explicit_leaf_group_count": 52,
+    "images_in_repeated_explicit_leaf_groups": 132,
+    "multi_day_group_count": 40,
+    "all_groups_human_review_pending": true,
+    "manifest": "reports/plantvillage_filename_leaf_group_manifest.csv"
+  },
+  "same_leaf_grouping_conclusion": "A subset of Tomato filenames carries a source-series token plus explicit Leaf number and Day value. Repeated (class, series, leaf) keys support provisional likely-related groups; review the 52 groups (including longitudinal captures) and confirm naming semantics with the source before treating them as authenticated specimen IDs. UUID prefixes are per-file identifiers. Repeated non-Leaf suffixes are heavily reused across classes and are not safe specimen keys. Perceptual-hash links remain unadjudicated candidates.",
+  "identical_phash_group_count": 22,
+  "human_review": {
+    "cross_class_image_pairs_not_reviewed": 311,
+    "within_class_image_pairs_not_reviewed": 1144,
+    "automated_candidates_are_not_confirmed_duplicates": true,
+    "contact_sheet_page_count": 32,
+    "contact_sheet_pairs_per_page": 10
+  },
+  "class_imbalance": {
+    "majority_to_minority_ratio_before_duplicate_exclusion": 36.23026315789474,
+    "smallest_class_raw_count": 152,
+    "largest_class_raw_count": 5507,
+    "classes_retained": 38,
+    "recommendations": [
+      "Start with an unweighted cross-entropy baseline and report macro-F1, balanced accuracy, and per-class recall alongside accuracy.",
+      "Compare class-weighted cross-entropy in a separate controlled experiment; do not combine it with weighted sampling in the first comparison.",
+      "Try weighted sampling as a separate run only if minority recall remains poor; inspect overfitting and calibration.",
+      "Use targeted, label-preserving augmentation only after split assignment and review; avoid synthetic copies across splits."
+    ]
+  },
+  "splitting_strategy_recommendation": "After owner approval and human review, keep exact duplicate groups and any confirmed specimen/leaf groups entirely within one partition; use a stratified group-aware train/validation/test split, report macro-F1, balanced accuracy, and per-class recall, and keep any field-image evaluation set separate. No splits were created.",
+  "training_approval": "pending owner approval; unresolved candidate review and licensing conditions remain.",
+  "prohibited_operations_performed": []
+}

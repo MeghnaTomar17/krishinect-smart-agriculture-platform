@@ -1,0 +1,125 @@
+{
+  "dataset_id": "plantvillage_color",
+  "dataset_version": "7f7ecc7e1eaca78107e3affe7cb5abd9427e139a",
+  "eligibility_manifest": "data/metadata/plantvillage_training_eligibility.csv",
+  "split_manifest": "data/metadata/plantvillage_split_manifest.csv",
+  "class_mapping": "data/metadata/plantvillage_class_mapping.json",
+  "random_seed": 42,
+  "target_ratios": {
+    "train": 0.7,
+    "validation": 0.15,
+    "test": 0.15
+  },
+  "actual_counts": {
+    "test": 7860,
+    "train": 36715,
+    "validation": 7873
+  },
+  "actual_ratios": {
+    "train": 0.7000266931055522,
+    "validation": 0.15011058572300184,
+    "test": 0.149862721171446
+  },
+  "class_count": 38,
+  "class_to_index": {
+    "Apple___Apple_scab": 0,
+    "Apple___Black_rot": 1,
+    "Apple___Cedar_apple_rust": 2,
+    "Apple___healthy": 3,
+    "Blueberry___healthy": 4,
+    "Cherry_(including_sour)___healthy": 5,
+    "Cherry_(including_sour)___Powdery_mildew": 6,
+    "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot": 7,
+    "Corn_(maize)___Common_rust_": 8,
+    "Corn_(maize)___healthy": 9,
+    "Corn_(maize)___Northern_Leaf_Blight": 10,
+    "Grape___Black_rot": 11,
+    "Grape___Esca_(Black_Measles)": 12,
+    "Grape___healthy": 13,
+    "Grape___Leaf_blight_(Isariopsis_Leaf_Spot)": 14,
+    "Orange___Haunglongbing_(Citrus_greening)": 15,
+    "Peach___Bacterial_spot": 16,
+    "Peach___healthy": 17,
+    "Pepper,_bell___Bacterial_spot": 18,
+    "Pepper,_bell___healthy": 19,
+    "Potato___Early_blight": 20,
+    "Potato___healthy": 21,
+    "Potato___Late_blight": 22,
+    "Raspberry___healthy": 23,
+    "Soybean___healthy": 24,
+    "Squash___Powdery_mildew": 25,
+    "Strawberry___healthy": 26,
+    "Strawberry___Leaf_scorch": 27,
+    "Tomato___Bacterial_spot": 28,
+    "Tomato___Early_blight": 29,
+    "Tomato___healthy": 30,
+    "Tomato___Late_blight": 31,
+    "Tomato___Leaf_Mold": 32,
+    "Tomato___Septoria_leaf_spot": 33,
+    "Tomato___Spider_mites Two-spotted_spider_mite": 34,
+    "Tomato___Target_Spot": 35,
+    "Tomato___Tomato_mosaic_virus": 36,
+    "Tomato___Tomato_Yellow_Leaf_Curl_Virus": 37
+  },
+  "grouping_policy": "Filename-indicated series/Leaf candidate groups are held intact when present; they are provisional image relationships, not authenticated specimen identity. All other eligible images are singleton groups. Any exact-hash or existing pHash review candidate in eligible set stops this script.",
+  "eligible_group_count": 52448,
+  "group_member_count": 52448,
+  "split_checksums": {
+    "combined_split_manifest_sha256": "af49d9305be0f55dc58f12923dd538df91955fe1e363134e3cdedbd1bc6915a3",
+    "split_rows": 52448,
+    "split_counts": {
+      "test": 7860,
+      "train": 36715,
+      "validation": 7873
+    },
+    "frozen_test_split_sha256": "ad47b232bc74c0188510b936a61a8536ccb4fc3f1a05a1454887a9815843a2b3",
+    "per_split_sha256": {
+      "train": "f1be3a88a65513bf6d446f612cbef46ed016e3f36f1677c51b65e2c41b1f8f71",
+      "validation": "0914b41e73ee7bb204318ab6c8f4bce7ed17ac88c80dd697bc5f949650893ac7",
+      "test": "ad47b232bc74c0188510b936a61a8536ccb4fc3f1a05a1454887a9815843a2b3"
+    }
+  },
+  "image": {
+    "size": [
+      128,
+      128
+    ],
+    "channels": [
+      "red",
+      "green",
+      "blue"
+    ],
+    "resize": "Pillow BILINEAR direct square resize; source dimensions audit is 256x256 square; no crop or aspect distortion for current data",
+    "tensor": "float32 CHW, values initially [0,1]",
+    "normalization": {
+      "method": "streaming population mean/std over resized train split only",
+      "mean": [
+        0.46602069168864746,
+        0.4883375652793082,
+        0.4088867287188162
+      ],
+      "std": [
+        0.18827396407828786,
+        0.16333760065290254,
+        0.20798678201891765
+      ],
+      "pixel_count_per_channel": 601538560
+    }
+  },
+  "dataloader": {
+    "batch_size": 32,
+    "num_workers": 0,
+    "pin_memory": false,
+    "train_shuffle": true,
+    "validation_test_shuffle": false,
+    "drop_last": false,
+    "worker_policy": "0 workers for Windows and low available memory; configurable"
+  },
+  "runtime_versions": {
+    "python": "3.12.10",
+    "torch": "2.14.1+cpu",
+    "torchvision": "0.29.1+cpu",
+    "cuda_build": null,
+    "cuda_available": false
+  }
+}

@@ -1,0 +1,9 @@
+subset,metric,min,25%,50%,75%,95%,max,mean
+readable,image_width,256.0,256.0,256.0,256.0,256.0,256.0,256.0
+readable,image_height,256.0,256.0,256.0,256.0,256.0,256.0,256.0
+readable,aspect_ratio,1.0,1.0,1.0,1.0,1.0,1.0,1.0
+readable,file_size_bytes,3440.0,12282.0,15956.0,19049.0,22206.799999999996,121652.0,15666.79622502532
+review_flagged,image_width,256.0,256.0,256.0,256.0,256.0,256.0,256.0
+review_flagged,image_height,256.0,256.0,256.0,256.0,256.0,256.0,256.0
+review_flagged,aspect_ratio,1.0,1.0,1.0,1.0,1.0,1.0,1.0
+review_flagged,file_size_bytes,121652.0,121652.0,121652.0,121652.0,121652.0,121652.0,121652.0

@@ -1,0 +1,22 @@
+{
+  "verification_date": "2026-12-16",
+  "baseline_inventory": "data/metadata/plantvillage_image_inventory.csv",
+  "baseline_hash_algorithm": "SHA-256, streamed per file during Stage 3C inventory",
+  "baseline_provenance": "Pre-existing local Stage 3C inventory associated with the pinned PlantVillage Git snapshot; inventory is not a signed or immutable external attestation.",
+  "verification_scope": "Current supported image paths, file sizes, and SHA-256 values compared with Stage 3C inventory.",
+  "baseline_images": 54305,
+  "current_supported_images": 54305,
+  "matched_file_count": 54305,
+  "missing_file_count": 0,
+  "added_file_count": 0,
+  "size_mismatch_count": 0,
+  "sha256_mismatch_count": 0,
+  "missing_path_examples": [],
+  "added_path_examples": [],
+  "size_mismatch_examples": [],
+  "sha256_mismatch_examples": [],
+  "current_matches_recorded_baseline": true,
+  "audit_code_mutation_status": "The Stage 3C and Stage 3D audit code paths read raw files and write reports/manifests outside data/raw; they contain no raw-image edit or delete operation.",
+  "historical_immutability_status": "Cannot be established retrospectively from a local unsigned inventory. A match shows current files equal the recorded Stage 3C SHA-256 values, not that no change-and-reversion occurred between checks.",
+  "cryptographic_integrity_status": "Current bytes were compared cryptographically with the local per-file SHA-256 baseline; baseline authenticity is limited as stated above."
+}

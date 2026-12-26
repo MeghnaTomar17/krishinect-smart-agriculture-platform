@@ -1,0 +1,134 @@
+{
+  "audit_date": "2026-12-15",
+  "dataset_id": "plantvillage_color",
+  "license": "CC-BY-SA-3.0",
+  "use_context": "Personal academic and portfolio work; trained algorithms shared under source-stated CC BY-SA 3.0 condition.",
+  "source_repository": "https://github.com/spMohanty/PlantVillage-Dataset",
+  "source_revision": "7f7ecc7e1eaca78107e3affe7cb5abd9427e139a",
+  "source_tree_object_raw_color": "6985a76f66926faf50eeae1299ccc50bc01a0a4a",
+  "source_path": "raw/color",
+  "local_path": "data/raw/plantvillage/raw/color",
+  "acquisition_method": "Pinned sparse Git snapshot; no archive used.",
+  "archive_sha256": null,
+  "git_integrity_note": "Git checkout verified source objects against commit and tree object IDs.",
+  "images": 54305,
+  "class_directories": 38,
+  "crop_species": 14,
+  "healthy_classes": 12,
+  "diseased_classes": 26,
+  "readable_images": 54305,
+  "unreadable_images": 0,
+  "total_image_bytes": 850785369,
+  "class_count_min": 152,
+  "class_count_max": 5507,
+  "class_count_mean": 1429.078947368421,
+  "class_count_median": 1092.5,
+  "majority_minority_ratio": 36.23026315789474,
+  "underrepresented_threshold_images": 273.125,
+  "underrepresented_classes": [
+    "Potato___healthy"
+  ],
+  "published_author_card_images": 54306,
+  "difference_vs_author_card_images": -1,
+  "published_2016_paper_images": 54309,
+  "published_tfds_variant_images": 54303,
+  "unexpected_entry_count": 0,
+  "healthy_diseased_image_counts": {
+    "diseased": 39221,
+    "healthy": 15084
+  },
+  "extensions": {
+    ".jpeg": {
+      "images": 1,
+      "bytes": 12412
+    },
+    ".jpg": {
+      "images": 54303,
+      "bytes": 850651305
+    },
+    ".png": {
+      "images": 1,
+      "bytes": 121652
+    }
+  },
+  "image_modes": [
+    {
+      "image_mode": "RGB",
+      "channel_count": 3,
+      "images": 54304
+    },
+    {
+      "image_mode": "RGBA",
+      "channel_count": 4,
+      "images": 1
+    }
+  ],
+  "dimension_statistics": {
+    "image_width": {
+      "count": 54305.0,
+      "mean": 256.0,
+      "std": 0.0,
+      "min": 256.0,
+      "25%": 256.0,
+      "50%": 256.0,
+      "75%": 256.0,
+      "95%": 256.0,
+      "max": 256.0
+    },
+    "image_height": {
+      "count": 54305.0,
+      "mean": 256.0,
+      "std": 0.0,
+      "min": 256.0,
+      "25%": 256.0,
+      "50%": 256.0,
+      "75%": 256.0,
+      "95%": 256.0,
+      "max": 256.0
+    },
+    "aspect_ratio": {
+      "count": 54305.0,
+      "mean": 1.0,
+      "std": 0.0,
+      "min": 1.0,
+      "25%": 1.0,
+      "50%": 1.0,
+      "75%": 1.0,
+      "95%": 1.0,
+      "max": 1.0
+    },
+    "file_size_bytes": {
+      "count": 54305.0,
+      "mean": 15666.79622502532,
+      "std": 4423.033491590809,
+      "min": 3440.0,
+      "25%": 12282.0,
+      "50%": 15956.0,
+      "75%": 19049.0,
+      "95%": 22206.799999999996,
+      "max": 121652.0
+    }
+  },
+  "review_flagged_images": 1,
+  "unreadable_image_paths": [],
+  "unexpected_entries_by_type": {},
+  "duplicate_detection": {
+    "exact_duplicate_groups": 21,
+    "exact_duplicate_images_in_groups": 42,
+    "exact_cross_class_conflict_groups": 0,
+    "identical_phash_groups": 22,
+    "identical_phash_cross_class_candidate_groups": 0,
+    "perceptual_candidate_hash_pairs": 1454,
+    "perceptual_cross_class_candidate_hash_pairs": 310
+  },
+  "duplicate_algorithm": "SHA-256; 64-bit pHash BK-tree radius 4; no all-pairs scan.",
+  "sampling_seed": 31415,
+  "limitations": [
+    "Visual review does not verify labels.",
+    "pHash matches are candidates, not proof of same-leaf identity.",
+    "Published counts refer to different variants.",
+    "No preprocessing, splitting, augmentation, balancing, or training was done."
+  ],
+  "raw_image_mutation_operations_implemented": 0,
+  "stage3c_integrity_verification_status": "Not independently checked during Stage 3C; see plantvillage_training_readiness.md for the later SHA-256 comparison and its historical limits."
+}
