@@ -1,5 +1,5 @@
 # KrishiNect execution plan — R00 Git baseline follow-up
-26 December 2026 IST. **BLOCKED: Git metadata is read-only in this execution environment.** Owner approved baseline stabilization only; R01 not begun. See R00_REPOSITORY_EXECUTION_AUDIT_2026-12-26.md for full F01–F27/R00–R10 and schedule. This plan is not a claim that reviewed features have newly passed tests.
+27 December 2026 IST current checkpoint: R00 and R01/G1 complete (`762c162`), R02 not started; independent M03 selected candidate verified and standalone inference prepared/tested. See the newest checkpoint below. Historical R00 plan and subsequent verification records are retained for provenance. Git metadata remains read-only in this environment. See R00_REPOSITORY_EXECUTION_AUDIT_2026-12-26.md for full F01-F27/R00-R10 and schedule.
 
 ## Git baseline recovery
 Original branch main, HEAD 734c59fdaa4e22b923330090f3229c45293ec905. Initial 113 modified + 144 untracked = 257 paths (including R00 audit); no staged files. .gitignore now excludes .pytest-tmp-*/, runtime media under root/backend uploads (retains .gitkeep), frontend/*.tsbuildinfo and generated vite.config.js/.d.ts. Nine test scratch files and seven upload files become ignored, not deleted. The four already tracked generated files remain dirty until git rm --cached explicitly untracks them; TS sources and config remain tracked. vite.config.ts and tsconfig.node.json composite emit, package build tsc -b && vite build, and generated JS/d.ts confirm the generated origin. Attempted only git add -- .gitignore; fatal index.lock Permission denied. No stage/commit/push; no bypass. On a normal writable Git session, confirm current status and exact matching file contents before acting.
@@ -523,3 +523,73 @@ git diff --cached --name-only
 ```
 
 Do not interrupt the owner-running Colab job or modify its artifacts to perform this checkpoint. No push.
+
+## Current checkpoint - M03 owner training and standalone inference (27 December 2026 IST)
+
+R01/G1 is accepted and committed on main at actual HEAD `762c162` (fix(foundation): stabilize auth sessions and close R01 acceptance). Earlier pending-commit and running-Colab descriptions above are historical. No Git writes or push were performed. R02-R10, F01-F27 and all six ML modules remain in scope.
+
+Owner supplied the completed Colab run as an extracted directory `continuation_cnn/continuation_from_run_20261216_153918`. Imported into ignored `ml-services/disease-detection/experiments/cnn_v1/runs/continuation_from_run_20261216_153918` without overwriting original files: 75 files, 185,340,740 bytes, all source/destination hashes matched. Original ZIP could not be materialized; archive CRC is not independently verified. Original extraction remains untracked: do not stage it. All three independently supplied selected-checkpoint/model/weight SHA-256 values and five export manifest entries matched; frozen class mapping, preprocessing, split canonical/per-split checksums and counts matched. Epoch generation SHA records, validation selection, saved validation/test prediction identities, report metrics, confusion and per-class CSV and selected weights equality checked. No test inference or retraining.
+
+CNN-V1 427,174 parameters completed 20 epochs, best validation epoch 18. Frozen train/validation/test 36,715/7,873/7,860 (38 classes). Validation accuracy 98.5774%, macro-F1 98.1395%; held-out accuracy 98.5369% (7,745/7,860), macro-F1 98.1144%, macro precision 98.6098%, macro recall/balanced accuracy 97.6904%, weighted F1 98.5313%, crop accuracy 99.4148%. MobileNetV3-Small two-epoch frozen-head comparison validation accuracy 93.3570%, macro-F1 91.1046%; not a broad architecture superiority claim. No tuning on held-out split. Colab CUDA export loads on local CPU torch 2.14.1+cpu; eager/TorchScript logits agree on synthetic and actual frozen validation image.
+
+Standalone module-local FastAPI service now provides verified liveness/readiness, classes/metadata, bounded and validated multipart upload, real top-k prediction, optional Grad-CAM and safe failures. No shared application or database modifications. Focused verification: 21 passed, 1 skipped (continuation CUDA-only case, no CUDA locally), 6 dependency deprecation warnings in 13.59s, including 16 real inference-service cases and 5 continuation cases passing; no failures. Full disease-detection suite: 41 passed, 1 CUDA-only skip, 6 warnings in 14.41s; zero failures. Used existing module CPU Python plus appended root venv site-packages for FastAPI/pytest (both Python 3.12.10); service-specific requirements file supplied for standalone install. No network install. In-process HTTP benchmark, one real validation image, one warmup excluded and ten samples each: median 16.40 ms (max 19.07 ms) prediction, median 28.30 ms (max 30.48 ms) with Grad-CAM; not network or production load benchmark. TorchScript, Starlette/httpx and AnyIO deprecation warnings not suppressed. Model card and inference contract under module reports document provenance, limits, exact run instructions and integration contract.
+
+UI design master reconciled with detailed owner specification in a separate docs-only scope; UI-01–03 remain open; UI-04/05 observations to reproduce. The proposed design and schedule are not implemented or committed release dates. No R02, M04–M06 training, M01/M02 retraining, shared schema/backend/frontend changes, deployment or push. R04 is partial: M03 standalone candidate verified, R08 platform integration pending; M04/M05/M06 acquisition, contract and training remain outstanding. Public model distribution requires attribution/share-alike review; not field-validated/calibrated, no diagnosis guarantees.
+
+Next: owner reviews and makes separate design, notebook-preparation, and standalone M03 service commits. Then obtain explicit authorization for R02.1 field-first GIS and history contract review, while M04-M06 dataset qualification remains independent. R08 integrates M03 only after approved R02 field/history and gateway/RBAC contract; owner acceptance and release gates remain separate.
+
+### Manual scoped checkpoints (current, not executed by agent)
+
+Run from repository root. The first commit is documentation-only; the second preserves the already prepared notebook/helper/tests; the third includes the verified model-service source and current engineering handoff. The extracted run and ignored model artifacts must remain local. Stop if any staged paths differ from the explicit list.
+
+```powershell
+function Review-ScopedCommit([string[]]$Paths) {
+    if (git diff --cached --name-only) { throw 'Existing staged changes; review first.' }
+    git add -- $Paths
+    if ($LASTEXITCODE -ne 0) { throw 'Staging failed.' }
+    $actual = @(git diff --cached --name-only)
+    if (Compare-Object ($Paths | Sort-Object) ($actual | Sort-Object)) { throw 'Unexpected staged scope.' }
+    git diff --cached --check
+    if ($LASTEXITCODE -ne 0) { throw 'Staged whitespace check failed.' }
+    git diff --cached --stat
+    git diff --cached --name-status
+    git diff --cached
+}
+Review-ScopedCommit @('docs/engineering/FRONTEND_DESIGN_AND_UX_MASTER.md')
+# After reviewing staged changes:
+git commit -m "docs(ux): consolidate frontend design and interaction master"
+if ($LASTEXITCODE -ne 0) { throw 'Commit failed.' }
+git status --short
+Review-ScopedCommit @(
+    'ml-services/disease-detection/notebooks/04_m03_consolidated_continuation.ipynb'
+    'ml-services/disease-detection/src/m03_continuation.py'
+    'ml-services/disease-detection/tests/test_m03_continuation.py'
+)
+# After reviewing staged changes:
+git commit -m "feat(m03): preserve restartable Windows and Colab continuation"
+if ($LASTEXITCODE -ne 0) { throw 'Commit failed.' }
+git status --short
+Review-ScopedCommit @(
+    'ml-services/disease-detection/README.md'
+    'ml-services/disease-detection/requirements-service.txt'
+    'ml-services/disease-detection/scripts/verify_m03_run.py'
+    'ml-services/disease-detection/src/inference.py'
+    'ml-services/disease-detection/src/service.py'
+    'ml-services/disease-detection/tests/test_inference_service.py'
+    'ml-services/disease-detection/reports/M03_MODEL_CARD.md'
+    'ml-services/disease-detection/reports/M03_INFERENCE_CONTRACT.md'
+    'docs/engineering/R04_M03_CONTINUATION_HANDOFF.md'
+    'docs/engineering/IMPLEMENTATION_LOG.md'
+    'docs/engineering/EXECUTION_PLAN.md'
+    'docs/engineering/DEVELOPMENT_HANDOFF.md'
+)
+# After reviewing staged changes:
+git commit -m "feat(m03): verify frozen CNN candidate and serve disease inference"
+if ($LASTEXITCODE -ne 0) { throw 'Commit failed.' }
+git log -4 --oneline
+git status --short
+git diff --cached --check
+git diff --cached --name-only
+```
+
+Expected remaining untracked directory: continuation_cnn/ (owner extraction; intentionally excluded). Do not add the run, checkpoints, ZIP, datasets, predictions, raw metrics, images, temporary uploads, .env or credentials. Do not push.

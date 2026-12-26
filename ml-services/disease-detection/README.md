@@ -6,7 +6,7 @@ Explore and validate candidate plant leaf image datasets for disease classificat
 
 ## Development status
 
-**Stages 3A–4 complete. CNN-V1 custom CNN implementation, tests and owner-run training notebook are prepared; the full experiment has not been run.** The frozen Stage 4 split contains 52,448 eligible images; 1,836 unresolved review images and 21 redundant exact-duplicate copies remain excluded. No model performance is reported.
+**Stages 3A-4 complete. Owner completed the consolidated Colab continuation; CNN-V1 selected at epoch 18 after 20 completed epochs.** The frozen Stage 4 split contains 52,448 eligible images; 1,836 unresolved review images and 21 redundant exact-duplicate copies remain excluded. Saved held-out accuracy 98.5369%, macro-F1 98.1144%; locally recomputed from saved predictions without rerunning held-out inference. See [model card](reports/M03_MODEL_CARD.md) and [standalone inference contract](reports/M03_INFERENCE_CONTRACT.md). Not field-validated or integrated into the platform.
 
 ## Workspace
 

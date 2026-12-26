@@ -1,0 +1,5 @@
+# Add to the existing disease-detection CPU environment (requirements.txt).
+fastapi==0.139.0
+uvicorn==0.50.0
+python-multipart==0.0.32
+pytest==9.1.1
