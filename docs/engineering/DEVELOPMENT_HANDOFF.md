@@ -1,34 +1,31 @@
-# KrishiNect development handoff — R00 baseline stabilization
+# KrishiNect development handoff - R01 foundation stabilization
 
-**26 December 2026 IST | Status: BASELINE GROUPS 1–5 COMMITTED; GROUP 6 PENDING MANUAL RESTAGE/COMMIT.** R00 audit reviewed by owner; no new product feature implementation. R01 not started.
+**27 December 2026 IST | R00 complete; R01/G1 accepted on owner evidence; 230 distinct automated tests pass, B01-B09 pass, 12 prior live smoke checks. R01 local checkpoint commit pending owner execution; R02 not started. M03 training ongoing independently in Google Colab.**
 
-## Current repository state
+## Repository state
 
-- Branch main, HEAD 573278a (five local commits ahead of origin/main); original baseline 734c59fdaa4e22b923330090f3229c45293ec905. Remote not contacted.
-- R00 follow-up entry: 113 modified tracked, 144 untracked (including R00 audit), zero staged. Initial agent staging failed because .git/index.lock could not be created; owner then committed Groups 1–5 in an authorized local PowerShell session.
-- Group 6: all 30 documentation paths staged; six working-tree documentation files changed after staging (five Markdown whitespace corrections plus handoff; implementation log included among the five). Restage those six explicit files, run staged whitespace check, review staged diff, then manually resume Group 6. No agent Git writes or push.
-- Nine temporary artifacts and seven existing upload files are ignored and preserved on disk. Four generated files were untracked locally in Group 1. No source, notebook, datasets, checkpoints or tests modified in the Group 6 formatting/status pass.
-- Candidate groups and exact path list: EXECUTION_PLAN.md (historical plan); original inventory: R00_REPOSITORY_EXECUTION_AUDIT_2026-12-26.md. No blanket add, reset, clean, stash, force or push.
+Entry main `0c51cd8`, clean, local origin/main aligned; owner reports pushed. No agent Git writes or push during R01.
 
-| Group | Actual commit | Scope |
+| Group | Commit | Scope |
 |---|---|---|
-| 1 | `f817330` | Repository hygiene; runtime ignores and generated frontend untracking |
-| 2 | `034b4d1` | Backend foundation, auth and platform features |
-| 3 | `e2b814e` | Frontend UI and tooling baseline |
+| 1 | `f817330` | Repository hygiene |
+| 2 | `034b4d1` | Backend baseline |
+| 3 | `e2b814e` | Frontend baseline |
 | 4 | `49e6a0c` | PlantVillage preprocessing and CNN baseline |
-| 5 | `573278a` | Backend and frontend regression tests |
-| 6 | Pending | Documentation, audit, execution plan and handoff |
+| 5 | `573278a` | Regression tests |
+| 6 | `0c51cd8` | Documentation and audit |
 
+## R01 implementation and verification
 
-## Architecture, current progress and unresolved blockers
+M01/M02 backend prediction routes enforce live authenticated farmer-only authorization; optional marketplace authentication checks session revocation/expiry and current role. API contracts and existing models preserved; no ML or migration changes. Browser reload defect fixed through shared refresh coordination, owner confirms successful persistence and complete B01-B09. The 230 distinct current passing automated tests are 106 backend security, 59 backend integration (two passes), 45 frontend, 13 M01 and 7 M02; zero failures, skips or blocked. Prior 12 live checks separate. Earlier first integration run 53/1, then 55/55 twice, is historical evidence in IMPLEMENTATION_LOG.md. PostgreSQL 18.4/PostGIS 3.6.2, 127.0.0.1:55433 / krishinect_test_disposable / krishinect_test remains approved; Alembic single head 004_auth_lifecycle. The owner confirms Rice 69.7% version 1.0.0 and 19:19:19 NPK 55.3% version 1.0.0 rendered; current upstream service-log correlation not separately supplied. Full release, accessibility and production readiness not established. See final closure below for evidence boundaries.
 
-Preserve modular FastAPI + React/TS + PostgreSQL/PostGIS, existing independent ML services; 001→002→003→004 migration graph (003/004 now committed in Group 2); no migration executed. Existing auth lifecycle, partial farm GIS, crop/fertilizer inference, marketplace listing/message/notifications, weather and mandi query, partial analytics; no field history, persisted purchase inquiry, public proximity, admin UI, approved knowledge corpus or M03–06 integrated inference. M01/M02 backend recommendation endpoints lack farmer auth dependency. No source fix during this task. No new architecture/DTO decision made.
+**Messaging pagination correction:** first page intentionally contains newest messages in ascending `(created_at, id)` order within the page; the exclusive `before` cursor references the oldest returned row, not lookahead, and frontend prepends older pages. Owner failure was an inverted oldest-first test expectation rather than a production ordering defect. Corrected exact expected page IDs, normalized timestamp/UUID sorting, added tied microsecond timestamp test spanning three pages, offset round-trip, repeat stability, reverse participant and unrelated cursor replay privacy. Independent HTTP/mocked DB SQL cursor test passed. API contract clarified in docs/api-documentation.md. No production source, authorization, cursor predicates, schema, ML or platform functionality modified. Owner verified the earlier 55 cases twice after correction, and the final 59-case suite twice after session fix. Managed session lacks test credentials and safety gates; owner-side evidence is attributed, not agent-reproduced.
 
-Historical Phase04 verification: DB integration 56 discovered but blocked; 73 security passed/2 skipped, frontend 34 passed/12 files, lint/build historically passed; crop 13/fertilizer 7 previously passed. R00 static parse 123 backend Python files; this follow-up parsed dirty Python and JSON/notebook candidate files, no errors. Runnable DB and browser tests not executed; credential gates absent and Windows loopback/socketpair issue previously observed. No fresh runtime acceptance. Tracked git diff --check passed at R00. Candidate secret-pattern flags inspected as test fixtures/documented placeholders; no external secret scanner or exhaustive manual semantic review. Group 4 whitespace defects were corrected before its manual commit; Group 5 preflight found no whitespace defects. Group 6 index reported 50 Markdown whitespace issues; working copies now preserve hard breaks using explicit backslashes, pending restaging and staged recheck. No silent changes to notebooks/data.
+Preserve modular FastAPI + React/TS + PostgreSQL/PostGIS, independent ML services, existing auth, partial GIS, crop/fertilizer inference, marketplace listing/message/notifications, weather/mandi and partial analytics. No field history, persisted purchase inquiry, public proximity, admin UI, approved knowledge corpus or M03-M06 integrated inference. Master product scope unchanged.
 
 ## Artifact preservation
 
-All file hashes below rechecked against R00 on 26 Dec, no models deserialized/trained or files regenerated.
+All file hashes below verified during R00 on 26 Dec; the three M01/M02 hashes were rechecked during R01 and match. Inference tests loaded M01/M02 artifacts for prediction only; no models trained or files regenerated.
 
 | File relative to ml-services/ | SHA256 |
 |---|---|
@@ -41,7 +38,9 @@ All file hashes below rechecked against R00 on 26 Dec, no models deserialized/tr
 
 M01/M02 evaluation notebooks and fertilizer results directories remain tracked; local ignored fertilizer final_model schema/metadata/manifest, evaluation and explainability directories remain intact. Preserve approved artifact-store copies separately before deployment; do not force-add ~137MB binaries. M03 raw dataset, eligibility/split manifests, checkpoint outputs remain locally ignored; compact mapping/config/reports/attribution/checksum files and notebooks were committed in Group 4. No backup was copied to external storage in this task; ensure owner-approved backup/transfer before moving machines. No deletion.
 
-### M03 resume detail
+### M03 resume detail (R00 baseline only)
+
+Independent R04 preparation is preserved separately in the working-tree R04_M03_CONTINUATION_HANDOFF.md; owner reports active M03 Colab training, do not interrupt or modify it; do not rerun the baseline notebook or mix R04 changes into the R01 commit. The following is historical R00 evidence.
 
 Existing 03_custom_cnn_baseline.ipynb and src/cnn_v1.py. Use trusted local run directory above; actual training_history.csv/json show two completed epochs, epoch 2 validation accuracy 0.84618, macro F1 0.78182. Best checkpoint epoch 2, next epoch 3. Use RESUME_FROM=last_checkpoint.pth only after checking configuration and trusted artifact integrity; output new run directory, preserve original. Prior CPU average ~27.4 min/epoch, 18 remaining ~8.2h if run to full 20; resource budget/review first. Existing preprocessing manifest 52,448 rows (36,715 train/7,873 validation/7,860 test), canonical six-column digest af49d9305be0f55dc58f12923dd538df91955fe1e363134e3cdedbd1bc6915a3 previously verified; class mapping and RGB 128x128 normalization under data/metadata. No redo, no final test until frozen selection. Continue same notebook for evaluation/Grad-CAM/export where practical.
 
@@ -51,5 +50,58 @@ M01/M02 artifacts preserved; verify actual service and auth/history only. M04 yi
 
 ## Exact next task
 
-1. Complete Group 6 manually in the authorized local PowerShell session: explicitly restage the six corrected documentation files, check the entire index with git diff --cached --check, review staged paths/diffs, resume the prepared script with -Group 6 -ReviewStaged, then confirm the sixth local commit and clean status. Group 6 hash cannot be recorded before its commit exists; retain actual verification in a subsequent authorized task. Do not push.
-2. R01 only after approved stabilization: owner supplies existing test-only DB credential securely in authorized process. Verify isolated database, role, host, PG/PostGIS version and safety gates (TEST_DATABASE_URL exact postgresql+asyncpg, database name contains test/disposable, APP_ENV=test, KRISHINECT_ALLOW_TEST_DB_MUTATION=1, KRISHINECT_TEST_DB_DISPOSABLE=YES, test JWT secret >=32). Never use dev DB. Run current integration warning-strict then repeat, security suite, frontend tests/lint/build, actual two-role browser. Record current counts/skips; fix confirmed defects incl M01/M02 server-side role denial; retain exact features. No production setup, source edits or model training authorized by R00.
+Owner reviews and executes the exact scoped R01 commit in EXECUTION_PLAN.md; after explicit authorization, start R02.1 field-first GIS contract review (details in final closure). Keep active M03 training and preparation checkpoint separate; no R02 implementation or push in this task.
+
+### R01 browser reload defect and corrective verification (27 December 2026 IST)
+
+Owner reported real farmer and buyer login succeeded at http://127.0.0.1:5173 with backend 127.0.0.1:8000 and disposable PostgreSQL 127.0.0.1:55433, APP_ENV=test, AUTH_COOKIE_SECURE=false. Reload redirected to login; POST /api/v1/auth/refresh, GET /api/v1/users/me and retried refresh returned 401. Browser cookie/header evidence was not provided; managed environment lacks DB credentials and gates. No DB connection, credential recovery or ML modification.
+
+Confirmed application defect (not merely a configuration hypothesis): React.StrictMode invokes mount effects twice in the dev build. AuthProvider bootstrap called authService.restoreSession directly through api.post, outside the existing interceptor-only refreshPromise. Both requests can submit the same refresh cookie/CSRF before either response; backend refresh locks and rotates the first token, and intentionally revokes user sessions on reuse of the consumed token, resulting in 401 even for the new access token. Existing backend concurrent replay test explicitly requires that behavior. Before the fix, the new real-React-provider/rotating-cookie-adapter regression suite reproduced two refresh requests for both roles and failed all five cases; after the fix the same five pass. This confirms the code defect and mechanism; the actual owner-side request ordering and cookie presence still require browser verification.
+
+Cookie/configuration review: login uses two Set-Cookie headers; local refresh is HttpOnly, non-Secure, SameSite=Lax, host-only with Path=/api/v1/auth and positive Max-Age; CSRF is readable, Path=/, same-site. Production uses Secure __Host- names and Path=/, no Domain. Vite proxy forwards unchanged /api path and has no cookie rewriting; both Axios clients use withCredentials=true, VITE_API_URL is same origin in runbook. These settings are compatible with the reported loopback URL. New independent cookie tests verify header attributes, host/path/secure transport and deletion using HTTPX cookie jar (not a live browser). Effective owner settings and actual browser storage/forwarding are still to be checked by the updated browser runbook; no production cookie or backend rotation/revocation change.
+
+Fix: frontend/src/services/api.ts now has one shared refreshSession promise for bootstrap and interceptor, single terminal expiry notification, late-401 reuse of already renewed access token, and session generation checks preventing a stale refresh or failed request from crossing account changes. frontend/src/services/authService.ts joins the shared refresh and waits for in-flight rotation before explicit login/logout/logout-all. frontend/src/context/AuthContext.tsx ignores discarded StrictMode effect completion while leaving the shared rotation intact. Access token remains memory-only and refresh HttpOnly; no localStorage session token, grace replay window, RBAC change or server-source change. Scope covers concurrent requests within a document; simultaneous refresh in separate tabs sharing the same cookie jar has not been verified.
+
+Regression: new frontend/src/context/AuthContext.session.test.tsx tests farmer/buyer reload, route isolation, terminal expired/revoked refresh, logout and failed re-restore; five extra frontend/src/services/api.auth.test.ts cases cover shared bootstrap/interceptor, stale refresh, previous-role request isolation, delayed 401 reuse, and logout waiting for rotation. Full frontend **45 passed (14 files), 0 failed/skipped**, lint/build/TypeScript passed. Backend security **106 passed, 0 failed/skipped**, one existing Starlette TestClient warning; new cookie pair tests passed warning-strict. backend/tests/test_auth_lifecycle.py adds four DB-gated cases for both role reload/rotation/logout/isolation and expired/revoked session rejection. Current **59 integration cases collected, 4 new not run, all 59 pending expanded reruns**; both previous 55/55 warning-strict results remain historical actual evidence. Existing concurrent replay/revocation assertion unchanged. The M01/M02 13 and 7 passing cases and 12 live smoke observations remain previously verified, not rerun. 226 distinct passing cases evidenced across latest independent and prior integration runs; expanded inventory 230, of which four are newly unexecuted. No claim of an all-current passing inventory yet.
+
+Historical status before owner post-fix acceptance: G1 not accepted while the expanded 59-case reruns and B01-B09 were pending. Superseded by the final owner confirmation below. No R02, no Git writes/push, no M03 notebook/data/checkpoint modifications.
+
+## R01 final acceptance closure - 27 December 2026 IST
+
+**G1 CORE STABLE - ACCEPTED on owner-confirmed functional and automated evidence.** R01 implementation and acceptance are complete; the manual scoped checkpoint commit remains pending. R00 baseline is `0c51cd8`. No R02 implementation, push, deployment approval, or G2-G5 acceptance.
+
+### Actual automated verification
+
+| Suite | Distinct passing | Failed | Skipped | Blocked |
+|---|---:|---:|---:|---:|
+| Backend security | 106 | 0 | 0 | 0 |
+| Backend integration | 59 | 0 | 0 | 0 |
+| Frontend | 45 | 0 | 0 | 0 |
+| M01 inference | 13 | 0 | 0 | 0 |
+| M02 inference | 7 | 0 | 0 | 0 |
+| **Total** | **230** | **0** | **0** | **0** |
+
+Owner confirms both complete post-fix integration runs passed **59/59** on the authorized disposable database; count the 59 unique cases once, not twice. No final-run durations were supplied. Earlier 54-case failed-first and 55-case passing runs remain history, not additional unique tests. Previously verified lint, TypeScript and production build passed. The 12 previously passed live smoke checks (6 standalone model service checks, 6 real backend relay checks with mocked session records) are separate from the 230 automated cases and the current browser acceptance. The approved local test target remains PostgreSQL 18.4/PostGIS 3.6.2 at 127.0.0.1:55433, `krishinect_test_disposable`, role `krishinect_test`; no DB access or credential recovery by agent in this closure.
+
+### Actual owner-reported browser acceptance
+
+Owner confirms **B01-B09 successful** after the StrictMode refresh fix, using real separate farmer/buyer accounts and the isolated stack. Evidence details and limitations: [R01 browser acceptance](R01_BROWSER_ACCEPTANCE.md#6-final-owner-reported-acceptance-27-december-2026-ist). The owner reports successful login, session persistence after reload, marketplace creation/discovery/persistence, messaging and notifications, role isolation, logout and fresh login. Buyer prediction calls return **403** and anonymous calls **401**.
+
+| Model | Actual rendered prediction | Displayed confidence | Model version |
+|---|---|---:|---|
+| M01 crop recommendation | Rice | 69.7% | 1.0.0 |
+| M02 fertilizer recommendation | 19:19:19 NPK | 55.3% | 1.0.0 |
+
+Do not infer a fresh upstream HTTP 200 service-log correlation from the displayed result: owner confirms functional B06/rendered predictions, but no explicit service-log excerpt/status correlation was separately supplied for this run. Earlier direct live smoke checks retain their own documented HTTP evidence. Do not claim exact reload request counts, raw cookie header capture, repeated reload timing, or browser screenshots beyond the owner's functional confirmation. Same-document concurrent refresh regression passed; concurrent refresh between tabs sharing a cookie jar remains unverified. No full rendered responsive/contrast or accessibility certification, production-equivalent DB version check, generalized model accuracy, or release readiness claimed.
+
+### Session-persistence correction
+
+Under React StrictMode initialization, two bootstrap effects previously submitted the same refresh cookie outside the interceptor-only shared promise. The first refresh rotated the token; reuse of the consumed token invoked the backend's intentional replay protection and revoked sessions, resulting in 401 and login redirect. Reproduced before the fix (five new cases failed); same cases passed after shared refresh coordination. Bootstrap and interceptor now join one rotating request, discarded effects cannot update stale state, delayed 401/previous-account state is guarded, and explicit logout/login waits for rotation. Owner functional reload acceptance now passes for both roles. HttpOnly refresh cookies, Secure production settings, CSRF validation, rotation, backend replay revocation and RBAC remain intact; no localStorage refresh token or security bypass.
+
+### Remaining backlog and next authorized task
+
+Owner observed UI-01 crop prediction heading poor contrast, UI-02 fertilizer heading poor contrast, UI-03 sidebar lacks independent scroll. These are recorded as open owner-reported UX issues in [FRONTEND_DESIGN_AND_UX_MASTER.md](FRONTEND_DESIGN_AND_UX_MASTER.md), including the planned premium redesign. Functional G1 acceptance does not certify those UI/accessibility issues or final release readiness; triage and fix in approved UI work before the release gate. No redesign implementation in this closure.
+
+The master F01-F27 and R02-R10 scope and all M01-M06 commitments are unchanged. Independent M03 training is currently executing on Google Colab (owner report); do not interrupt, regenerate, copy back incomplete outputs, or modify its notebook/helpers/tests or artifacts. Its preparation and handoff remain separate from R01.
+
+**Next dependency-ordered task, prepared only, not started:** after the owner reviews and commits the scoped R01 checkpoint and explicitly authorizes continuation, begin R02.1 Field-first GIS and farmer workspace contract review. First inspect existing farm_location/maps service, ORM/migrations, existing routes/frontend and prior field/history schema notes; resolve farm versus field identity and legacy migration/ownership semantics; freeze field geometry/area units, revision/archive, crop-cycle/soil/activity and shared prediction/observation history contracts. No model input changes; M01-M05 field linkage and M06 separate market/series context must be respected. Deliver the exact reviewed additive migration/API plan and owner-scoped PostGIS acceptance fixtures before implementation; then R02.2-R02.3 geometry/history, R02.4-R02.5 prediction history and field navigation, R02.6 two-account PostGIS verification, R02.7 contract handoff/commit. R03 depends on R02 field attachment and R05/R06 use the approved shared semantics. R04 independent ML track continues; do not block or restart M03. No R02 work has commenced.

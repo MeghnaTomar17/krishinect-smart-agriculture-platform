@@ -1,4 +1,4 @@
-import { api, getAuthToken, setAuthToken } from './api';
+import { api, getAuthToken, refreshSession, setAuthToken, waitForSessionRefresh } from './api';
 import type { User, UserRole } from '../types/user';
 
 export interface TokenResponse {
@@ -77,11 +77,11 @@ export const authService = {
   },
 
   async restoreSession(): Promise<void> {
-    const { data } = await api.post<TokenResponse>('/api/v1/auth/refresh', {}, { headers: csrfHeaders() });
-    persistToken(data.access_token);
+    await refreshSession();
   },
 
   async login(email: string, password: string): Promise<TokenResponse> {
+    await waitForSessionRefresh();
     const { data } = await api.post<TokenResponse>('/api/v1/auth/login', { email, password });
     persistToken(data.access_token);
     return data;
@@ -104,6 +104,7 @@ export const authService = {
 
   async logout(): Promise<void> {
     try {
+      await waitForSessionRefresh();
       await api.post('/api/v1/auth/logout', {}, { headers: csrfHeaders() });
     } finally {
       this.clearToken();
@@ -112,6 +113,7 @@ export const authService = {
 
   async logoutAll(): Promise<void> {
     try {
+      await waitForSessionRefresh();
       await api.post('/api/v1/auth/logout-all');
     } finally {
       this.clearToken();

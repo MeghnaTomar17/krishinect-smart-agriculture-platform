@@ -276,6 +276,11 @@ async def test_inactive_listing_detail_is_owner_only(client, farmer_auth, buyer_
         )
     ).status_code == 200
 
+    logout = await client.post("/api/v1/auth/logout-all", headers=farmer_auth["headers"])
+    assert logout.status_code == 204
+    revoked = await client.get(f"/api/v1/crops/listings/{listing_id}", headers=farmer_auth["headers"])
+    assert revoked.status_code == 401
+
 
 async def test_buyer_cannot_message_non_active_listing(client, farmer_auth, buyer_auth):
     response = await client.post(

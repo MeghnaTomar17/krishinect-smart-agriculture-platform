@@ -285,5 +285,241 @@ No paths below are staged now. Recheck live list before using; generated entries
 - `docs/engineering/EXECUTION_PLAN.md`
 - `docs/engineering/DEVELOPMENT_HANDOFF.md`
 
-## R01 exact next action
-After baseline commits and owner review, restore dedicated isolated process-local DB credential and safety flags as in R00 §9 and DISPOSABLE_POSTGIS_TEST_SETUP.md. Confirm database name/role/host/extension; no dev DB. Run warning-strict current integration tests then repeat, security suite, frontend test/lint/build and browser two-account smoke. Fix verified defects and M01/M02 missing server-side farmer-role checks with regression tests. Do not retrain M01/M02; R04 parallel only separately approved. Source/label blockers for M04–M06 and M03 resume remain as detailed in handoff. Dates and workload estimates remain provisional.
+## R01 historical execution checkpoint - 26 December 2026
+
+R00 completed at clean `0c51cd8` (`main`, local origin/main aligned; owner reports pushed). Actual groups 1-6: `f817330`, `034b4d1`, `e2b814e`, `49e6a0c`, `573278a`, `0c51cd8`. Earlier candidate lists are historical, not R01 staging instructions.
+
+R01: confirmed prediction RBAC and optional-session defects resolved. Independent backend 104 passed, crop 13, fertilizer 7, frontend 35; zero final failures/skips. Lint, TypeScript and production build passed. Original R01 inventory was 54 DB-gated cases (56 historical + 2 new - 4 relocated), owner subsequently ran 53 passed/1 failed; new pagination regression increases current inventory to 55. See current verification checkpoint below. Live standalone inference readiness/prediction/invalid input passed 6/6; live backend relay with signed tokens and mocked session records passed 6/6. See IMPLEMENTATION_LOG.md for detailed evidence and intermediate startup timeouts. G1 not signed off: both warning-strict integration reruns passed owner-side, including migration fixture; live database-backed browser readiness and two-role model-call smoke remain pending. No R02.
+
+### Historical owner-only isolated verification and guarded rerun recipe
+
+Owner confirmed recovery completed and approved **127.0.0.1:55433**, database `krishinect_test_disposable`, role `krishinect_test`, PostgreSQL 18.4 and PostGIS 3.6.2. Owner verified parsed target, actual server identity and repository gates. Previous port 55432 is historical; do not use it for current verification, do not infer or modify cluster data paths, and do not perform another recovery. First owner warning-strict test run: 53 passed, 1 failed in 57.60 seconds (54 total). Failing integration test `test_conversation_cursor_is_stable_and_participant_scoped` expected oldest-page-first while the documented older-page cursor and chat client require newest page first, ascending within a page. Query DESC timestamp/UUID, lookahead, reversal, strict lexicographic predicate, timezone-aware timestamp and UUID cursor and participant scope are correct. No application or DB schema change required. Corrected test's exact page expectations and added tied timestamp multi-page/repeat/both-participant/no-gap/no-duplicate checks, unrelated replay privacy and mock-backed HTTP cursor/SQL query checks. `security_tests`: 104 passed, no failures/skips, one known TestClient deprecation warning. Inventory now 55 integration tests, collected but not executed after fix in agent session; pg_isready to 55433 exited 2 and credentials/gates absent. The two post-fix owner runs below supersede the historical agent-side blocker; G1 remains pending real-account acceptance. No R02.
+
+Guarded verification commands retained for future authorized reruns: both earlier 55-case runs and both expanded 59-case runs passed owner-side. Run the following in the owner local PowerShell from the repository root, using the known dedicated password directly in the secure prompt. This uses the same parsed URL/password for read-only verification and gated integration tests; no development/production target is accepted. Do not log the URL or credentials.
+
+```powershell
+$secure = Read-Host 'Dedicated test role krishinect_test password (port 55433)' -AsSecureString
+$encoded = [uri]::EscapeDataString([Net.NetworkCredential]::new('', $secure).Password)
+$env:TEST_DATABASE_URL = "postgresql+asyncpg://krishinect_test:${encoded}@127.0.0.1:55433/krishinect_test_disposable"
+Remove-Variable secure, encoded
+$env:APP_ENV = 'test'
+$env:EMAIL_PROVIDER = 'memory'
+$env:KRISHINECT_ALLOW_TEST_DB_MUTATION = '1'
+$env:KRISHINECT_TEST_DB_DISPOSABLE = 'YES'
+$env:JWT_SECRET_KEY = [guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')
+Push-Location backend
+try {
+@'
+import os, sys
+from sqlalchemy import create_engine, text
+from sqlalchemy.engine import make_url
+from app.core.database_safety import is_safe_test_database_configuration
+
+engine = None
+try:
+    raw = os.environ['TEST_DATABASE_URL']
+    url = make_url(raw)
+    target = (url.drivername, url.host, url.port, url.username, url.database)
+    expected = ('postgresql+asyncpg', '127.0.0.1', 55433, 'krishinect_test', 'krishinect_test_disposable')
+    if target != expected or url.query or not url.password:
+        raise RuntimeError('Unexpected parsed target')
+    if not is_safe_test_database_configuration(
+        test_database_url=raw, app_environment=os.environ.get('APP_ENV'),
+        mutation_opt_in=os.environ.get('KRISHINECT_ALLOW_TEST_DB_MUTATION'),
+        disposable_acknowledgement=os.environ.get('KRISHINECT_TEST_DB_DISPOSABLE'),
+    ):
+        raise RuntimeError('Safety gate closed')
+    engine = create_engine(url.set(drivername='postgresql+psycopg2'), hide_parameters=True,
+                           connect_args={'connect_timeout': 5, 'options': '-c default_transaction_read_only=on'})
+    with engine.connect() as conn:
+        row = conn.execute(text("SELECT current_database(), current_user, host(inet_server_addr()), inet_server_port(), current_setting('server_version'), PostGIS_Lib_Version(), PostGIS_Full_Version()" )).one()
+        if tuple(row[:4]) != ('krishinect_test_disposable', 'krishinect_test', '127.0.0.1', 55433):
+            raise RuntimeError('Unexpected actual identity')
+        if str(row[4]).split()[0] != '18.4' or str(row[5]) != '3.6.2' or not row[6]:
+            raise RuntimeError('Unexpected PostgreSQL/PostGIS identity')
+        print('Verified isolated database:', *row)
+except Exception as exc:
+    print('STOP: disposable validation failed:', type(exc).__name__, file=sys.stderr)
+    sys.exit(1)
+finally:
+    if engine is not None:
+        engine.dispose()
+'@ | ../.venv/Scripts/python.exe -
+  if ($LASTEXITCODE -ne 0) { throw 'Parsed or actual identity check failed. Stop.' }
+  if ((Read-Host 'Confirm PostgreSQL/PostGIS versions and isolated cluster identity above; type VERIFIED to run tests') -cne 'VERIFIED') { throw 'Identity not verified. Stop.' }
+  ../.venv/Scripts/python.exe -m pytest -q -W error tests
+  if ($LASTEXITCODE -ne 0) { throw 'Warning-strict test failed; investigate before repeating.' }
+  ../.venv/Scripts/python.exe -m pytest -q -W error tests
+  if ($LASTEXITCODE -ne 0) { throw 'Integration repeat failed.' }
+} finally {
+  Pop-Location
+  Remove-Item Env:TEST_DATABASE_URL, Env:APP_ENV, Env:EMAIL_PROVIDER, Env:KRISHINECT_ALLOW_TEST_DB_MUTATION, Env:KRISHINECT_TEST_DB_DISPOSABLE, Env:JWT_SECRET_KEY -ErrorAction SilentlyContinue
+}
+```
+
+Do not print credentials or URL. The read-only identity probe uses the same parsed URL and password as the test fixture, with exact target checks and redacted exception reporting. If role, target, version or extension differs unexpectedly, stop and resolve only against verified isolated instance. The test fixture applies migrations only after its existing gate. Owner completed both expanded 59-case runs and B01-B09; do not repeat without a relevant change. Retain this block for safe future reruns on the same verified target. Review scoped commit before separately authorizing R02. No push.
+
+## R01 historical owner verification checkpoint (26 December 2026 IST)
+
+Owner-confirmed authorized isolated server: PostgreSQL 18.4, PostGIS 3.6.2, 127.0.0.1:55433, database `krishinect_test_disposable`, role `krishinect_test`. Parsed target, actual identity and repository mutation gates verified previously. After the messaging pagination expectation correction and new regression, both complete warning-strict integration runs passed:
+
+| Run | Passed | Failed | Skipped | Blocked | Time |
+|---|---:|---:|---:|---:|---:|
+| Post-fix run 1 | 55 | 0 | 0 | 0 | 59.97 s |
+| Post-fix run 2 | 55 | 0 | 0 | 0 | 57.95 s |
+
+Current unique automated inventory: backend security 104, backend integration 55, M01 inference 13, M02 inference 7, frontend 35 = **214 passing automated tests**; no failures, skips or blocked cases in these latest suites. The 12 previously passed live smoke checks are additional, not automated tests; repeated executions are not double-counted. Evidence is owner-reported for the integration runs; the agent did not access any database or recover credentials in this follow-up. Historical 53/1 run remains recorded.
+
+**Historical gate status before final owner confirmation: G1 not accepted.** Earlier database integration verification complete. Then remaining: actual database-backed farmer and buyer browser sign-in/session lifecycle, marketplace and messaging/notifications, real UI model calls through backend to M01/M02, unauthorized buyer/anonymous rejection, and explicit owner review. See R01_BROWSER_ACCEPTANCE.md. No R02 work, no deployment readiness claim, no development/production database access or Git writes. The master R02-R10 roadmap and M01-M06 scope remain unchanged. Independent R04 work is preserved in its own checkpoint, outside the R01 staging scope.
+
+### R01 browser reload defect and corrective verification (27 December 2026 IST)
+
+Owner reported real farmer and buyer login succeeded at http://127.0.0.1:5173 with backend 127.0.0.1:8000 and disposable PostgreSQL 127.0.0.1:55433, APP_ENV=test, AUTH_COOKIE_SECURE=false. Reload redirected to login; POST /api/v1/auth/refresh, GET /api/v1/users/me and retried refresh returned 401. Browser cookie/header evidence was not provided; managed environment lacks DB credentials and gates. No DB connection, credential recovery or ML modification.
+
+Confirmed application defect (not merely a configuration hypothesis): React.StrictMode invokes mount effects twice in the dev build. AuthProvider bootstrap called authService.restoreSession directly through api.post, outside the existing interceptor-only refreshPromise. Both requests can submit the same refresh cookie/CSRF before either response; backend refresh locks and rotates the first token, and intentionally revokes user sessions on reuse of the consumed token, resulting in 401 even for the new access token. Existing backend concurrent replay test explicitly requires that behavior. Before the fix, the new real-React-provider/rotating-cookie-adapter regression suite reproduced two refresh requests for both roles and failed all five cases; after the fix the same five pass. This confirms the code defect and mechanism; the actual owner-side request ordering and cookie presence still require browser verification.
+
+Cookie/configuration review: login uses two Set-Cookie headers; local refresh is HttpOnly, non-Secure, SameSite=Lax, host-only with Path=/api/v1/auth and positive Max-Age; CSRF is readable, Path=/, same-site. Production uses Secure __Host- names and Path=/, no Domain. Vite proxy forwards unchanged /api path and has no cookie rewriting; both Axios clients use withCredentials=true, VITE_API_URL is same origin in runbook. These settings are compatible with the reported loopback URL. New independent cookie tests verify header attributes, host/path/secure transport and deletion using HTTPX cookie jar (not a live browser). Effective owner settings and actual browser storage/forwarding are still to be checked by the updated browser runbook; no production cookie or backend rotation/revocation change.
+
+Fix: frontend/src/services/api.ts now has one shared refreshSession promise for bootstrap and interceptor, single terminal expiry notification, late-401 reuse of already renewed access token, and session generation checks preventing a stale refresh or failed request from crossing account changes. frontend/src/services/authService.ts joins the shared refresh and waits for in-flight rotation before explicit login/logout/logout-all. frontend/src/context/AuthContext.tsx ignores discarded StrictMode effect completion while leaving the shared rotation intact. Access token remains memory-only and refresh HttpOnly; no localStorage session token, grace replay window, RBAC change or server-source change. Scope covers concurrent requests within a document; simultaneous refresh in separate tabs sharing the same cookie jar has not been verified.
+
+Regression: new frontend/src/context/AuthContext.session.test.tsx tests farmer/buyer reload, route isolation, terminal expired/revoked refresh, logout and failed re-restore; five extra frontend/src/services/api.auth.test.ts cases cover shared bootstrap/interceptor, stale refresh, previous-role request isolation, delayed 401 reuse, and logout waiting for rotation. Full frontend **45 passed (14 files), 0 failed/skipped**, lint/build/TypeScript passed. Backend security **106 passed, 0 failed/skipped**, one existing Starlette TestClient warning; new cookie pair tests passed warning-strict. backend/tests/test_auth_lifecycle.py adds four DB-gated cases for both role reload/rotation/logout/isolation and expired/revoked session rejection. Current **59 integration cases collected, 4 new not run, all 59 pending expanded reruns**; both previous 55/55 warning-strict results remain historical actual evidence. Existing concurrent replay/revocation assertion unchanged. The M01/M02 13 and 7 passing cases and 12 live smoke observations remain previously verified, not rerun. 226 distinct passing cases evidenced across latest independent and prior integration runs; expanded inventory 230, of which four are newly unexecuted. No claim of an all-current passing inventory yet.
+
+Historical status before owner post-fix acceptance: G1 not accepted while the expanded 59-case reruns and B01-B09 were pending. Superseded by the final owner confirmation below. No R02, no Git writes/push, no M03 notebook/data/checkpoint modifications.
+
+## R01 final acceptance closure - 27 December 2026 IST
+
+**G1 CORE STABLE - ACCEPTED on owner-confirmed functional and automated evidence.** R01 implementation and acceptance are complete; the manual scoped checkpoint commit remains pending. R00 baseline is `0c51cd8`. No R02 implementation, push, deployment approval, or G2-G5 acceptance.
+
+### Actual automated verification
+
+| Suite | Distinct passing | Failed | Skipped | Blocked |
+|---|---:|---:|---:|---:|
+| Backend security | 106 | 0 | 0 | 0 |
+| Backend integration | 59 | 0 | 0 | 0 |
+| Frontend | 45 | 0 | 0 | 0 |
+| M01 inference | 13 | 0 | 0 | 0 |
+| M02 inference | 7 | 0 | 0 | 0 |
+| **Total** | **230** | **0** | **0** | **0** |
+
+Owner confirms both complete post-fix integration runs passed **59/59** on the authorized disposable database; count the 59 unique cases once, not twice. No final-run durations were supplied. Earlier 54-case failed-first and 55-case passing runs remain history, not additional unique tests. Previously verified lint, TypeScript and production build passed. The 12 previously passed live smoke checks (6 standalone model service checks, 6 real backend relay checks with mocked session records) are separate from the 230 automated cases and the current browser acceptance. The approved local test target remains PostgreSQL 18.4/PostGIS 3.6.2 at 127.0.0.1:55433, `krishinect_test_disposable`, role `krishinect_test`; no DB access or credential recovery by agent in this closure.
+
+### Actual owner-reported browser acceptance
+
+Owner confirms **B01-B09 successful** after the StrictMode refresh fix, using real separate farmer/buyer accounts and the isolated stack. Evidence details and limitations: [R01 browser acceptance](R01_BROWSER_ACCEPTANCE.md#6-final-owner-reported-acceptance-27-december-2026-ist). The owner reports successful login, session persistence after reload, marketplace creation/discovery/persistence, messaging and notifications, role isolation, logout and fresh login. Buyer prediction calls return **403** and anonymous calls **401**.
+
+| Model | Actual rendered prediction | Displayed confidence | Model version |
+|---|---|---:|---|
+| M01 crop recommendation | Rice | 69.7% | 1.0.0 |
+| M02 fertilizer recommendation | 19:19:19 NPK | 55.3% | 1.0.0 |
+
+Do not infer a fresh upstream HTTP 200 service-log correlation from the displayed result: owner confirms functional B06/rendered predictions, but no explicit service-log excerpt/status correlation was separately supplied for this run. Earlier direct live smoke checks retain their own documented HTTP evidence. Do not claim exact reload request counts, raw cookie header capture, repeated reload timing, or browser screenshots beyond the owner's functional confirmation. Same-document concurrent refresh regression passed; concurrent refresh between tabs sharing a cookie jar remains unverified. No full rendered responsive/contrast or accessibility certification, production-equivalent DB version check, generalized model accuracy, or release readiness claimed.
+
+### Session-persistence correction
+
+Under React StrictMode initialization, two bootstrap effects previously submitted the same refresh cookie outside the interceptor-only shared promise. The first refresh rotated the token; reuse of the consumed token invoked the backend's intentional replay protection and revoked sessions, resulting in 401 and login redirect. Reproduced before the fix (five new cases failed); same cases passed after shared refresh coordination. Bootstrap and interceptor now join one rotating request, discarded effects cannot update stale state, delayed 401/previous-account state is guarded, and explicit logout/login waits for rotation. Owner functional reload acceptance now passes for both roles. HttpOnly refresh cookies, Secure production settings, CSRF validation, rotation, backend replay revocation and RBAC remain intact; no localStorage refresh token or security bypass.
+
+### Remaining backlog and next authorized task
+
+Owner observed UI-01 crop prediction heading poor contrast, UI-02 fertilizer heading poor contrast, UI-03 sidebar lacks independent scroll. These are recorded as open owner-reported UX issues in [FRONTEND_DESIGN_AND_UX_MASTER.md](FRONTEND_DESIGN_AND_UX_MASTER.md), including the planned premium redesign. Functional G1 acceptance does not certify those UI/accessibility issues or final release readiness; triage and fix in approved UI work before the release gate. No redesign implementation in this closure.
+
+The master F01-F27 and R02-R10 scope and all M01-M06 commitments are unchanged. Independent M03 training is currently executing on Google Colab (owner report); do not interrupt, regenerate, copy back incomplete outputs, or modify its notebook/helpers/tests or artifacts. Its preparation and handoff remain separate from R01.
+
+**Next dependency-ordered task, prepared only, not started:** after the owner reviews and commits the scoped R01 checkpoint and explicitly authorizes continuation, begin R02.1 Field-first GIS and farmer workspace contract review. First inspect existing farm_location/maps service, ORM/migrations, existing routes/frontend and prior field/history schema notes; resolve farm versus field identity and legacy migration/ownership semantics; freeze field geometry/area units, revision/archive, crop-cycle/soil/activity and shared prediction/observation history contracts. No model input changes; M01-M05 field linkage and M06 separate market/series context must be respected. Deliver the exact reviewed additive migration/API plan and owner-scoped PostGIS acceptance fixtures before implementation; then R02.2-R02.3 geometry/history, R02.4-R02.5 prediction history and field navigation, R02.6 two-account PostGIS verification, R02.7 contract handoff/commit. R03 depends on R02 field attachment and R05/R06 use the approved shared semantics. R04 independent ML track continues; do not block or restart M03. No R02 work has commenced.
+
+### Owner-only scoped R01 checkpoint commit
+
+Git metadata remains owner-managed. The reviewed working-tree scope contains the R01 source, regressions, API clarification, acceptance evidence, and UX backlog only. From the repository root, execute the following after reviewing the final owner evidence. The index must be empty before staging. Review every staged diff before entering the commit command; do not stage additional paths, credentials, raw datasets, checkpoints, temporary uploads, generated or runtime artifacts.
+
+```powershell
+Set-Location 'D:\projects-personal\krishinect-smart-agriculture-platform'
+git status --short
+if (git diff --cached --name-only) { throw 'Existing staged changes; stop and review.' }
+
+$R01Files = @(
+    'backend/app/core/dependencies.py'
+    'backend/app/routers/recommendations.py'
+    'backend/app/routers/fertilizer_recommendations.py'
+    'backend/security_tests/test_message_pagination.py'
+    'backend/security_tests/test_crop_recommendation_adapter.py'
+    'backend/security_tests/test_fertilizer_recommendation_adapter.py'
+    'backend/security_tests/test_recommendation_authorization.py'
+    'backend/security_tests/test_session_cookies.py'
+    'backend/tests/test_auth_lifecycle.py'
+    'backend/tests/test_crop_recommendation.py'
+    'backend/tests/test_crops.py'
+    'backend/tests/test_fertilizer_recommendation.py'
+    'backend/tests/test_messages.py'
+    'frontend/src/context/AuthContext.tsx'
+    'frontend/src/context/AuthContext.session.test.tsx'
+    'frontend/src/services/api.ts'
+    'frontend/src/services/api.auth.test.ts'
+    'frontend/src/services/authService.ts'
+    'frontend/src/services/recommendationService.auth.test.ts'
+    'docs/api-documentation.md'
+    'docs/engineering/IMPLEMENTATION_LOG.md'
+    'docs/engineering/EXECUTION_PLAN.md'
+    'docs/engineering/DEVELOPMENT_HANDOFF.md'
+    'docs/engineering/R01_BROWSER_ACCEPTANCE.md'
+    'docs/engineering/FRONTEND_DESIGN_AND_UX_MASTER.md'
+)
+git add -- $R01Files
+if ($LASTEXITCODE -ne 0) { throw 'Staging failed.' }
+$StagedFiles = @(git diff --cached --name-only)
+if ($LASTEXITCODE -ne 0 -or (Compare-Object ($R01Files | Sort-Object) ($StagedFiles | Sort-Object))) {
+    throw 'Unexpected staged scope; stop and review.'
+}
+git diff --cached --check
+if ($LASTEXITCODE -ne 0) { throw 'Whitespace check failed.' }
+git diff --cached --stat
+git diff --cached --name-status
+git diff --cached
+```
+
+After reviewing the staged content:
+
+```powershell
+git commit -m "fix(foundation): stabilize auth sessions and close R01 acceptance"
+if ($LASTEXITCODE -ne 0) { throw 'R01 commit failed.' }
+git log -1 --oneline
+git status --short
+git diff --cached --check
+git diff --cached --name-only
+```
+
+Record the actual commit hash only after it exists. The expected remaining working-tree changes are the independent M03 preparation files below, preserved untracked. No push. Do not start R02 without explicit approval.
+
+**Separate M03 checkpoint (prepared scope only; not authorized to execute during active training):** keep all four files separate. After owner approval and review, execute the following in a separate local checkpoint; do not stage datasets, raw outputs, ZIPs, checkpoints or model artifacts. This would commit preparation only, not claim training or model qualification.
+
+```powershell
+if (git diff --cached --name-only) { throw 'Existing staged changes; stop and review.' }
+$M03Files = @(
+    'ml-services/disease-detection/notebooks/04_m03_consolidated_continuation.ipynb'
+    'ml-services/disease-detection/src/m03_continuation.py'
+    'ml-services/disease-detection/tests/test_m03_continuation.py'
+    'docs/engineering/R04_M03_CONTINUATION_HANDOFF.md'
+)
+git add -- $M03Files
+if ($LASTEXITCODE -ne 0) { throw 'M03 staging failed.' }
+$StagedFiles = @(git diff --cached --name-only)
+if ($LASTEXITCODE -ne 0 -or (Compare-Object ($M03Files | Sort-Object) ($StagedFiles | Sort-Object))) {
+    throw 'Unexpected staged scope; stop and review.'
+}
+git diff --cached --check
+if ($LASTEXITCODE -ne 0) { throw 'M03 whitespace check failed.' }
+git diff --cached --stat
+git diff --cached --name-status
+git diff --cached
+```
+
+After explicit owner approval of the staged M03 preparation only:
+
+```powershell
+git commit -m "feat(m03): prepare restartable Windows and Colab training continuation"
+if ($LASTEXITCODE -ne 0) { throw 'M03 commit failed.' }
+git log -1 --oneline
+git status --short
+git diff --cached --check
+git diff --cached --name-only
+```
+
+Do not interrupt the owner-running Colab job or modify its artifacts to perform this checkpoint. No push.

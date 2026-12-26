@@ -107,3 +107,85 @@ def test_conversation_rejects_incomplete_cursor_before_database_access() -> None
         )
     assert raised.value.status_code == 400
     db.execute.assert_not_awaited()
+
+
+def test_conversation_http_cursor_roundtrip_with_identical_timestamps() -> None:
+    """Exercise the real HTTP route and SQL statement with in-memory DB rows."""
+    from fastapi.testclient import TestClient
+    from app.core.dependencies import get_current_user, get_db
+    from app.main import app
+
+    current_user_id, other_user_id = uuid.uuid4(), uuid.uuid4()
+    instant = datetime(2025, 1, 1, 12, 0, 0, 123456, tzinfo=timezone.utc)
+    ids = [uuid.UUID(int=i) for i in range(1, 6)]
+    rows = [(_message(message_id, other_user_id, current_user_id, instant), "Farmer", "Buyer") for message_id in ids]
+
+    def read_result(page_rows):
+        result = MagicMock()
+        result.all.return_value = page_rows
+        return result
+
+    update_result = MagicMock()
+    update_result.scalars.return_value.all.return_value = []
+    db = MagicMock()
+    # Simulate the database's DESC query result including the one-row lookahead.
+    db.execute = AsyncMock(side_effect=[
+        update_result, read_result([rows[4], rows[3], rows[2]]),
+        update_result, read_result([rows[2], rows[1], rows[0]]),
+        update_result, read_result([rows[0]]),
+    ])
+    db.commit = AsyncMock()
+
+    async def override_user():
+        return SimpleNamespace(id=current_user_id)
+
+    async def override_db():
+        yield db
+
+    app.dependency_overrides[get_current_user] = override_user
+    app.dependency_overrides[get_db] = override_db
+    try:
+        endpoint = f"/api/v1/messages/with/{other_user_id}"
+        with TestClient(app) as client:
+            first = client.get(endpoint, params={"limit": 2})
+            assert first.status_code == 200
+            assert [r["id"] for r in first.json()] == [str(ids[3]), str(ids[4])]
+            assert first.headers["x-has-more"] == "true"
+            assert first.headers["x-next-before-id"] == str(ids[3])
+            assert datetime.fromisoformat(first.headers["x-next-before-created-at"]) == instant
+            assert datetime.fromisoformat(first.json()[0]["created_at"]) == instant
+            middle = client.get(endpoint, params={
+                "limit": 2,
+                "before_created_at": first.headers["x-next-before-created-at"],
+                "before_id": first.headers["x-next-before-id"],
+            })
+            assert middle.status_code == 200
+            assert [r["id"] for r in middle.json()] == [str(ids[1]), str(ids[2])]
+            assert middle.headers["x-has-more"] == "true"
+            assert middle.headers["x-next-before-id"] == str(ids[1])
+            assert datetime.fromisoformat(middle.headers["x-next-before-created-at"]) == instant
+            oldest = client.get(endpoint, params={
+                "limit": 2,
+                "before_created_at": middle.headers["x-next-before-created-at"],
+                "before_id": middle.headers["x-next-before-id"],
+            })
+            assert oldest.status_code == 200
+            assert oldest.headers["x-has-more"] == "false"
+            assert "x-next-before-id" not in oldest.headers
+            assert "x-next-before-created-at" not in oldest.headers
+            assert [r["id"] for r in oldest.json() + middle.json() + first.json()] == [str(i) for i in ids]
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)
+        app.dependency_overrides.pop(get_db, None)
+
+    assert db.execute.await_count == 6
+    for call_index, cursor in [(3, ids[3]), (5, ids[1])]:
+        statement = db.execute.await_args_list[call_index].args[0]
+        compiled = statement.compile(dialect=postgresql.dialect())
+        sql = str(compiled)
+        assert "ORDER BY messages.created_at DESC, messages.id DESC" in sql
+        assert "messages.created_at <" in sql and "messages.created_at =" in sql and "messages.id <" in sql
+        assert "messages.sender_id =" in sql and "messages.recipient_id =" in sql
+        assert current_user_id in compiled.params.values() and other_user_id in compiled.params.values()
+        assert instant in compiled.params.values() and cursor in compiled.params.values()
+        assert 3 in compiled.params.values()  # page limit + one lookahead

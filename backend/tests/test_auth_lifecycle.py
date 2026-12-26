@@ -22,11 +22,11 @@ from app.services.email_delivery import _memory_sender
 pytestmark = pytest.mark.asyncio
 
 
-async def _register(client, *, password: str = "securepass123", verify: bool = True):
+async def _register(client, *, password: str = "securepass123", verify: bool = True, role: str = "farmer"):
     _memory_sender.messages.clear()
     email = f"auth-{uuid.uuid4().hex}@example.com"
     response = await client.post(
-        "/api/v1/auth/register/farmer",
+        f"/api/v1/auth/register/{role}",
         json={"email": email, "password": password, "display_name": "Auth Test"},
     )
     assert response.status_code == 202
@@ -352,3 +352,50 @@ async def test_refresh_replay_detected_under_concurrent_requests():
                 await cleanup.commit()
         finally:
             await engine.dispose()
+
+
+@pytest.mark.parametrize("role", ["farmer", "buyer"])
+async def test_cookie_only_reload_restores_role_and_logout(client, role):
+    email, login_access = await _register(client, role=role)
+    original_refresh = client.cookies.get("krishinect_refresh")
+    original_csrf = _csrf(client)
+    # Model a reload: the cookie jar persists; the in-memory access token does not.
+    assert (await client.get("/api/v1/users/me")).status_code == 401
+    refreshed = await client.post("/api/v1/auth/refresh", headers={"X-CSRF-Token": original_csrf})
+    assert refreshed.status_code == 200
+    assert refreshed.json()["role"] == role
+    assert refreshed.json()["access_token"] != login_access
+    assert client.cookies.get("krishinect_refresh") != original_refresh
+    assert _csrf(client) != original_csrf
+    bearer = {"Authorization": f"Bearer {refreshed.json()['access_token']}"}
+    me = await client.get("/api/v1/users/me", headers=bearer)
+    assert me.status_code == 200
+    assert (me.json()["email"], me.json()["role"]) == (email, role)
+    own_path = "/api/v1/farmers/profile" if role == "farmer" else "/api/v1/buyers/profile"
+    other_path = "/api/v1/buyers/profile" if role == "farmer" else "/api/v1/farmers/profile"
+    assert (await client.get(own_path, headers=bearer)).status_code == 200
+    assert (await client.get(other_path, headers=bearer)).status_code == 403
+    assert (await client.post("/api/v1/auth/logout", headers={"X-CSRF-Token": _csrf(client)})).status_code == 204
+    assert (await client.get("/api/v1/users/me", headers=bearer)).status_code == 401
+    assert (await client.post("/api/v1/auth/refresh")).status_code == 401
+
+
+@pytest.mark.parametrize("state", ["expired", "revoked"])
+async def test_inactive_session_cannot_restore_from_cookie(client, isolated_test_session, state):
+    _, access = await _register(client)
+    refresh = client.cookies.get("krishinect_refresh")
+    assert refresh
+    token = (await isolated_test_session.execute(
+        select(AuthRefreshToken).where(AuthRefreshToken.token_hash == hash_opaque_token(refresh))
+    )).scalar_one()
+    session = await isolated_test_session.get(AuthSession, token.session_id)
+    now = datetime.now(timezone.utc)
+    if state == "expired":
+        session.expires_at = now - timedelta(seconds=1)
+    else:
+        session.revoked_at = now
+        session.revoke_reason = "user_revoked"
+    await isolated_test_session.commit()
+    response = await client.post("/api/v1/auth/refresh", headers={"X-CSRF-Token": _csrf(client)})
+    assert response.status_code == 401
+    assert (await client.get("/api/v1/users/me", headers={"Authorization": f"Bearer {access}"})).status_code == 401

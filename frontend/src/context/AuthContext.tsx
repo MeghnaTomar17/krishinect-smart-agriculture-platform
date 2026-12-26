@@ -46,18 +46,26 @@ export function AuthProvider({ children }: React.PropsWithChildren): React.React
   }, []);
 
   useEffect(() => {
+    let active = true;
     const bootstrap = async () => {
       try {
-        await refreshUser();
+        if (!authService.getStoredToken()) await authService.restoreSession();
+        // Ignore the discarded StrictMode effect without cancelling the shared rotation.
+        if (!active) return;
+        const me = await authService.getMe();
+        if (active) setUser(me);
       } catch {
-        authService.clearToken();
-        setUser(null);
+        if (active) {
+          authService.clearToken();
+          setUser(null);
+        }
       } finally {
-        setIsLoading(false);
+        if (active) setIsLoading(false);
       }
     };
     void bootstrap();
-  }, [refreshUser]);
+    return () => { active = false; };
+  }, []);
 
   const login = useCallback(async (email: string, password: string) => {
     const tokenResponse = await authService.login(email, password);

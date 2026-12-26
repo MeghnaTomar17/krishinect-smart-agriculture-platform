@@ -12,6 +12,7 @@ from app.ai_modules.fertilizer_recommendation.client import (
     FertilizerMLServiceInputError,
     FertilizerMLServiceUnavailableError,
 )
+from app.core.dependencies import RequireFarmer
 from app.schemas.fertilizer_recommendation import FertilizerRecommendationRequest, FertilizerRecommendationResponse
 from app.services.fertilizer_recommendation_service import FertilizerRecommendationService, create_fertilizer_recommendation_service
 
@@ -30,6 +31,7 @@ FertilizerRecommendationDependency = Annotated[FertilizerRecommendationService, 
 @router.post("", response_model=FertilizerRecommendationResponse, summary="Get a fertilizer recommendation")
 async def recommend_fertilizer(
     payload: FertilizerRecommendationRequest,
+    _farmer: RequireFarmer,
     service: FertilizerRecommendationDependency,
 ) -> FertilizerRecommendationResponse:
     """Delegate a validated request while preserving explicit upstream failure semantics."""

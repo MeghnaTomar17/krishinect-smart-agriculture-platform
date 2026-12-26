@@ -8,6 +8,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.ai_modules.crop_recommendation.client import MLServiceBadResponseError, MLServiceUnavailableError
+from app.core.dependencies import RequireFarmer
 from app.schemas.recommendation import CropRecommendationRequest, CropRecommendationResponse
 from app.services.crop_recommendation_service import CropRecommendationService, create_crop_recommendation_service
 
@@ -24,7 +25,7 @@ RecommendationService = Annotated[CropRecommendationService, Depends(get_recomme
 
 
 @router.post("", response_model=CropRecommendationResponse, summary="Get a crop recommendation")
-async def recommend_crop(payload: CropRecommendationRequest, service: RecommendationService) -> CropRecommendationResponse:
+async def recommend_crop(payload: CropRecommendationRequest, _farmer: RequireFarmer, service: RecommendationService) -> CropRecommendationResponse:
     """Delegate a validated request to the remote model service with controlled failures."""
 
     try:
