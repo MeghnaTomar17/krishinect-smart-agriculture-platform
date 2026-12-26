@@ -4,12 +4,15 @@ import uuid
 
 import pytest
 
+from app.services.email_delivery import _memory_sender
+
 pytestmark = pytest.mark.asyncio
 
 
 async def test_register_farmer_and_login(client):
     email = f"farmer-{uuid.uuid4().hex[:8]}@example.com"
     password = "securepass123"
+    _memory_sender.messages.clear()
 
     register_response = await client.post(
         "/api/v1/auth/register/farmer",
@@ -20,11 +23,14 @@ async def test_register_farmer_and_login(client):
             "state": "Maharashtra",
         },
     )
-    assert register_response.status_code == 201
-    register_data = register_response.json()
-    assert register_data["token_type"] == "bearer"
-    assert register_data["role"] == "farmer"
-    assert register_data["access_token"]
+    assert register_response.status_code == 202
+    assert register_response.json() == {
+        "message": "If registration can proceed, verification instructions will be sent."
+    }
+    verification_token = _memory_sender.messages[0].text.split("token=", 1)[1]
+    assert (await client.post(
+        "/api/v1/auth/email/verification/confirm", json={"token": verification_token}
+    )).status_code == 204
 
     login_response = await client.post(
         "/api/v1/auth/login",
@@ -49,6 +55,7 @@ async def test_register_buyer_and_access_profile(client):
     email = f"buyer-{uuid.uuid4().hex[:8]}@example.com"
     password = "securepass123"
 
+    _memory_sender.messages.clear()
     register_response = await client.post(
         "/api/v1/auth/register/buyer",
         json={
@@ -58,8 +65,14 @@ async def test_register_buyer_and_access_profile(client):
             "organization": "Agri Traders",
         },
     )
-    assert register_response.status_code == 201
-    token = register_response.json()["access_token"]
+    assert register_response.status_code == 202
+    verification_token = _memory_sender.messages[0].text.split("token=", 1)[1]
+    assert (await client.post(
+        "/api/v1/auth/email/verification/confirm", json={"token": verification_token}
+    )).status_code == 204
+    token = (await client.post(
+        "/api/v1/auth/login", json={"email": email, "password": password}
+    )).json()["access_token"]
 
     profile_response = await client.get(
         "/api/v1/buyers/profile",
@@ -71,7 +84,7 @@ async def test_register_buyer_and_access_profile(client):
     assert profile["organization"] == "Agri Traders"
 
 
-async def test_duplicate_email_rejected(client):
+async def test_duplicate_email_registration_is_generic(client):
     email = f"dup-{uuid.uuid4().hex[:8]}@example.com"
     payload = {
         "email": email,
@@ -79,8 +92,10 @@ async def test_duplicate_email_rejected(client):
         "display_name": "Duplicate User",
     }
 
+    _memory_sender.messages.clear()
     first = await client.post("/api/v1/auth/register/farmer", json=payload)
-    assert first.status_code == 201
+    assert first.status_code == 202
 
     second = await client.post("/api/v1/auth/register/farmer", json=payload)
-    assert second.status_code == 409
+    assert second.status_code == 202
+    assert second.json() == first.json()

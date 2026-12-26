@@ -27,7 +27,8 @@ async def test_mandi_filter_options(client, seeded_db):
 
 async def test_mandi_history_and_dashboard(client, seeded_db):
     _, categories = seeded_db
-    crop_id = str(categories[0].id)
+    wheat = next(category for category in categories if category.slug == "wheat")
+    crop_id = str(wheat.id)
 
     history_response = await client.get(
         "/api/v1/mandi/history",
@@ -36,7 +37,8 @@ async def test_mandi_history_and_dashboard(client, seeded_db):
     assert history_response.status_code == 200
     history = history_response.json()
     assert history["crop_id"] == crop_id
-    assert len(history["points"]) >= 1
+    assert len(history["points"]) == 2
+    assert [point["price_modal"] for point in history["points"]] == ["2150.00", "2200.00"]
 
     dashboard_response = await client.get(
         "/api/v1/mandi/dashboard",
