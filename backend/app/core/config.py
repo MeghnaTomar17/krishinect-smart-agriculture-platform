@@ -91,7 +91,7 @@ class Settings(BaseSettings):
 
     @property
     def sync_database_url(self) -> str:
-        return self.DATABASE_URL.replace("postgresql+asyncpg://", "postgresql://")
+        return self.DATABASE_URL.replace("postgresql+asyncpg://", "postgresql+psycopg2://")
 
 
 @lru_cache
