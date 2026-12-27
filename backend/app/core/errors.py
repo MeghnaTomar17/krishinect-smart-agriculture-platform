@@ -16,19 +16,35 @@ _SAFE_HTTP_DETAILS = frozenset(
         "Bounding box bounds are invalid",
         "Cannot message yourself",
         "Could not validate credentials",
+        "Crop cycle is closed",
+        "Crop cycle not found",
         "CSRF validation failed",
         "Current password is incorrect",
         "Email already registered",
         "Email delivery is not configured",
+        "Farm has active fields",
+        "Farm is archived",
         "Farm not found",
+        "Field boundary is too small",
+        "Field is archived",
+        "Field not found",
+        "Field was changed elsewhere. Reload and try again",
         "Every imported farm needs a name property",
         "Farmer profile not found",
         "Farmer profile required",
+        "Harvest date cannot be before sowing date",
+        "Harvest date is required",
+        "Harvest details require a harvested crop cycle",
+        "Harvest quantity and unit go together",
         "Image exceeds the configured upload size limit",
         "Incorrect email or password",
         "Invalid category",
         "Invalid conversation cursor",
         "Invalid conversation partner",
+        "Invalid crop cycle status change",
+        "Invalid timeline cursor",
+        "Record is already voided",
+        "Record not found",
         "Listing not found",
         "Message not found",
         "Not your message",
@@ -57,7 +73,9 @@ def request_validation_error_handler(
 
     # Inspect only field paths. Never serialize validation values, which may contain
     # passwords, tokens, or arbitrary GeoJSON supplied by the caller.
-    is_geometry_error = any("geojson" in item.get("loc", ()) for item in error.errors())
+    is_geometry_error = any(
+        "geojson" in item.get("loc", ()) or "geometry" in item.get("loc", ()) for item in error.errors()
+    )
     if is_geometry_error:
         return JSONResponse(
             status_code=422,

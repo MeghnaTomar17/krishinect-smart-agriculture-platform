@@ -4,8 +4,11 @@ from app.models.buyer import Buyer
 from app.models.auth_session import AuthActionToken, AuthRateLimitBucket, AuthRefreshToken, AuthSession
 from app.models.crop_category import CropCategory
 from app.models.crop_listing import CropListing
+from app.models.farm import Farm
 from app.models.farm_location import FarmLocation
 from app.models.farmer import Farmer
+from app.models.field_geometry_revision import FieldGeometryRevision
+from app.models.field_history import FieldActivity, FieldCropCycle, FieldSoilMeasurement, FieldSoilObservation
 from app.models.mandi_price import MandiPrice
 from app.models.message import Message
 from app.models.notification import Notification
@@ -22,7 +25,13 @@ __all__ = [
     "CropCategory",
     "CropListing",
     "MandiPrice",
+    "Farm",
     "FarmLocation",
+    "FieldGeometryRevision",
+    "FieldActivity",
+    "FieldCropCycle",
+    "FieldSoilMeasurement",
+    "FieldSoilObservation",
     "Message",
     "Notification",
 ]

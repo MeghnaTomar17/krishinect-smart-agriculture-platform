@@ -46,7 +46,7 @@ class AnalyticsService:
         )
         farms_result = await db.execute(
             select(func.count(FarmLocation.id), func.coalesce(func.sum(FarmLocation.area_hectares), 0.0))
-            .where(FarmLocation.farmer_id == farmer_id)
+            .where(FarmLocation.farmer_id == farmer_id, FarmLocation.archived_at.is_(None))
         )
         farm_count, farm_area = farms_result.one()
         activity_by_day = {row[0]: row[1] for row in activity_result.all()}

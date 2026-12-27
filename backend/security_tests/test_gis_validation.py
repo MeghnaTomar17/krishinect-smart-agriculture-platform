@@ -8,6 +8,7 @@ from pydantic import ValidationError
 from geoalchemy2.shape import to_shape
 
 from app.schemas.map import GeoJSONGeometry
+from app.services.field_access import save_boundary
 from app.services.gis_service import GisService
 from app.models.farm_location import FarmLocation
 from app.utils.geo_utils import geojson_geometry_to_element, validate_geojson_geometry
@@ -44,19 +45,29 @@ def test_rejects_unsupported_or_malformed_geometry(geometry):
 def test_polygon_area_query_uses_wgs84_geography_and_hectares():
     class FakeSession:
         statement = None
+        added = []
+
+        def add(self, item):
+            self.added.append(item)
+
+        async def flush(self):
+            pass
 
         async def scalar(self, statement):
             self.statement = statement
-            return 2.75
+            return 27_500.0
 
     db = FakeSession()
-    hectares = run_immediate(GisService()._boundary_area_hectares(db, uuid.uuid4()))
-    sql = str(db.statement.compile(compile_kwargs={"literal_binds": True}))
+    field = FarmLocation(id=uuid.uuid4(), farmer_id=uuid.uuid4(), name="Plot", revision=1)
+    geometry = {"type": "Polygon", "coordinates": [[[77, 28], [77.1, 28], [77.1, 28.1], [77, 28]]]}
+    run_immediate(save_boundary(db, field, geometry, SimpleNamespace(id=uuid.uuid4())))
+    sql = str(db.statement.compile(dialect=postgresql.dialect()))
 
-    assert hectares == 2.75
+    assert field.area_sq_m == 27_500.0
+    assert field.area_hectares == 2.75
     assert "ST_Area" in sql
     assert "geography" in sql.lower()
-    assert "/ CAST(10000" in sql or "/ 10000" in sql
+    assert db.added[-1].revision == 1
 
 
 class FakeResult:
