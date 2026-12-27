@@ -3,11 +3,12 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { useAuth } from '../context/AuthContext';
 import { useUnreadMessages } from '../hooks/useUnreadMessages';
 import { getErrorMessage } from '../services/api';
+import { homePathFor } from '../routes/homePath';
 
 type NavigationItem = {
   label: string;
   to: string;
-  icon: 'home' | 'market' | 'prices' | 'map' | 'advice' | 'messages' | 'notifications' | 'profile' | 'weather' | 'analytics';
+  icon: 'home' | 'market' | 'prices' | 'map' | 'advice' | 'messages' | 'notifications' | 'profile' | 'weather' | 'analytics' | 'fields' | 'inquiries' | 'knowledge' | 'admin';
   end?: boolean;
 };
 
@@ -22,6 +23,10 @@ const iconPaths: Record<NavigationItem['icon'], string> = {
   profile: 'M20 21a8 8 0 0 0-16 0m8-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z',
   weather: 'M20 15.5a4.5 4.5 0 0 0-4.4-4.5A6 6 0 1 0 5 17h11a4 4 0 0 0 4-1.5ZM8 21l1-2m4 2 1-2',
   analytics: 'M4 19V5m0 14h16M7 15l4-4 3 2 5-6',
+  fields: 'M3 6h7v5H3zm11 0h7v5h-7zM3 14h7v5H3zm11 0h7v5h-7z',
+  inquiries: 'M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7',
+  knowledge: 'M4 5a3 3 0 0 1 3-2h13v16H7a3 3 0 0 0-3 2zm0 16V5',
+  admin: 'M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z',
 };
 
 function NavigationIcon({ name }: { name: NavigationItem['icon'] }): React.ReactElement {
@@ -40,6 +45,7 @@ export default function DashboardLayout(): React.ReactElement {
   const [menuOpen, setMenuOpen] = useState(false);
   const [logoutError, setLogoutError] = useState('');
   const menuToggleRef = useRef<HTMLButtonElement>(null);
+  const sidebarRef = useRef<HTMLElement>(null);
 
   const closeMenu = useCallback(() => {
     setMenuOpen(false);
@@ -52,11 +58,18 @@ export default function DashboardLayout(): React.ReactElement {
 
   useEffect(() => {
     if (!menuOpen) return undefined;
+    // The open drawer scrolls on its own; the page behind it must not move.
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    sidebarRef.current?.querySelector('a')?.focus();
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') closeMenu();
     };
     window.addEventListener('keydown', closeOnEscape);
-    return () => window.removeEventListener('keydown', closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', closeOnEscape);
+    };
   }, [closeMenu, menuOpen]);
 
   const handleLogout = async () => {
@@ -69,26 +82,37 @@ export default function DashboardLayout(): React.ReactElement {
     }
   };
 
-  const homePath = user?.role === 'farmer' ? '/farmer' : '/buyer';
-  const dashboardLabel = user?.role === 'farmer' ? 'Farmer home' : 'Buyer home';
-  const items: NavigationItem[] = [
-    { label: dashboardLabel, to: homePath, icon: 'home', end: true },
+  const role = user?.role;
+  const homePath = homePathFor(role);
+  const farmerItems: NavigationItem[] = [
+    { label: 'Farms & fields', to: '/farms', icon: 'fields' },
+    { label: 'Field map', to: '/maps', icon: 'map' },
+    { label: 'Weather', to: '/weather', icon: 'weather' },
+    { label: 'Crop advice', to: '/crop-recommendation', icon: 'advice' },
+    { label: 'Fertilizer advice', to: '/fertilizer-recommendation', icon: 'advice' },
+    { label: 'My listings', to: '/marketplace/mine', icon: 'market' },
+  ];
+  const workspaceItems: NavigationItem[] = [
+    { label: role === 'farmer' ? 'Farmer home' : 'Buyer home', to: homePath, icon: 'home', end: true },
+    ...(role === 'farmer' ? farmerItems : []),
     { label: 'Marketplace', to: '/marketplace', icon: 'market', end: true },
-    ...(user?.role === 'farmer'
-      ? [
-          { label: 'My listings', to: '/marketplace/mine', icon: 'market' as const },
-          { label: 'Farm map', to: '/maps', icon: 'map' as const },
-          { label: 'Weather', to: '/weather', icon: 'weather' as const },
-          { label: 'Crop advice', to: '/crop-recommendation', icon: 'advice' as const },
-          { label: 'Fertilizer advice', to: '/fertilizer-recommendation', icon: 'advice' as const },
-        ]
-      : []),
+    { label: 'Inquiries', to: '/inquiries', icon: 'inquiries' },
     { label: 'Mandi prices', to: '/mandi', icon: 'prices' },
     { label: 'Analytics', to: '/analytics', icon: 'analytics' },
+  ];
+  const adminItems: NavigationItem[] = [
+    { label: 'Administration', to: '/admin', icon: 'admin', end: true },
+    { label: 'Marketplace', to: '/marketplace', icon: 'market', end: true },
+    { label: 'Mandi prices', to: '/mandi', icon: 'prices' },
+  ];
+  const items: NavigationItem[] = [
+    ...(role === 'admin' ? adminItems : workspaceItems),
+    { label: 'Knowledge', to: '/knowledge', icon: 'knowledge' },
     { label: 'Messages', to: '/messages', icon: 'messages' },
     { label: 'Notifications', to: '/notifications', icon: 'notifications' },
     { label: 'Profile', to: '/profile', icon: 'profile' },
   ];
+  const workspaceName = role === 'admin' ? 'ADMIN WORKSPACE' : role === 'farmer' ? 'FARMER WORKSPACE' : 'BUYER WORKSPACE';
 
   const initials = user?.email.slice(0, 1).toUpperCase() ?? 'K';
 
@@ -96,7 +120,7 @@ export default function DashboardLayout(): React.ReactElement {
     <div className="app-shell">
       <a className="skip-link" href="#main-content">Skip to main content</a>
       {menuOpen && <button type="button" className="sidebar-scrim" aria-label="Close navigation" onClick={closeMenu} />}
-      <aside id="primary-navigation" className={`app-sidebar${menuOpen ? ' is-open' : ''}`} aria-label="Primary navigation">
+      <aside id="primary-navigation" ref={sidebarRef} className={`app-sidebar${menuOpen ? ' is-open' : ''}`} aria-label="Primary navigation">
         <Link to={homePath} className="brand-lockup" aria-label="KrishiNect home" onClick={closeMenu}>
           <span className="brand-mark" aria-hidden="true"><span /></span>
           <span className="brand-wordmark">Krishi<span>Nect</span><small>GROW WITH CLARITY</small></span>
@@ -149,7 +173,7 @@ export default function DashboardLayout(): React.ReactElement {
           >
             <span /><span /><span />
           </button>
-          <div className="topbar-context"><span className="context-dot" /> {user?.role === 'farmer' ? 'FARMER WORKSPACE' : 'BUYER WORKSPACE'}</div>
+          <div className="topbar-context"><span className="context-dot" /> {workspaceName}</div>
           <div className="topbar-account"><span className="account-avatar small" aria-hidden="true">{initials}</span><span>{user?.email}</span></div>
         </header>
         <main id="main-content" className="dashboard-main" tabIndex={-1}>

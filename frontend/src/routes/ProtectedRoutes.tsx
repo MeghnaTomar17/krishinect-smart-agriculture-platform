@@ -2,6 +2,7 @@ import React from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import type { UserRole } from '../types/user';
+import { homePathFor } from './homePath';
 
 interface ProtectedRouteProps {
   children: React.ReactElement;
@@ -20,8 +21,7 @@ export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps):
   }
 
   if (allowedRoles && !allowedRoles.includes(user.role)) {
-    const fallback = user.role === 'farmer' ? '/farmer' : '/buyer';
-    return <Navigate to={fallback} replace />;
+    return <Navigate to={homePathFor(user.role)} replace />;
   }
 
   return children;

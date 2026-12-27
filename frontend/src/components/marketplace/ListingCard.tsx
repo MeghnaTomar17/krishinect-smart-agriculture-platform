@@ -43,6 +43,11 @@ export default function ListingCard({
             ? ` · ${[listing.farmer.district, listing.farmer.state].filter(Boolean).join(', ')}`
             : ''}
         </p>
+        {(listing.public_locality || listing.distance_km != null) && (
+          <p className="listing-card-meta">
+            {[listing.public_locality, listing.distance_km != null ? `about ${listing.distance_km} km away` : null].filter(Boolean).join(' · ')}
+          </p>
+        )}
         {listing.description && <p className="listing-card-description">{listing.description}</p>}
         <div className="listing-card-actions">
           <Link to={`/marketplace/${listing.id}`} className="button-link secondary">

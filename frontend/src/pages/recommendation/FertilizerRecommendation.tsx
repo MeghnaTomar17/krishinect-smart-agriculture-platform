@@ -1,5 +1,7 @@
 import React, { FormEvent, useState } from 'react';
 import axios from 'axios';
+import { useSearchParams } from 'react-router-dom';
+import { FieldContextSelect, SavedNotice } from '../../components/fields/FieldContextSelect';
 import { fertilizerRecommendationService } from '../../services/fertilizerRecommendationService';
 import type { FertilizerRecommendationRequest, FertilizerRecommendationResponse } from '../../types/fertilizerRecommendation';
 
@@ -51,7 +53,9 @@ function getUserMessage(error: unknown): string {
 
 export default function FertilizerRecommendation(): React.ReactElement {
   const [values, setValues] = useState<FormValues>(initialValues);
-  const [result, setResult] = useState<FertilizerRecommendationResponse | null>(null);
+  const [result, setResult] = useState<(FertilizerRecommendationResponse & { record_id?: string }) | null>(null);
+  const [searchParams] = useSearchParams();
+  const [fieldId, setFieldId] = useState(searchParams.get('field_id') ?? '');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -87,7 +91,7 @@ export default function FertilizerRecommendation(): React.ReactElement {
     setLoading(true);
     setError('');
     try {
-      setResult(await fertilizerRecommendationService.recommendFertilizer(request));
+      setResult(await fertilizerRecommendationService.recommendFertilizer(request, fieldId || undefined));
     } catch (requestError) {
       setResult(null);
       setError(getUserMessage(requestError));
@@ -136,6 +140,7 @@ export default function FertilizerRecommendation(): React.ReactElement {
             <p className="meta-text">Select values supported by the fertilizer recommendation model and enter the required measurements.</p>
           </div>
           {error && <div className="form-error" role="alert">{error}</div>}
+          <FieldContextSelect value={fieldId} onChange={(value) => { setFieldId(value); setResult(null); }} disabled={loading} />
           <div className="recommendation-input-grid">
             {renderSelect('District_Name', 'District', DISTRICTS)}
             {renderSelect('Soil_color', 'Soil color', SOIL_COLORS)}
@@ -168,6 +173,7 @@ export default function FertilizerRecommendation(): React.ReactElement {
 
         {result ? (
           <div className="recommendation-result" aria-live="polite">
+            <SavedNotice fieldId={fieldId} recordId={result.record_id} />
             <article className="recommendation-hero">
               <span className="recommendation-icon" aria-hidden="true">🌱</span>
               <p className="eyebrow">Recommended fertilizer</p>

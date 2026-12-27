@@ -1,9 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import FarmMapContainer, { type MapMarker } from '../../components/maps/MapContainer';
 import { useMap } from '../../hooks/useMap';
 import { getErrorMessage } from '../../services/api';
 import { mapService } from '../../services/mapService';
 import type { GeoJSONFeature } from '../../types/map';
+import { formatArea } from '../../utils/format';
 
 const DEFAULT_CENTER: [number, number] = [20.5937, 78.9629];
 const DEFAULT_ZOOM = 5;
@@ -48,6 +50,24 @@ export default function FarmMap(): React.ReactElement {
   const [showBoundaries, setShowBoundaries] = useState(true);
   const [vertexLatitude, setVertexLatitude] = useState('');
   const [vertexLongitude, setVertexLongitude] = useState('');
+
+  // An unsaved boundary is lost on reload, so ask before leaving.
+  const hasDraft = drawingBoundary && boundaryPoints.length > 0;
+  useEffect(() => {
+    if (!hasDraft) return undefined;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [hasDraft]);
+
+  const moveVertex = (index: number, lat: number, lng: number) => {
+    setBoundaryPoints((points) => points.map((point, position) => (position === index ? [lat, lng] : point)));
+  };
+
+  const editingFeature = farms.find((farm) => farm.properties.id === editingFarmId);
+  // Vertex editing keeps one outer ring; a shape with holes or parts can only be redrawn.
+  const canEditVertices = editingFeature?.geometry.type === 'Polygon'
+    && (editingFeature.geometry.coordinates as number[][][]).length === 1;
 
   const markers: MapMarker[] = useMemo(
     () =>
@@ -119,7 +139,7 @@ export default function FarmMap(): React.ReactElement {
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (geometryMode === 'Point' && !selectedPosition) {
-      setFormError('Click the map to choose a farm location.');
+      setFormError('Click the map to choose a field location.');
       return;
     }
     if (geometryMode === 'Polygon' && drawingBoundary && boundaryPoints.length < 3) {
@@ -151,11 +171,11 @@ export default function FarmMap(): React.ReactElement {
 
       if (editingFarmId) {
         await updateFarm(editingFarmId, { ...payload, ...(geojson ? { geojson } : {}) });
-        setMessage('Farm location updated.');
+        setMessage('Field updated.');
       } else {
-        if (!geojson) throw new Error('Choose a point or draw a farm boundary before saving.');
+        if (!geojson) throw new Error('Choose a point or draw a field boundary before saving.');
         await createFarm({ ...payload, geojson });
-        setMessage('Farm location saved.');
+        setMessage('Field saved.');
       }
       resetForm();
     } catch (err) {
@@ -171,7 +191,7 @@ export default function FarmMap(): React.ReactElement {
       const collection = await mapService.exportFarms();
       const blob = new Blob([JSON.stringify(collection, null, 2)], { type: 'application/geo+json' });
       const url = URL.createObjectURL(blob); const link = document.createElement('a');
-      link.href = url; link.download = 'krishinect-farms.geojson'; link.click();
+      link.href = url; link.download = 'krishinect-fields.geojson'; link.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (err) { setFormError(getErrorMessage(err)); }
   };
@@ -182,24 +202,24 @@ export default function FarmMap(): React.ReactElement {
     try {
       if (file.size > 10_000_000) throw new Error('GeoJSON files must be 10 MB or smaller.');
       const collection = JSON.parse(await file.text()) as { type?: string; features?: { type?: string; geometry?: { type?: string; coordinates?: unknown }; properties?: Record<string, unknown> }[] };
-      if (collection.type !== 'FeatureCollection' || !Array.isArray(collection.features) || collection.features.length < 1 || collection.features.length > 100) throw new Error('Choose a GeoJSON FeatureCollection containing 1 to 100 farms.');
+      if (collection.type !== 'FeatureCollection' || !Array.isArray(collection.features) || collection.features.length < 1 || collection.features.length > 100) throw new Error('Choose a GeoJSON FeatureCollection containing 1 to 100 fields.');
       const features = collection.features.map((feature) => {
         if (feature.type !== 'Feature' || !feature.geometry) throw new Error('Every imported feature must contain a valid geometry.');
-        if (typeof feature.properties?.name !== 'string' || !feature.properties.name.trim()) throw new Error('Every imported farm needs a nonempty name property.');
+        if (typeof feature.properties?.name !== 'string' || !feature.properties.name.trim()) throw new Error('Every imported field needs a nonempty name property.');
         return { type: 'Feature' as const, geometry: feature.geometry as GeoJSONFeature['geometry'], properties: { ...feature.properties, id: '', name: feature.properties.name.trim(), area_hectares: null, created_at: '' } };
       });
       await importFarms(features);
-      setMessage(`${features.length} farm${features.length === 1 ? '' : 's'} imported.`);
+      setMessage(`${features.length} field${features.length === 1 ? '' : 's'} imported.`);
     } catch (err) { setFormError(err instanceof Error ? err.message : getErrorMessage(err)); }
     finally { setImporting(false); }
   };
 
   const handleDelete = async (farmId: string) => {
-    if (!window.confirm('Delete this farm location?')) return;
+    if (!window.confirm('Archive this field? Its history is kept and you can restore it from Farms and fields.')) return;
     try {
       await deleteFarm(farmId);
       if (editingFarmId === farmId) resetForm();
-      setMessage('Farm location deleted.');
+      setMessage('Field archived.');
     } catch (err) {
       setFormError(getErrorMessage(err));
     }
@@ -207,7 +227,7 @@ export default function FarmMap(): React.ReactElement {
 
   return (
     <div className="page map-page farm-management-page">
-      <header className="page-header"><div><p className="eyebrow">FARM MANAGEMENT</p><h1>Farm map</h1><p className="page-subtitle">Manage farm locations and boundaries. Coordinates use WGS84 (EPSG:4326).</p></div><div className="farm-data-actions"><button type="button" className="ui-button ui-button--secondary" onClick={() => void exportGeoJSON()} disabled={!total}>Export GeoJSON</button><label className="ui-button ui-button--secondary import-geojson">{importing ? 'Importing…' : 'Import GeoJSON'}<input type="file" accept=".json,.geojson,application/geo+json,application/json" disabled={importing} onChange={(event) => { void importGeoJSON(event.target.files?.[0]); event.currentTarget.value = ''; }} /></label></div></header>
+      <header className="page-header"><div><p className="eyebrow">YOUR LAND</p><h1>Field map</h1><p className="page-subtitle">Draw and edit field boundaries. Coordinates use WGS84 (EPSG:4326).</p></div><div className="farm-data-actions"><button type="button" className="ui-button ui-button--secondary" onClick={() => void exportGeoJSON()} disabled={!total}>Export GeoJSON</button><label className="ui-button ui-button--secondary import-geojson">{importing ? 'Importing…' : 'Import GeoJSON'}<input type="file" accept=".json,.geojson,application/geo+json,application/json" disabled={importing} onChange={(event) => { void importGeoJSON(event.target.files?.[0]); event.currentTarget.value = ''; }} /></label></div></header>
       {(error || formError) && <div className="form-error" role="alert">{error ?? formError}</div>}
       {message && <div className="form-success" role="status">{message}</div>}
 
@@ -221,6 +241,7 @@ export default function FarmMap(): React.ReactElement {
           farms={farms}
           selectedFarmId={selectedFarmId}
           boundaryPoints={boundaryPoints}
+          onVertexMove={moveVertex}
           interactionMode={geometryMode === 'Polygon' && drawingBoundary ? 'boundary' : geometryMode === 'Point' ? 'point' : 'none'}
           fitToMarkers={!selectedPosition && !selectedFarmId && farms.length > 0}
           showLocations={showLocations}
@@ -229,14 +250,14 @@ export default function FarmMap(): React.ReactElement {
 
         <div className="map-sidebar">
           <form className="profile-form farm-editor" onSubmit={handleSubmit}>
-            <h2>{editingFarmId ? 'Edit farm' : 'Add a farm'}</h2>
-            <p className="meta-text">Add a point location or draw a parcel boundary on the map.</p>
+            <h2>{editingFarmId ? 'Edit field' : 'Add a field'}</h2>
+            <p className="meta-text">Draw a field boundary, or mark a single point.</p>
             <label>
               Name
               <input type="text" maxLength={255} value={name} onChange={(e) => setName(e.target.value)} required />
             </label>
             <label>Map geometry
-              <select value={geometryMode} disabled={!!editingFarmId} onChange={(event) => { setGeometryMode(event.target.value as 'Point' | 'Polygon'); setSelectedPosition(null); setBoundaryPoints([]); setDrawingBoundary(event.target.value === 'Polygon'); }}><option value="Point">Point location</option><option value="Polygon">Parcel boundary</option></select>
+              <select value={geometryMode} disabled={!!editingFarmId} onChange={(event) => { setGeometryMode(event.target.value as 'Point' | 'Polygon'); setSelectedPosition(null); setBoundaryPoints([]); setDrawingBoundary(event.target.value === 'Polygon'); }}><option value="Point">Point location</option><option value="Polygon">Field boundary</option></select>
             </label>
             {geometryMode === 'Point' && <label>
               Area (hectares)
@@ -247,10 +268,10 @@ export default function FarmMap(): React.ReactElement {
                 Selected: {selectedPosition[0].toFixed(5)}, {selectedPosition[1].toFixed(5)}
               </p>
             )}
-            {geometryMode === 'Polygon' && <div className="boundary-editor"><p className="meta-text">{drawingBoundary ? `Tap or click map, or enter coordinates, to add boundary points (${boundaryPoints.length}/10,000).` : `${boundaryPoints.length} boundary points saved.`}</p>{editingFarmId && !drawingBoundary && <button type="button" className="secondary-button" onClick={() => { setBoundaryPoints([]); setDrawingBoundary(true); }}>Replace with a single polygon</button>}{drawingBoundary && <><div className="boundary-coordinate-entry"><label>Latitude<input type="number" min="-90" max="90" step="any" value={vertexLatitude} onChange={(event) => setVertexLatitude(event.target.value)} /></label><label>Longitude<input type="number" min="-180" max="180" step="any" value={vertexLongitude} onChange={(event) => setVertexLongitude(event.target.value)} /></label><button type="button" className="secondary-button" onClick={addBoundaryCoordinate}>Add coordinate</button></div><div className="action-row"><button type="button" className="secondary-button" onClick={() => setBoundaryPoints((points) => points.slice(0, -1))} disabled={!boundaryPoints.length}>Undo point</button><button type="button" className="secondary-button" onClick={() => setBoundaryPoints([])} disabled={!boundaryPoints.length}>Clear points</button></div></> }<p className="meta-text">The server checks closed rings, valid WGS84 coordinates and polygon topology before saving. Boundary area is calculated from the parcel.</p></div>}
+            {geometryMode === 'Polygon' && <div className="boundary-editor"><p className="meta-text">{drawingBoundary ? `Tap or click map, or enter coordinates, to add boundary points (${boundaryPoints.length}/10,000).` : `${boundaryPoints.length} boundary points saved.`}</p>{editingFarmId && !drawingBoundary && canEditVertices && <button type="button" className="secondary-button" onClick={() => setDrawingBoundary(true)}>Edit corner points</button>}{editingFarmId && !drawingBoundary && <button type="button" className="secondary-button" onClick={() => { setBoundaryPoints([]); setDrawingBoundary(true); }}>Draw again</button>}{drawingBoundary && <><div className="boundary-coordinate-entry"><label>Latitude<input type="number" min="-90" max="90" step="any" value={vertexLatitude} onChange={(event) => setVertexLatitude(event.target.value)} /></label><label>Longitude<input type="number" min="-180" max="180" step="any" value={vertexLongitude} onChange={(event) => setVertexLongitude(event.target.value)} /></label><button type="button" className="secondary-button" onClick={addBoundaryCoordinate}>Add coordinate</button></div><div className="action-row"><button type="button" className="secondary-button" onClick={() => setBoundaryPoints((points) => points.slice(0, -1))} disabled={!boundaryPoints.length}>Undo point</button><button type="button" className="secondary-button" onClick={() => setBoundaryPoints([])} disabled={!boundaryPoints.length}>Clear points</button></div></> }{drawingBoundary && boundaryPoints.length > 0 && boundaryPoints.length <= 200 && <><p className="meta-text">Drag a corner on the map to move it, or remove it here.</p><ol className="vertex-list">{boundaryPoints.map(([lat, lng], index) => <li key={index}><span>{lat.toFixed(5)}, {lng.toFixed(5)}</span><button type="button" className="text-button" aria-label={`Remove point ${index + 1}`} onClick={() => setBoundaryPoints((points) => points.filter((_, position) => position !== index))}>Remove</button></li>)}</ol></>}<p className="meta-text">The server checks closed rings, valid WGS84 coordinates and polygon topology before saving. Boundary area is calculated from the parcel.</p></div>}
             <div className="action-row">
               <button type="submit" disabled={submitting}>
-                {submitting ? 'Saving...' : editingFarmId ? 'Save farm changes' : 'Save farm'}
+                {submitting ? 'Saving...' : editingFarmId ? 'Save field changes' : 'Save field'}
               </button>
               {editingFarmId && (
                 <button type="button" className="secondary-button" onClick={resetForm}>
@@ -261,11 +282,11 @@ export default function FarmMap(): React.ReactElement {
           </form>
 
           <section className="farm-list">
-            <div className="farm-list-heading"><div><p className="eyebrow">YOUR LAND</p><h2>Saved farms</h2></div><div className="farm-list-refresh"><span>{total} farm{total === 1 ? '' : 's'}</span><button type="button" className="secondary-button" onClick={() => void refresh()} disabled={loading}>Refresh</button></div></div>
+            <div className="farm-list-heading"><div><p className="eyebrow">YOUR LAND</p><h2>Saved fields</h2></div><div className="farm-list-refresh"><span>{total} field{total === 1 ? '' : 's'}</span><button type="button" className="secondary-button" onClick={() => void refresh()} disabled={loading}>Refresh</button></div></div>
             {loading ? (
-              <div className="farm-loading" role="status">Loading your farms…</div>
+              <div className="farm-loading" role="status">Loading your fields…</div>
             ) : farms.length === 0 ? (
-              <p className="empty-state">No farm locations saved yet.</p>
+              <p className="empty-state">No fields yet.</p>
             ) : (
               farms.map((farm) => (
                 <article
@@ -277,8 +298,9 @@ export default function FarmMap(): React.ReactElement {
                   </button>
                   <div className="farm-list-detail">
                     {farm.properties.area_hectares !== null && (
-                      <p className="meta-text">{Number(farm.properties.area_hectares).toLocaleString(undefined, { maximumFractionDigits: 2 })} ha</p>
+                      <p className="meta-text">{formatArea(null, Number(farm.properties.area_hectares))}</p>
                     )}
+                    <Link to={`/fields/${farm.properties.id}`} aria-label={`Open ${farm.properties.name} records`}>Open records</Link>
                   </div>
                   <div className="farm-list-actions">
                     <button type="button" className="secondary-button" onClick={() => handleEdit(farm)} aria-label={`Edit ${farm.properties.name}`}>
@@ -287,19 +309,19 @@ export default function FarmMap(): React.ReactElement {
                     <button
                       type="button"
                       className="danger-button"
-                      aria-label={`Delete ${farm.properties.name}`}
+                      aria-label={`Archive ${farm.properties.name}`}
                       onClick={() => void handleDelete(farm.properties.id)}
                     >
-                      Delete
+                      Archive
                     </button>
                   </div>
                 </article>
               ))
             )}
           </section>
-          <fieldset className="map-layer-control"><legend>Map layers</legend><label><input type="checkbox" checked={showLocations} onChange={(event) => setShowLocations(event.target.checked)} /> Farm locations</label><label><input type="checkbox" checked={showBoundaries} onChange={(event) => setShowBoundaries(event.target.checked)} /> Farm boundaries</label></fieldset>
-          <div className="map-legend" aria-label="Map legend"><span><i className="legend-point"/>Farm location</span><span><i className="legend-boundary"/>Farm boundary</span></div>
-          {pages > 1 && <nav className="farm-pagination" aria-label="Farm pages"><button type="button" className="secondary-button" disabled={page <= 1 || loading} onClick={() => setPage(page - 1)}>Previous</button><span>Page {page} of {pages} · {total} farms</span><button type="button" className="secondary-button" disabled={page >= pages || loading} onClick={() => setPage(page + 1)}>Next</button></nav>}
+          <fieldset className="map-layer-control"><legend>Map layers</legend><label><input type="checkbox" checked={showLocations} onChange={(event) => setShowLocations(event.target.checked)} /> Field points</label><label><input type="checkbox" checked={showBoundaries} onChange={(event) => setShowBoundaries(event.target.checked)} /> Field boundaries</label></fieldset>
+          <div className="map-legend" aria-label="Map legend"><span><i className="legend-point"/>Field point</span><span><i className="legend-boundary"/>Field boundary</span></div>
+          {pages > 1 && <nav className="farm-pagination" aria-label="Field pages"><button type="button" className="secondary-button" disabled={page <= 1 || loading} onClick={() => setPage(page - 1)}>Previous</button><span>Page {page} of {pages} · {total} fields</span><button type="button" className="secondary-button" disabled={page >= pages || loading} onClick={() => setPage(page + 1)}>Next</button></nav>}
         </div>
       </div>
     </div>

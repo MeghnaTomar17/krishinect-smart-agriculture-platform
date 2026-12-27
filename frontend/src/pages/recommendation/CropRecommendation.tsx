@@ -1,5 +1,7 @@
 import React, { FormEvent, useState } from 'react';
 import axios from 'axios';
+import { useSearchParams } from 'react-router-dom';
+import { FieldContextSelect, SavedNotice } from '../../components/fields/FieldContextSelect';
 import { recommendationService } from '../../services/recommendationService';
 import type { CropRecommendationRequest, CropRecommendationResponse } from '../../types/recommendation';
 
@@ -45,7 +47,9 @@ function getUserMessage(error: unknown): string {
 
 export default function CropRecommendation(): React.ReactElement {
   const [values, setValues] = useState<FormValues>(initialValues);
-  const [result, setResult] = useState<CropRecommendationResponse | null>(null);
+  const [result, setResult] = useState<(CropRecommendationResponse & { record_id?: string }) | null>(null);
+  const [searchParams] = useSearchParams();
+  const [fieldId, setFieldId] = useState(searchParams.get('field_id') ?? '');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -70,7 +74,7 @@ export default function CropRecommendation(): React.ReactElement {
     setLoading(true);
     setError('');
     try {
-      setResult(await recommendationService.recommendCrop(numericValues));
+      setResult(await recommendationService.recommendCrop(numericValues, fieldId || undefined));
     } catch (requestError) {
       setResult(null);
       setError(getUserMessage(requestError));
@@ -102,6 +106,7 @@ export default function CropRecommendation(): React.ReactElement {
             <p className="meta-text">Use the same measurements used for the crop recommendation model.</p>
           </div>
           {error && <div className="form-error" role="alert">{error}</div>}
+          <FieldContextSelect value={fieldId} onChange={(value) => { setFieldId(value); setResult(null); }} disabled={loading} />
           <div className="recommendation-input-grid">
             {fields.map((field) => (
               <label key={field.key} htmlFor={`recommendation-${field.key}`}>
@@ -134,6 +139,7 @@ export default function CropRecommendation(): React.ReactElement {
 
         {result ? (
           <div className="recommendation-result" aria-live="polite">
+            <SavedNotice fieldId={fieldId} recordId={result.record_id} />
             <article className="recommendation-hero">
               <span className="recommendation-icon" aria-hidden="true">🌾</span>
               <p className="eyebrow">Recommended crop</p>

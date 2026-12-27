@@ -2,10 +2,12 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Card } from '../../components/common/Card';
 import { authService, type BuyerProfile } from '../../services/authService';
+import { analyticsService } from '../../services/analyticsService';
 import { cropService } from '../../services/cropService';
 import { mandiService } from '../../services/mandiService';
 import { messageService } from '../../services/messageService';
 import { notificationService } from '../../services/notificationService';
+import type { BuyerAnalytics } from '../../types/analytics';
 import type { CropListing } from '../../types/marketplace';
 import type { MandiPrice } from '../../types/mandi';
 import type { ConversationSummary } from '../../types/message';
@@ -23,6 +25,7 @@ export default function BuyerDashboard(): React.ReactElement {
   const [threads, setThreads] = useState<ConversationSummary[] | null>(null);
   const [notifications, setNotifications] = useState<Notification[] | null>(null);
   const [unreadNotificationCount, setUnreadNotificationCount] = useState<number | null>(null);
+  const [activity, setActivity] = useState<BuyerAnalytics | null>(null);
   const [loading, setLoading] = useState(true);
   const [profileUnavailable, setProfileUnavailable] = useState(false);
   const [unavailableSections, setUnavailableSections] = useState<string[]>([]);
@@ -31,7 +34,7 @@ export default function BuyerDashboard(): React.ReactElement {
     setLoading(true);
     setProfileUnavailable(false);
     setUnavailableSections([]);
-    setProfile(null); setListings(null); setListingTotal(null); setPrices(null); setThreads(null); setNotifications(null); setUnreadNotificationCount(null);
+    setProfile(null); setListings(null); setListingTotal(null); setActivity(null); setPrices(null); setThreads(null); setNotifications(null); setUnreadNotificationCount(null);
     try {
       const buyer = await authService.getBuyerProfile();
       setProfile(buyer);
@@ -41,8 +44,9 @@ export default function BuyerDashboard(): React.ReactElement {
         messageService.getThreads(),
         notificationService.list(),
         notificationService.getUnreadCount(),
+        analyticsService.getBuyer(),
       ]);
-      const labels = ['marketplace listings', 'mandi records', 'conversations', 'notifications', 'notification unread count'];
+      const labels = ['marketplace listings', 'mandi records', 'conversations', 'notifications', 'notification unread count', 'inquiry summary'];
       setUnavailableSections(results.flatMap((result, index) => result.status === 'rejected' ? [labels[index]] : []));
       if (results[0].status === 'fulfilled') {
         setListings(results[0].value.items);
@@ -52,6 +56,7 @@ export default function BuyerDashboard(): React.ReactElement {
       if (results[2].status === 'fulfilled') setThreads(results[2].value);
       if (results[3].status === 'fulfilled') setNotifications(results[3].value);
       if (results[4].status === 'fulfilled') setUnreadNotificationCount(results[4].value);
+      if (results[5].status === 'fulfilled') setActivity(results[5].value);
     } catch {
       setProfileUnavailable(true);
     } finally {
@@ -76,7 +81,7 @@ export default function BuyerDashboard(): React.ReactElement {
       <Card className="dashboard-metric dashboard-metric--highlight"><span>Active marketplace listings</span><strong>{listingTotal === null ? (loading ? '…' : '—') : listingTotal}</strong><small>All currently published listings</small></Card>
       <Card className="dashboard-metric"><span>Unread messages</span><strong>{threads ? unreadMessages : (loading ? '…' : '—')}</strong><small>{threads ? `${threads.length} conversation${threads.length === 1 ? '' : 's'}` : 'Conversation activity'}</small></Card>
       <Card className="dashboard-metric"><span>Unread updates</span><strong>{unreadNotificationCount ?? (loading ? '…' : '—')}</strong><small>All unread in-app notifications</small></Card>
-      <Card className="dashboard-metric dashboard-metric--quiet"><span>Requests & saved items</span><strong>Unavailable</strong><small>No purchase-request or saved-listing API is currently available.</small></Card>
+      <Card className="dashboard-metric"><span>Open inquiries</span><strong>{activity ? (activity.inquiries_by_status.pending ?? 0) + (activity.inquiries_by_status.responded ?? 0) : (loading ? '…' : '—')}</strong><small>{activity ? <Link to="/inquiries">{activity.favorite_count} saved listing{activity.favorite_count === 1 ? '' : 's'}</Link> : 'Inquiry activity'}</small></Card>
     </div>
 
     <div className="dashboard-content-grid">
@@ -93,7 +98,7 @@ export default function BuyerDashboard(): React.ReactElement {
       <Card className="dashboard-panel">
         <div className="dashboard-panel-heading"><div><p className="eyebrow">MARKET WATCH</p><h2>Latest mandi records</h2></div><Link to="/mandi">Explore prices <span aria-hidden="true">→</span></Link></div>
         {prices === null ? <p className="dashboard-muted">{loading ? 'Loading available market data…' : 'Market data is unavailable right now.'}</p> : prices.length === 0 ? <p className="dashboard-muted">No mandi records are available currently.</p> : <ul className="dashboard-price-list">{prices.map((price) => <li key={price.id}><span><strong>{price.crop?.name ?? 'Crop'}</strong><small>{[price.state, price.district, price.price_date].filter(Boolean).join(' · ')}</small></span><strong>{money(price.price_modal)}</strong></li>)}</ul>}
-        <p className="dashboard-footnote">Latest database records only, not a forecast. The API does not report source or freshness, so verify before using for a decision.</p>
+        <p className="dashboard-footnote">Dated records, not a forecast. See Mandi prices for the source and its freshness.</p>
       </Card>
 
       <Card className="dashboard-panel">

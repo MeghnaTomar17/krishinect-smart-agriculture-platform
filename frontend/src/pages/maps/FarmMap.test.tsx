@@ -1,6 +1,7 @@
 import axe from 'axe-core';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import FarmMap from './FarmMap';
 
@@ -25,7 +26,7 @@ describe('FarmMap', () => {
 
   it('creates a closed WGS84 polygon from keyboard-entered vertices', async () => {
     const user = userEvent.setup();
-    render(<FarmMap />);
+    render(<MemoryRouter><FarmMap /></MemoryRouter>);
     await user.type(screen.getByLabelText('Name'), 'South parcel');
     await user.selectOptions(screen.getByLabelText('Map geometry'), 'Polygon');
 
@@ -34,7 +35,7 @@ describe('FarmMap', () => {
       await user.type(screen.getByLabelText('Longitude'), lng);
       await user.click(screen.getByRole('button', { name: 'Add coordinate' }));
     }
-    await user.click(screen.getByRole('button', { name: 'Save farm' }));
+    await user.click(screen.getByRole('button', { name: 'Save field' }));
 
     expect(mocks.createFarm).toHaveBeenCalledOnce();
     const payload = mocks.createFarm.mock.calls[0][0];
@@ -42,23 +43,23 @@ describe('FarmMap', () => {
     expect(payload.geojson.geometry.coordinates[0]).toEqual([
       [73.8, 18.5], [73.8, 18.6], [73.9, 18.6], [73.8, 18.5],
     ]);
-    expect(await screen.findByRole('status')).toHaveTextContent('Farm location saved.');
-  });
+    expect(await screen.findByRole('status')).toHaveTextContent('Field saved.');
+  }, 15_000); // types six coordinates; slow when the whole suite runs in parallel
 
   it('requires at least three points before creating a boundary', async () => {
     const user = userEvent.setup();
-    render(<FarmMap />);
+    render(<MemoryRouter><FarmMap /></MemoryRouter>);
     await user.type(screen.getByLabelText('Name'), 'East field');
     await user.selectOptions(screen.getByLabelText('Map geometry'), 'Polygon');
     await user.click(screen.getByRole('button', { name: 'Map canvas' }));
-    await user.click(screen.getByRole('button', { name: 'Save farm' }));
+    await user.click(screen.getByRole('button', { name: 'Save field' }));
 
     expect(mocks.createFarm).not.toHaveBeenCalled();
     expect(screen.getByRole('alert')).toHaveTextContent('Add at least three boundary points');
   });
 
-  it('has no automated axe violations in the empty farm state', async () => {
-    const { container } = render(<FarmMap />);
+  it('has no automated axe violations in the empty field state', async () => {
+    const { container } = render(<MemoryRouter><FarmMap /></MemoryRouter>);
     const results = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } });
     expect(results.violations).toEqual([]);
   });

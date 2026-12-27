@@ -26,4 +26,5 @@ export interface WeatherRead {
     observed_at: string;
   };
   forecast: WeatherDay[];
+  advisories?: { date: string; code: string; message: string; basis: string }[];
 }

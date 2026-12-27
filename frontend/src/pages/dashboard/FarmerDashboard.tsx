@@ -3,15 +3,18 @@ import { Link } from 'react-router-dom';
 import { Card } from '../../components/common/Card';
 import { authService, type FarmerProfile } from '../../services/authService';
 import { cropService } from '../../services/cropService';
-import { mapService } from '../../services/mapService';
+import { analyticsService } from '../../services/analyticsService';
+import { fieldService } from '../../services/fieldService';
+import { inquiryService } from '../../services/inquiryService';
 import { mandiService } from '../../services/mandiService';
 import { messageService } from '../../services/messageService';
 import { notificationService } from '../../services/notificationService';
 import type { CropListing, ListingAnalytics } from '../../types/marketplace';
-import type { GeoJSONFeature } from '../../types/map';
+import type { Field } from '../../types/field';
 import type { MandiPrice } from '../../types/mandi';
 import type { ConversationSummary } from '../../types/message';
 import type { Notification } from '../../types/notification';
+import { formatArea, today } from '../../utils/format';
 
 function money(value: string | null | undefined): string {
   if (!value) return '—';
@@ -22,7 +25,9 @@ export default function FarmerDashboard(): React.ReactElement {
   const [profile, setProfile] = useState<FarmerProfile | null>(null);
   const [analytics, setAnalytics] = useState<ListingAnalytics | null>(null);
   const [listings, setListings] = useState<CropListing[] | null>(null);
-  const [farms, setFarms] = useState<GeoJSONFeature[] | null>(null);
+  const [fields, setFields] = useState<{ items: Field[]; total: number } | null>(null);
+  const [land, setLand] = useState<{ hectares: number; activeCycles: number } | null>(null);
+  const [openInquiries, setOpenInquiries] = useState<number | null>(null);
   const [prices, setPrices] = useState<MandiPrice[] | null>(null);
   const [threads, setThreads] = useState<ConversationSummary[] | null>(null);
   const [notifications, setNotifications] = useState<Notification[] | null>(null);
@@ -35,24 +40,30 @@ export default function FarmerDashboard(): React.ReactElement {
     setLoading(true);
     setProfileUnavailable(false);
     setUnavailableSections([]);
-    setProfile(null); setAnalytics(null); setListings(null); setFarms(null); setPrices(null); setThreads(null); setNotifications(null); setUnreadNotificationCount(null);
+    setProfile(null); setAnalytics(null); setListings(null); setFields(null); setLand(null); setOpenInquiries(null); setPrices(null); setThreads(null); setNotifications(null); setUnreadNotificationCount(null);
     try {
       const farmer = await authService.getFarmerProfile();
       setProfile(farmer);
       const results = await Promise.allSettled([
         cropService.getAnalytics(),
         cropService.getMyListings({ page: 1, page_size: 4, sort_by: 'created_at', sort_order: 'desc' }),
-        mapService.listFarms(),
+        fieldService.listFields({ page_size: 4 }),
         mandiService.getPrices({ state: farmer.state ?? undefined, page: 1, page_size: 4 }),
         messageService.getThreads(),
         notificationService.list(),
         notificationService.getUnreadCount(),
+        analyticsService.getFarmer(today(), today()),
+        inquiryService.list({ status: 'pending' }),
       ]);
-      const labels = ['listing metrics', 'your listings', 'farm locations', 'mandi records', 'conversations', 'notifications', 'notification unread count'];
+      const labels = ['listing metrics', 'your listings', 'fields', 'mandi records', 'conversations', 'notifications', 'notification unread count', 'field summary', 'inquiries'];
       setUnavailableSections(results.flatMap((result, index) => result.status === 'rejected' ? [labels[index]] : []));
       if (results[0].status === 'fulfilled') setAnalytics(results[0].value);
       if (results[1].status === 'fulfilled') setListings(results[1].value.items);
-      if (results[2].status === 'fulfilled') setFarms(results[2].value.features);
+      if (results[2].status === 'fulfilled') setFields(results[2].value);
+      if (results[7].status === 'fulfilled') {
+        setLand({ hectares: results[7].value.farm_area_hectares, activeCycles: results[7].value.crop_cycles_by_status?.active ?? 0 });
+      }
+      if (results[8].status === 'fulfilled') setOpenInquiries(results[8].value.total);
       if (results[3].status === 'fulfilled') setPrices(results[3].value.items);
       if (results[4].status === 'fulfilled') setThreads(results[4].value);
       if (results[5].status === 'fulfilled') setNotifications(results[5].value);
@@ -77,6 +88,13 @@ export default function FarmerDashboard(): React.ReactElement {
     {profileUnavailable && <div className="dashboard-alert" role="alert">We couldn’t load your farmer profile. <button type="button" onClick={() => void load()}>Retry</button></div>}
     {unavailableSections.length > 0 && <div className="dashboard-alert" role="status">Some overview data could not be loaded: {unavailableSections.join(', ')}. Use Refresh overview to try again.</div>}
 
+    <div className="dashboard-metrics" aria-label="Field overview">
+      <Card className="dashboard-metric dashboard-metric--highlight"><span>Fields</span><strong>{fields?.total ?? (loading ? '…' : '—')}</strong><small>Active fields you have saved</small></Card>
+      <Card className="dashboard-metric"><span>Mapped area</span><strong>{land ? `${land.hectares.toLocaleString('en-IN', { maximumFractionDigits: 2 })} ha` : (loading ? '…' : '—')}</strong><small>Across active fields</small></Card>
+      <Card className="dashboard-metric"><span>Crops growing</span><strong>{land?.activeCycles ?? (loading ? '…' : '—')}</strong><small>Active crop cycles</small></Card>
+      <Card className="dashboard-metric"><span>Open buyer inquiries</span><strong>{openInquiries ?? (loading ? '…' : '—')}</strong><small><Link to="/inquiries">Waiting for your reply</Link></small></Card>
+    </div>
+
     <div className="dashboard-metrics" aria-label="Listing overview">
       <Card className="dashboard-metric dashboard-metric--highlight"><span>Active listings</span><strong>{analytics?.active_listings ?? (loading ? '…' : '—')}</strong><small>Currently visible to buyers</small></Card>
       <Card className="dashboard-metric"><span>All listings</span><strong>{analytics?.total_listings ?? (loading ? '…' : '—')}</strong><small>Across your account</small></Card>
@@ -91,14 +109,14 @@ export default function FarmerDashboard(): React.ReactElement {
       </Card>
 
       <Card className="dashboard-panel">
-        <div className="dashboard-panel-heading"><div><p className="eyebrow">YOUR LAND</p><h2>Farm locations</h2></div><Link to="/maps">Open map <span aria-hidden="true">→</span></Link></div>
-        {farms === null ? <p className="dashboard-muted">{loading ? 'Loading farm locations…' : 'Farm locations are unavailable right now.'}</p> : farms.length === 0 ? <div className="dashboard-empty"><p>No farm locations saved yet.</p><Link to="/maps">Add a farm location</Link></div> : <ul className="dashboard-simple-list">{farms.slice(0, 4).map((farm) => <li key={farm.properties.id}><span className="dashboard-listing-mark dashboard-listing-mark--map" aria-hidden="true">⌖</span><span><strong>{farm.properties.name}</strong><small>{farm.properties.area_hectares ? `${farm.properties.area_hectares} ha` : 'Area not provided'}</small></span></li>)}</ul>}
+        <div className="dashboard-panel-heading"><div><p className="eyebrow">YOUR LAND</p><h2>Your fields</h2></div><Link to="/farms">All fields <span aria-hidden="true">→</span></Link></div>
+        {fields === null ? <p className="dashboard-muted">{loading ? 'Loading your fields…' : 'Fields are unavailable right now.'}</p> : fields.items.length === 0 ? <div className="dashboard-empty"><p>No fields yet.</p><Link to="/maps">Draw your first field</Link></div> : <ul className="dashboard-simple-list">{fields.items.map((field) => <li key={field.id}><span className="dashboard-listing-mark dashboard-listing-mark--map" aria-hidden="true">⌖</span><span><strong><Link to={`/fields/${field.id}`}>{field.name}</Link></strong><small>{formatArea(field.area_sq_m, field.area_hectares)}</small></span></li>)}</ul>}
       </Card>
 
       <Card className="dashboard-panel">
         <div className="dashboard-panel-heading"><div><p className="eyebrow">MARKET WATCH</p><h2>{profile?.state ? `Prices in ${profile.state}` : 'Latest mandi prices'}</h2></div><Link to="/mandi">Explore <span aria-hidden="true">→</span></Link></div>
         {prices === null ? <p className="dashboard-muted">{loading ? 'Loading available market data…' : 'Market data is unavailable right now.'}</p> : prices.length === 0 ? <p className="dashboard-muted">No mandi records are available for this area yet.</p> : <ul className="dashboard-price-list">{prices.map((price) => <li key={price.id}><span><strong>{price.crop?.name ?? 'Crop'}</strong><small>{[price.mandi_name, price.district, price.price_date].filter(Boolean).join(' · ')}</small></span><strong>{money(price.price_modal)}</strong></li>)}</ul>}
-        <p className="dashboard-footnote">Latest database records only. The API does not report source or freshness, so verify before using for a decision.</p>
+        <p className="dashboard-footnote">Dated records, not live rates. See Mandi prices for the source and its freshness.</p>
       </Card>
 
       <Card className="dashboard-panel">
