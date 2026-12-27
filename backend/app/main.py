@@ -16,7 +16,7 @@ from app.core.errors import (
     unexpected_error_handler,
 )
 from app.database.session import dispose_engine
-from app.routers import analytics, auth, buyers, crops, farmers, fertilizer_recommendations, field_history, fields, inquiries, mandi, maps, messages, notifications, predictions, recommendations, users, weather
+from app.routers import admin, analytics, auth, buyers, crops, farmers, fertilizer_recommendations, field_history, fields, inquiries, mandi, maps, messages, notifications, predictions, recommendations, users, weather
 
 settings = get_settings()
 
@@ -97,6 +97,9 @@ app.include_router(field_history.router, prefix=f"{settings.API_V1_PREFIX}/field
 app.include_router(predictions.router, prefix=f"{settings.API_V1_PREFIX}/predictions", tags=["Prediction History"])
 app.include_router(inquiries.router, prefix=f"{settings.API_V1_PREFIX}/inquiries", tags=["Purchase Inquiries"])
 app.include_router(inquiries.favorites_router, prefix=f"{settings.API_V1_PREFIX}/favorites", tags=["Favorites"])
+app.include_router(admin.router, prefix=f"{settings.API_V1_PREFIX}/admin", tags=["Admin"])
+app.include_router(admin.reports_router, prefix=f"{settings.API_V1_PREFIX}/reports", tags=["Reports"])
+app.include_router(admin.knowledge_router, prefix=f"{settings.API_V1_PREFIX}/knowledge", tags=["Knowledge"])
 app.include_router(messages.router, prefix=f"{settings.API_V1_PREFIX}/messages", tags=["Messages"])
 app.include_router(notifications.router, prefix=f"{settings.API_V1_PREFIX}/notifications", tags=["Notifications"])
 app.include_router(recommendations.router, prefix=f"{settings.API_V1_PREFIX}/crop-recommendation", tags=["Crop Recommendation"])

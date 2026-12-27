@@ -12,6 +12,8 @@ logger = getLogger(__name__)
 _SAFE_HTTP_DETAILS = frozenset(
     {
         "A crop cycle needs its field",
+        "Administrator accounts cannot be changed here",
+        "Administrators cannot change their own account",
         "Account is inactive",
         "Boundary area is calculated from the polygon",
         "Bounding box bounds are invalid",
@@ -62,6 +64,8 @@ _SAFE_HTTP_DETAILS = frozenset(
         "Requires admin role",
         "Requires buyer role",
         "Requires farmer role",
+        "Report is already closed",
+        "Report not found",
         "Request failed",
         "Request validation failed",
         "Requested quantity exceeds the listed quantity",
@@ -71,6 +75,7 @@ _SAFE_HTTP_DETAILS = frozenset(
         "Prediction not found",
         "Unsupported image type. Allowed: JPEG, PNG, WEBP",
         "Uploaded file is not a valid supported image",
+        "User not found",
         "Weather data is currently unavailable",
         "recipient_id or listing_id is required",
     }
