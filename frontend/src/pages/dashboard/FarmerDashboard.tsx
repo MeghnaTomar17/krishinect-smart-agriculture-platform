@@ -10,7 +10,8 @@ import { mandiService } from '../../services/mandiService';
 import { messageService } from '../../services/messageService';
 import { notificationService } from '../../services/notificationService';
 import type { CropListing, ListingAnalytics } from '../../types/marketplace';
-import type { Field } from '../../types/field';
+import { PredictionList } from '../../components/fields/PredictionList';
+import type { Field, PredictionRecord } from '../../types/field';
 import type { MandiPrice } from '../../types/mandi';
 import type { ConversationSummary } from '../../types/message';
 import type { Notification } from '../../types/notification';
@@ -28,6 +29,7 @@ export default function FarmerDashboard(): React.ReactElement {
   const [fields, setFields] = useState<{ items: Field[]; total: number } | null>(null);
   const [land, setLand] = useState<{ hectares: number; activeCycles: number } | null>(null);
   const [openInquiries, setOpenInquiries] = useState<number | null>(null);
+  const [advice, setAdvice] = useState<PredictionRecord[] | null>(null);
   const [prices, setPrices] = useState<MandiPrice[] | null>(null);
   const [threads, setThreads] = useState<ConversationSummary[] | null>(null);
   const [notifications, setNotifications] = useState<Notification[] | null>(null);
@@ -40,7 +42,7 @@ export default function FarmerDashboard(): React.ReactElement {
     setLoading(true);
     setProfileUnavailable(false);
     setUnavailableSections([]);
-    setProfile(null); setAnalytics(null); setListings(null); setFields(null); setLand(null); setOpenInquiries(null); setPrices(null); setThreads(null); setNotifications(null); setUnreadNotificationCount(null);
+    setProfile(null); setAnalytics(null); setListings(null); setFields(null); setLand(null); setOpenInquiries(null); setAdvice(null); setPrices(null); setThreads(null); setNotifications(null); setUnreadNotificationCount(null);
     try {
       const farmer = await authService.getFarmerProfile();
       setProfile(farmer);
@@ -54,8 +56,9 @@ export default function FarmerDashboard(): React.ReactElement {
         notificationService.getUnreadCount(),
         analyticsService.getFarmer(today(), today()),
         inquiryService.list({ status: 'pending' }),
+        fieldService.listPredictions({ page_size: 3 }),
       ]);
-      const labels = ['listing metrics', 'your listings', 'fields', 'mandi records', 'conversations', 'notifications', 'notification unread count', 'field summary', 'inquiries'];
+      const labels = ['listing metrics', 'your listings', 'fields', 'mandi records', 'conversations', 'notifications', 'notification unread count', 'field summary', 'inquiries', 'saved advice'];
       setUnavailableSections(results.flatMap((result, index) => result.status === 'rejected' ? [labels[index]] : []));
       if (results[0].status === 'fulfilled') setAnalytics(results[0].value);
       if (results[1].status === 'fulfilled') setListings(results[1].value.items);
@@ -64,6 +67,7 @@ export default function FarmerDashboard(): React.ReactElement {
         setLand({ hectares: results[7].value.farm_area_hectares, activeCycles: results[7].value.crop_cycles_by_status?.active ?? 0 });
       }
       if (results[8].status === 'fulfilled') setOpenInquiries(results[8].value.total);
+      if (results[9].status === 'fulfilled') setAdvice(results[9].value.items);
       if (results[3].status === 'fulfilled') setPrices(results[3].value.items);
       if (results[4].status === 'fulfilled') setThreads(results[4].value);
       if (results[5].status === 'fulfilled') setNotifications(results[5].value);
@@ -103,6 +107,10 @@ export default function FarmerDashboard(): React.ReactElement {
     </div>
 
     <div className="dashboard-content-grid">
+      <Card className="dashboard-panel">
+        <div className="dashboard-panel-heading"><div><p className="eyebrow">ADVICE</p><h2>Recent advice</h2></div><Link to="/weather">Check weather <span aria-hidden="true">→</span></Link></div>
+        {advice === null ? <p className="dashboard-muted">{loading ? 'Loading saved advice…' : 'Saved advice is unavailable right now.'}</p> : <PredictionList items={advice} emptyText="No saved advice yet. Run crop or fertilizer advice and it will appear here." />}
+      </Card>
       <Card className="dashboard-panel dashboard-panel--wide">
         <div className="dashboard-panel-heading"><div><p className="eyebrow">MARKETPLACE</p><h2>Recent listings</h2></div><Link to="/marketplace/mine">Manage listings <span aria-hidden="true">→</span></Link></div>
         {listings === null ? <p className="dashboard-muted">{loading ? 'Loading your listings…' : 'Listing activity is unavailable right now.'}</p> : listings.length === 0 ? <div className="dashboard-empty"><h3>Start with your first listing</h3><p>Share crop availability with buyers when you’re ready.</p><Link to="/marketplace/create">Create listing</Link></div> : <div className="dashboard-listings">{listings.map((listing) => <Link className="dashboard-listing-row" key={listing.id} to={`/marketplace/${listing.id}`}><span className="dashboard-listing-mark" aria-hidden="true">{listing.title.slice(0, 1).toUpperCase()}</span><span className="dashboard-listing-copy"><strong>{listing.title}</strong><small>{listing.quantity} {listing.unit} · {money(listing.price_per_unit)} / {listing.unit}</small></span><span className={`dashboard-status dashboard-status--${listing.status}`}>{listing.status}</span></Link>)}</div>}

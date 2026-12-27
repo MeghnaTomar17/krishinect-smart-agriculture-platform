@@ -61,6 +61,9 @@ export interface MandiFilters {
   crop_slug?: string;
   from_date?: string;
   to_date?: string;
+  market?: string;
+  variety?: string;
+  unit?: string;
 }
 
 export interface MandiNearbyMarket {

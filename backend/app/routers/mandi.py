@@ -32,6 +32,9 @@ async def list_mandi_prices(
     crop_slug: str | None = Query(default=None, max_length=128),
     from_date: date | None = None,
     to_date: date | None = None,
+    market: str | None = Query(default=None, max_length=255),
+    variety: str | None = Query(default=None, max_length=128),
+    unit: str | None = Query(default=None, max_length=32),
 ) -> PaginatedResponse[MandiPriceRead]:
     return await mandi_service.list_prices(
         db,
@@ -43,6 +46,9 @@ async def list_mandi_prices(
         crop_slug=crop_slug,
         from_date=from_date,
         to_date=to_date,
+        market=market,
+        variety=variety,
+        unit=unit,
     )
 
 

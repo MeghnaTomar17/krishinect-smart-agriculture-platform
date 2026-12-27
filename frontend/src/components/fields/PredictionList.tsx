@@ -8,8 +8,8 @@ function headline(record: PredictionRecord): string {
 }
 
 /** Saved model results, shown exactly as they were returned at the time. */
-export function PredictionList({ items }: { items: PredictionRecord[] }): React.ReactElement {
-  if (items.length === 0) return <p className="meta-text">No predictions saved for this field yet.</p>;
+export function PredictionList({ items, emptyText = 'No predictions saved for this field yet.' }: { items: PredictionRecord[]; emptyText?: string }): React.ReactElement {
+  if (items.length === 0) return <p className="meta-text">{emptyText}</p>;
   return (
     <ul className="record-list">
       {items.map((record) => (

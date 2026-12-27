@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const services = vi.hoisted(() => ({
   auth: { getFarmerProfile: vi.fn(), getBuyerProfile: vi.fn() },
   crop: { getAnalytics: vi.fn(), getMyListings: vi.fn(), browseListings: vi.fn() },
-  fields: { listFields: vi.fn() },
+  fields: { listFields: vi.fn(), listPredictions: vi.fn() },
   analytics: { getFarmer: vi.fn(), getBuyer: vi.fn() },
   inquiries: { list: vi.fn() },
   mandi: { getPrices: vi.fn() },
@@ -36,6 +36,7 @@ describe('role dashboards', () => {
     services.crop.getMyListings.mockResolvedValue({ items: [], total: 4, page: 1, page_size: 4, pages: 1 });
     services.crop.browseListings.mockResolvedValue({ items: [], total: 37, page: 1, page_size: 5, pages: 8 });
     services.fields.listFields.mockResolvedValue({ items: [], total: 0 });
+    services.fields.listPredictions.mockResolvedValue({ items: [], total: 0 });
     services.analytics.getFarmer.mockResolvedValue({ farm_area_hectares: 1.5, crop_cycles_by_status: { active: 1 } });
     services.analytics.getBuyer.mockResolvedValue({ inquiries_by_status: { pending: 2 }, favorite_count: 1, conversation_count: 0 });
     services.inquiries.list.mockResolvedValue({ items: [], total: 3 });

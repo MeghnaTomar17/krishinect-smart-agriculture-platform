@@ -29,8 +29,10 @@ export default function Weather(): React.ReactElement {
       const available = result.features;
       setFarms(available);
       if (available.length) {
-        setFarmId(available[0].properties.id);
-        void refresh(available[0].properties.id);
+        const wanted = new URLSearchParams(window.location.search).get('field_id');
+        const chosen = available.find((farm) => farm.properties.id === wanted) ?? available[0];
+        setFarmId(chosen.properties.id);
+        void refresh(chosen.properties.id);
       } else setLoading(false);
     }).catch(() => { if (active) { setFarmError('Your fields could not be loaded.'); setLoading(false); } });
     return () => { active = false; };

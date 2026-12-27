@@ -120,6 +120,8 @@ export default function FieldDetail(): React.ReactElement {
         <div className="action-row">
           {!archived && <Link className="button-link" to={`/crop-recommendation?field_id=${field.id}`}>Crop advice</Link>}
           {!archived && <Link className="button-link" to={`/fertilizer-recommendation?field_id=${field.id}`}>Fertilizer advice</Link>}
+          {!archived && <Link to={`/weather?field_id=${field.id}`}>Weather here</Link>}
+          {!archived && <Link to="/maps">Edit on map</Link>}
           <button type="button" className="secondary-button" onClick={() => void toggleArchive()}>{archived ? 'Restore field' : 'Archive field'}</button>
         </div>
       </header>

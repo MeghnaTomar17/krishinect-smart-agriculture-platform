@@ -1,5 +1,7 @@
 # KrishiNect development handoff - R01 foundation stabilization
 
+> **Read first (27 December, later):** the non-ML platform sprint is on branch `claude/r02-platform-development`, not merged. Statements below that R02 has not started are historical. See the "Platform sprint checkpoint" at the end of [IMPLEMENTATION_LOG.md](IMPLEMENTATION_LOG.md) for what was delivered, what is unverified and what comes next.
+
 **27 December 2026 IST | Current main `20a73cf`; only overnight handoff documentation pending commit. R00 complete; R01/G1 accepted and locally committed at `762c162`; 230 distinct automated tests pass, B01-B09 pass, 12 prior live smoke checks. R02 not started. Independent M03 Colab training completed; selected CNN candidate verified locally and standalone inference implemented. R08 integration and release gates remain pending.**
 
 ## Repository state (historical R00 entry)

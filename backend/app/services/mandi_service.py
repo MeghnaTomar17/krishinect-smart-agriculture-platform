@@ -66,10 +66,20 @@ class MandiService:
         crop_slug: str | None,
         from_date: date | None,
         to_date: date | None,
+        market: str | None = None,
+        variety: str | None = None,
+        unit: str | None = None,
     ) -> PaginatedResponse[MandiPriceRead]:
         query = select(MandiPrice).options(selectinload(MandiPrice.crop))
         count_query = select(func.count()).select_from(MandiPrice)
         filters = self._build_filters(state, district, crop_id, crop_slug, from_date, to_date) + _public_rows()
+        # Typed text is matched literally, so "%" and "_" are not wildcards.
+        if market and market.strip():
+            filters.append(MandiPrice.mandi_name.icontains(market.strip(), autoescape=True))
+        if variety and variety.strip():
+            filters.append(MandiPrice.variety.icontains(variety.strip(), autoescape=True))
+        if unit and unit.strip():
+            filters.append(MandiPrice.unit == unit.strip().lower())
 
         if crop_slug:
             query = query.join(CropCategory, MandiPrice.crop_id == CropCategory.id)

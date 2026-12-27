@@ -13,6 +13,7 @@ export default function MandiPrices(): React.ReactElement {
   const [district, setDistrict] = useState('');
   const [cropId, setCropId] = useState('');
   const [page, setPage] = useState(1);
+  const [detail, setDetail] = useState({ market: '', variety: '', unit: '', from_date: '', to_date: '' });
   const [pages, setPages] = useState(1);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -30,6 +31,11 @@ export default function MandiPrices(): React.ReactElement {
           state: state || undefined,
           district: district || undefined,
           crop_id: cropId || undefined,
+          market: detail.market || undefined,
+          variety: detail.variety || undefined,
+          unit: detail.unit || undefined,
+          from_date: detail.from_date || undefined,
+          to_date: detail.to_date || undefined,
         }),
       ]);
       if (!filters) setFilters(filterData);
@@ -53,7 +59,7 @@ export default function MandiPrices(): React.ReactElement {
     } finally {
       setLoading(false);
     }
-  }, [filters, state, district, cropId, page]);
+  }, [filters, state, district, cropId, page, detail]);
 
   useEffect(() => {
     void loadData();
@@ -112,6 +118,25 @@ export default function MandiPrices(): React.ReactElement {
           ))}
         </select>
       </div>
+
+      <form
+        className="panel grid-form"
+        aria-label="Filter price records"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const data = new FormData(event.currentTarget);
+          const read = (name: string) => String(data.get(name) ?? '').trim();
+          setPage(1);
+          setDetail({ market: read('market'), variety: read('variety'), unit: read('unit'), from_date: read('from_date'), to_date: read('to_date') });
+        }}
+      >
+        <label>Market<input name="market" maxLength={255} /></label>
+        <label>Variety<input name="variety" maxLength={128} /></label>
+        <label>Unit<select name="unit" defaultValue=""><option value="">Any unit</option><option value="kg">kg</option><option value="quintal">quintal</option><option value="tonne">tonne</option></select></label>
+        <label>From date<input name="from_date" type="date" /></label>
+        <label>To date<input name="to_date" type="date" /></label>
+        <button type="submit">Apply to records</button>
+      </form>
 
       {error && <div className="form-error">{error}</div>}
 

@@ -96,3 +96,21 @@ def test_advisories_apply_documented_thresholds():
         precipitation_probability_percent=40, max_wind_speed_kmh=10, weather_code=61,
     )
     assert [item.code for item in forecast_advisories([day])] == ["rain", "heat"]
+
+
+@pytest.mark.asyncio
+async def test_price_list_filters_by_market_variety_unit_and_date(client, isolated_test_session):
+    await seed_categories(isolated_test_session)
+    await import_prices(isolated_test_session, _csv(*_rows()), source="test-source", licence="test fixture")
+    everything = (await client.get("/api/v1/mandi/prices", params={"page_size": 50})).json()["items"]
+    sample = next(item for item in everything if item["source"] == "test-source")
+
+    async def total(**params):
+        return (await client.get("/api/v1/mandi/prices", params=params)).json()["total"]
+
+    assert await total(market=sample["mandi_name"][1:-1].upper()) >= 1
+    assert await total(market="%") == 0
+    assert await total(variety="no-such-variety") == 0
+    assert await total(unit=sample["unit"]) >= 1
+    assert await total(from_date=sample["price_date"], to_date=sample["price_date"]) >= 1
+    assert await total(to_date="2000-01-01") == 0

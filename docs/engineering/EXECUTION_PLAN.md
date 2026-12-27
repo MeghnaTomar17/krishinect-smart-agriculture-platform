@@ -662,3 +662,7 @@ Expected tracked tree and index clean after commit; `?? continuation_cnn/` inten
 ## R02.1 checkpoint - 27 December 2026
 
 R02.1 contract review is written and awaits owner approval: see [R02_1_CONTRACT_REVIEW.md](R02_1_CONTRACT_REVIEW.md) (decisions D1-D7, migrations 005-008, 12 acceptance criteria). R02.2 has not started. Database-dependent verification is blocked until an isolated disposable PostGIS environment is authorized on this machine.
+
+## Platform sprint checkpoint - 27 December 2026
+
+Non-ML R02, R05, R06 and R07 work is implemented on `claude/r02-platform-development` (not merged). Delivered scope, test evidence, unverified items, remaining gaps and next tasks are recorded at the end of [IMPLEMENTATION_LOG.md](IMPLEMENTATION_LOG.md). This supersedes the R02.1 "awaits owner approval" note above. Release gates G2-G5 are not accepted.
