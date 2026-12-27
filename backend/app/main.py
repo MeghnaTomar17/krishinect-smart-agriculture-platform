@@ -16,7 +16,7 @@ from app.core.errors import (
     unexpected_error_handler,
 )
 from app.database.session import dispose_engine
-from app.routers import analytics, auth, buyers, crops, farmers, fertilizer_recommendations, field_history, fields, mandi, maps, messages, notifications, recommendations, users, weather
+from app.routers import analytics, auth, buyers, crops, farmers, fertilizer_recommendations, field_history, fields, mandi, maps, messages, notifications, predictions, recommendations, users, weather
 
 settings = get_settings()
 
@@ -51,7 +51,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
-    expose_headers=["X-Has-More", "X-Next-Before-Created-At", "X-Next-Before-Id"],
+    expose_headers=["X-Has-More", "X-Next-Before-Created-At", "X-Next-Before-Id", "X-Prediction-Record-Id"],
 )
 
 
@@ -94,6 +94,7 @@ app.include_router(maps.router, prefix=f"{settings.API_V1_PREFIX}/maps", tags=["
 app.include_router(fields.farms_router, prefix=f"{settings.API_V1_PREFIX}/farms", tags=["Farms"])
 app.include_router(fields.fields_router, prefix=f"{settings.API_V1_PREFIX}/fields", tags=["Fields"])
 app.include_router(field_history.router, prefix=f"{settings.API_V1_PREFIX}/fields", tags=["Field History"])
+app.include_router(predictions.router, prefix=f"{settings.API_V1_PREFIX}/predictions", tags=["Prediction History"])
 app.include_router(messages.router, prefix=f"{settings.API_V1_PREFIX}/messages", tags=["Messages"])
 app.include_router(notifications.router, prefix=f"{settings.API_V1_PREFIX}/notifications", tags=["Notifications"])
 app.include_router(recommendations.router, prefix=f"{settings.API_V1_PREFIX}/crop-recommendation", tags=["Crop Recommendation"])

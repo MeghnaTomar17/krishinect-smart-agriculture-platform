@@ -1,0 +1,150 @@
+"""Generic field-linked prediction recording. It never calls or alters a model."""
+
+import logging
+import uuid
+from dataclasses import dataclass
+
+from fastapi import HTTPException, Response
+from pydantic import BaseModel
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.farmer import Farmer
+from app.models.field_history import FieldCropCycle
+from app.models.prediction_record import PredictionRecord
+from app.models.user import User
+from app.schemas.common import PaginatedResponse
+from app.schemas.prediction import PredictionRead
+from app.services.field_access import get_farmer_for_user, get_owned_field
+from app.utils.pagination import build_paginated_response
+
+LOGGER = logging.getLogger(__name__)
+
+RECORD_HEADER = "X-Prediction-Record-Id"
+
+
+@dataclass(frozen=True)
+class PredictionLink:
+    field_id: uuid.UUID | None = None
+    crop_cycle_id: uuid.UUID | None = None
+
+
+@dataclass(frozen=True)
+class PredictionKind:
+    module_id: str
+    prediction_type: str
+    limitation: str
+
+
+CROP_RECOMMENDATION = PredictionKind(
+    "M01",
+    "crop_recommendation",
+    "Model estimate from the values entered. It is not field-validated; confirm with local agricultural advice.",
+)
+FERTILIZER_RECOMMENDATION = PredictionKind(
+    "M02",
+    "fertilizer_recommendation",
+    "Model estimate from the values entered. It gives no dose; confirm with a soil test and local advice.",
+)
+
+
+async def check_link(db: AsyncSession, user: User, link: PredictionLink) -> None:
+    """Reject a foreign or archived field before the model is called."""
+
+    if link.field_id is None:
+        if link.crop_cycle_id is not None:
+            raise HTTPException(status_code=422, detail="A crop cycle needs its field")
+        return
+    farmer = await get_farmer_for_user(db, user)
+    await get_owned_field(db, farmer, link.field_id, writable=True)
+    if link.crop_cycle_id is not None:
+        cycle = await db.scalar(
+            select(FieldCropCycle.id).where(
+                FieldCropCycle.id == link.crop_cycle_id, FieldCropCycle.field_id == link.field_id
+            )
+        )
+        if cycle is None:
+            raise HTTPException(status_code=404, detail="Crop cycle not found")
+    # Do not hold a transaction open while the remote model service is working.
+    await db.commit()
+
+
+async def record_prediction(
+    db: AsyncSession,
+    user: User,
+    link: PredictionLink,
+    kind: PredictionKind,
+    request: BaseModel,
+    result: BaseModel,
+    response: Response,
+) -> None:
+    """Save a successful prediction. A storage failure never hides the result."""
+
+    try:
+        farmer_id = await db.scalar(select(Farmer.id).where(Farmer.user_id == user.id))
+        if farmer_id is None:
+            return
+        output = result.model_dump(mode="json")
+        record = PredictionRecord(
+            farmer_id=farmer_id,
+            field_id=link.field_id,
+            crop_cycle_id=link.crop_cycle_id,
+            module_id=kind.module_id,
+            prediction_type=kind.prediction_type,
+            model_version=output["model_version"],
+            input_snapshot=request.model_dump(mode="json", by_alias=True),
+            result=output,
+            confidence=output.get("confidence"),
+            limitation=kind.limitation,
+        )
+        db.add(record)
+        await db.commit()
+        response.headers[RECORD_HEADER] = str(record.id)
+    except Exception as error:
+        # The type only: inputs and results stay out of logs.
+        LOGGER.error("Prediction history was not saved (type=%s)", type(error).__name__)
+        try:
+            await db.rollback()
+        except Exception:
+            LOGGER.error("Prediction history rollback failed")
+
+
+async def list_predictions(
+    db: AsyncSession,
+    user: User,
+    page: int,
+    page_size: int,
+    field_id: uuid.UUID | None,
+    module_id: str | None,
+) -> PaginatedResponse[PredictionRead]:
+    farmer = await get_farmer_for_user(db, user)
+    filters = [PredictionRecord.farmer_id == farmer.id]
+    if field_id is not None:
+        await get_owned_field(db, farmer, field_id)
+        filters.append(PredictionRecord.field_id == field_id)
+    if module_id is not None:
+        filters.append(PredictionRecord.module_id == module_id)
+    total = await db.scalar(select(func.count(PredictionRecord.id)).where(*filters)) or 0
+    rows = (
+        await db.execute(
+            select(PredictionRecord).where(*filters)
+            .order_by(PredictionRecord.created_at.desc(), PredictionRecord.id)
+            .offset((page - 1) * page_size).limit(page_size)
+        )
+    ).scalars().all()
+    items = [PredictionRead.model_validate(row) for row in rows]
+    return PaginatedResponse[PredictionRead](**build_paginated_response(items, total, page, page_size))
+
+
+async def get_prediction(db: AsyncSession, user: User, record_id: uuid.UUID) -> PredictionRead:
+    farmer = await get_farmer_for_user(db, user)
+    row = (
+        await db.execute(
+            select(PredictionRecord).where(
+                PredictionRecord.id == record_id, PredictionRecord.farmer_id == farmer.id
+            )
+        )
+    ).scalar_one_or_none()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Prediction not found")
+    return PredictionRead.model_validate(row)

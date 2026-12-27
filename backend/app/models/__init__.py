@@ -12,6 +12,7 @@ from app.models.field_history import FieldActivity, FieldCropCycle, FieldSoilMea
 from app.models.mandi_price import MandiPrice
 from app.models.message import Message
 from app.models.notification import Notification
+from app.models.prediction_record import PredictionRecord
 from app.models.user import User
 
 __all__ = [
@@ -34,4 +35,5 @@ __all__ = [
     "FieldSoilObservation",
     "Message",
     "Notification",
+    "PredictionRecord",
 ]

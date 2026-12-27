@@ -11,6 +11,7 @@ logger = getLogger(__name__)
 
 _SAFE_HTTP_DETAILS = frozenset(
     {
+        "A crop cycle needs its field",
         "Account is inactive",
         "Boundary area is calculated from the polygon",
         "Bounding box bounds are invalid",
@@ -58,6 +59,7 @@ _SAFE_HTTP_DETAILS = frozenset(
         "This link is invalid or expired",
         "Too many requests. Try again later",
         "Point area must be a finite nonnegative number",
+        "Prediction not found",
         "Unsupported image type. Allowed: JPEG, PNG, WEBP",
         "Uploaded file is not a valid supported image",
         "recipient_id or listing_id is required",

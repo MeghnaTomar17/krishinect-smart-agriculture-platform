@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.farm_location import FarmLocation
 from app.models.field_geometry_revision import FieldGeometryRevision
 from app.models.field_history import FieldActivity, FieldCropCycle, FieldSoilObservation
+from app.models.prediction_record import PredictionRecord
 from app.models.user import User
 from app.schemas.field_history import (
     ActivityRead,
@@ -19,6 +20,7 @@ from app.schemas.field_history import (
     TimelineItem,
     TimelinePage,
 )
+from app.schemas.prediction import PredictionRead
 from app.services.field_access import get_farmer_for_user, get_owned_field
 
 DATE_KINDS = frozenset({"sowing", "harvest", "soil_observation"})
@@ -83,6 +85,7 @@ def _event_sources(field_id: uuid.UUID) -> list:
             FieldSoilObservation.field_id == field_id,
         ),
         _source("activity", FieldActivity.id, FieldActivity.occurred_at, FieldActivity.field_id == field_id),
+        _source("prediction", PredictionRecord.id, PredictionRecord.created_at, PredictionRecord.field_id == field_id),
     ]
 
 
@@ -146,6 +149,9 @@ class TimelineService:
         for activity in await load(FieldActivity, ids.get("activity")):
             data = ActivityRead.model_validate(activity).model_dump(mode="json")
             details[("activity", activity.id)] = (data, activity.voided_at is not None)
+        for record in await load(PredictionRecord, ids.get("prediction")):
+            data = PredictionRead.model_validate(record).model_dump(mode="json")
+            details[("prediction", record.id)] = (data, False)
         return details
 
 
