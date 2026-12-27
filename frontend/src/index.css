@@ -1309,3 +1309,17 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 .nearby-filter summary { cursor: pointer; font-weight: 700; }
 .listing-detail-grid > div > .panel { margin-top: 18px; }
 .platform-page blockquote { margin: 0 0 10px; padding-left: 14px; border-left: 3px solid var(--color-leaf-600); }
+
+/* Generic `.dashboard-main button` rules must not repaint the lighter button variants. */
+.dashboard-main .ui-button--secondary, .auth-form .ui-button--secondary { background: #edf2e9; }
+.dashboard-main .ui-button--secondary:hover:not(:disabled) { background: #e1ebdc; }
+.dashboard-main .ui-button--quiet, .auth-form .ui-button--quiet { background: transparent; }
+
+/* Inputs keep an intrinsic width unless their grid track may shrink. */
+.recommendation-input-grid label { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.recommendation-input-grid input, .recommendation-input-grid select { width: 100%; min-width: 0; }
+.mandi-card { display: grid; gap: 4px; }
+.filter-field { display: grid; gap: 0.4rem; min-width: 0; }
+.filter-field select { width: 100%; }
+
+.record-list .chip { align-self: center; }

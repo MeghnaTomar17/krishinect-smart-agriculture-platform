@@ -93,22 +93,24 @@ export default function CropListings(): React.ReactElement {
           }}
           />
         </label>
-        <label htmlFor="listing-category">Crop category</label>
-        <select
-          id="listing-category"
-          value={categoryId}
-          onChange={(e) => {
-            setPage(1);
-            setCategoryId(e.target.value);
-          }}
-        >
-          <option value="">All categories</option>
-          {categories.map((category) => (
-            <option key={category.id} value={category.id}>
-              {category.name}
-            </option>
-          ))}
-        </select>
+        <div className="filter-field">
+          <label htmlFor="listing-category">Crop category</label>
+          <select
+            id="listing-category"
+            value={categoryId}
+            onChange={(e) => {
+              setPage(1);
+              setCategoryId(e.target.value);
+            }}
+          >
+            <option value="">All categories</option>
+            {categories.map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.name}
+              </option>
+            ))}
+          </select>
+        </div>
         <label>
           State
           <input
@@ -142,26 +144,30 @@ export default function CropListings(): React.ReactElement {
           Maximum available quantity
           <input id="listing-max-quantity" type="number" min="0" step="0.01" value={maxQuantity} onChange={(e) => { setPage(1); setMaxQuantity(e.target.value); }} />
         </label>
-        <label htmlFor="listing-sort">Sort by</label>
-        <select
-          id="listing-sort"
-          value={sortBy}
-          onChange={(e) => { setPage(1); setSortBy(e.target.value as ListingSortField); }}
-        >
-          <option value="created_at">Newest</option>
-          <option value="price_per_unit">Price</option>
-          <option value="title">Title</option>
-          {hasOrigin && <option value="distance">Nearest</option>}
-        </select>
-        <label htmlFor="listing-sort-order">Order</label>
-        <select
-          id="listing-sort-order"
-          value={sortOrder}
-          onChange={(e) => { setPage(1); setSortOrder(e.target.value as SortOrder); }}
-        >
-          <option value="desc">Descending</option>
-          <option value="asc">Ascending</option>
-        </select>
+        <div className="filter-field">
+          <label htmlFor="listing-sort">Sort by</label>
+          <select
+            id="listing-sort"
+            value={sortBy}
+            onChange={(e) => { setPage(1); setSortBy(e.target.value as ListingSortField); }}
+          >
+            <option value="created_at">Newest</option>
+            <option value="price_per_unit">Price</option>
+            <option value="title">Title</option>
+            {hasOrigin && <option value="distance">Nearest</option>}
+          </select>
+        </div>
+        <div className="filter-field">
+          <label htmlFor="listing-sort-order">Order</label>
+          <select
+            id="listing-sort-order"
+            value={sortOrder}
+            onChange={(e) => { setPage(1); setSortOrder(e.target.value as SortOrder); }}
+          >
+            <option value="desc">Descending</option>
+            <option value="asc">Ascending</option>
+          </select>
+        </div>
       </section>
 
       <details className="panel nearby-filter">

@@ -129,7 +129,7 @@ export default function MandiPrices(): React.ReactElement {
                 <span className="meta-text">{[card.mandi_name, card.price_date].filter(Boolean).join(' · ')}</span>
                 <span className="meta-text">
                   {card.change_percent !== null
-                    ? `${card.change_percent > 0 ? '+' : ''}${card.change_percent.toFixed(1)}% vs previous`
+                    ? `${card.change_percent >= 0.05 ? '+' : ''}${(Math.abs(card.change_percent) < 0.05 ? 0 : card.change_percent).toFixed(1)}% vs previous`
                     : 'No prior record'}
                 </span>
               </div>
