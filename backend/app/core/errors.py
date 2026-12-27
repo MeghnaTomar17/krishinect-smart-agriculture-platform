@@ -28,6 +28,7 @@ _SAFE_HTTP_DETAILS = frozenset(
         "Farm has active fields",
         "Farm is archived",
         "Farm not found",
+        "Forecast horizon exceeds configured limit",
         "Field boundary is too small",
         "Field is archived",
         "Field not found",
@@ -70,6 +71,7 @@ _SAFE_HTTP_DETAILS = frozenset(
         "Prediction not found",
         "Unsupported image type. Allowed: JPEG, PNG, WEBP",
         "Uploaded file is not a valid supported image",
+        "Weather data is currently unavailable",
         "recipient_id or listing_id is required",
     }
 )

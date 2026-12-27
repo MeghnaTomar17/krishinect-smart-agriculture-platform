@@ -9,6 +9,7 @@ from app.models.farm_location import FarmLocation
 from app.models.farmer import Farmer
 from app.models.field_geometry_revision import FieldGeometryRevision
 from app.models.field_history import FieldActivity, FieldCropCycle, FieldSoilMeasurement, FieldSoilObservation
+from app.models.mandi_market import MandiImportRun, MandiMarket
 from app.models.mandi_price import MandiPrice
 from app.models.message import Message
 from app.models.notification import Notification
@@ -27,6 +28,8 @@ __all__ = [
     "CropCategory",
     "CropListing",
     "MandiPrice",
+    "MandiMarket",
+    "MandiImportRun",
     "Farm",
     "FarmLocation",
     "FieldGeometryRevision",

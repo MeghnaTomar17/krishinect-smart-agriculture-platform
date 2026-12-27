@@ -38,5 +38,14 @@ class MandiPrice(Base, UUIDPrimaryKeyMixin):
     price_max: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     price_modal: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     price_date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
+    market_id: Mapped[UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("mandi_markets.id"), nullable=True
+    )
+    variety: Mapped[str] = mapped_column(String(128), nullable=False, default="", server_default="")
+    unit: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    source: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    import_run_id: Mapped[UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("mandi_import_runs.id"), nullable=True
+    )
 
     crop: Mapped[CropCategory] = relationship(back_populates="mandi_prices")
