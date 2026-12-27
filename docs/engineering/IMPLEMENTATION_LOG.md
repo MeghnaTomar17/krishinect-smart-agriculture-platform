@@ -407,3 +407,12 @@ Do not run the historical staging commands for those commits again. This wrap-up
 
 
 See the final artifact fingerprint and M04-M06 gate details in R04_M03_CONTINUATION_HANDOFF.md; exact Claude R02-R08 sequence in DEVELOPMENT_HANDOFF.md.
+
+
+## R02.1 contract review - 27 December 2026 (separate platform machine)
+
+Branch `claude/r02-platform-development` from `8102cef`. Contracts written in [R02_1_CONTRACT_REVIEW.md](R02_1_CONTRACT_REVIEW.md); **waiting for owner approval**. No model, migration, API or UI change. Migration head unchanged at `004_auth_lifecycle`.
+
+Dependency fix `54d1b23`: `sqlalchemy[asyncio]` and `tzdata` in backend/requirements.txt. Fresh verification: 106 backend security tests passed (1 deprecation warning); 45 frontend tests, lint and production build passed; 59 integration tests collected and not run (no authorized disposable database). No browser or model inference checks. Nothing pushed.
+
+Next: owner decisions D1-D7 and disposable PostGIS authorization, then R02.2.
