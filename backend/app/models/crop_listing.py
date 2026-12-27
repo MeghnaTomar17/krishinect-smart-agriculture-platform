@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 from decimal import Decimal
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import CheckConstraint, Enum, ForeignKey, Index, Numeric, String, Text, text
+from geoalchemy2 import Geometry
+from geoalchemy2.shape import to_shape
+from sqlalchemy import CheckConstraint, DateTime, Enum, ForeignKey, Index, Numeric, String, Text, text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -61,6 +64,22 @@ class CropListing(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         index=True,
     )
 
+    # A coarse point the farmer chose to publish. It is never derived from a field boundary.
+    public_point: Mapped[Any | None] = mapped_column(
+        Geometry(geometry_type="POINT", srid=4326, spatial_index=False), nullable=True
+    )
+    public_locality: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    hidden_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    hidden_reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
+
     farmer: Mapped[Farmer] = relationship(back_populates="crop_listings")
     category: Mapped[CropCategory] = relationship(back_populates="crop_listings")
     messages: Mapped[list[Message]] = relationship(back_populates="listing")
+
+    @property
+    def public_latitude(self) -> float | None:
+        return None if self.public_point is None else to_shape(self.public_point).y
+
+    @property
+    def public_longitude(self) -> float | None:
+        return None if self.public_point is None else to_shape(self.public_point).x

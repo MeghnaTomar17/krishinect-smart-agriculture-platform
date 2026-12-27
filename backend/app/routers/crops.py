@@ -45,6 +45,9 @@ async def browse_listings(
     max_quantity: Decimal | None = Query(default=None, ge=0),
     sort_by: ListingSortField = ListingSortField.CREATED_AT,
     sort_order: SortOrder = SortOrder.DESC,
+    latitude: float | None = Query(default=None, ge=-90, le=90),
+    longitude: float | None = Query(default=None, ge=-180, le=180),
+    radius_km: float | None = Query(default=None, gt=0, le=200),
 ) -> PaginatedResponse[CropListingRead]:
     return await crop_service.browse_listings(
         db,
@@ -60,6 +63,9 @@ async def browse_listings(
         max_quantity=max_quantity,
         sort_by=sort_by,
         sort_order=sort_order,
+        latitude=latitude,
+        longitude=longitude,
+        radius_km=radius_km,
     )
 
 

@@ -4,7 +4,8 @@ import uuid
 from decimal import Decimal
 
 from fastapi import HTTPException, status
-from sqlalchemy import asc, desc, func, or_, select
+from geoalchemy2 import Geography
+from sqlalchemy import asc, cast, desc, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -26,6 +27,21 @@ from app.schemas.crop import (
 )
 from app.utils.pagination import build_paginated_response
 from app.utils.uploads import has_stored_listing_image
+
+
+# Published coordinates are rounded to two decimals, roughly a kilometre.
+PUBLIC_COORDINATE_DECIMALS = 2
+
+
+def _public_point(latitude: float | None, longitude: float | None):
+    if latitude is None or longitude is None:
+        return None
+    return func.ST_SetSRID(
+        func.ST_MakePoint(
+            round(longitude, PUBLIC_COORDINATE_DECIMALS), round(latitude, PUBLIC_COORDINATE_DECIMALS)
+        ),
+        4326,
+    )
 
 
 class CropService:
@@ -61,6 +77,8 @@ class CropService:
             unit=payload.unit,
             status=payload.status,
             image_url=payload.image_url,
+            public_point=_public_point(payload.public_latitude, payload.public_longitude),
+            public_locality=payload.public_locality,
         )
         db.add(listing)
         await db.commit()
@@ -75,7 +93,7 @@ class CropService:
         listing = await self._get_listing_with_relations(db, listing_id)
         if listing is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Listing not found")
-        if listing.status != ListingStatus.ACTIVE and not (
+        if (listing.status != ListingStatus.ACTIVE or listing.hidden_at is not None) and not (
             user is not None
             and user.role == UserRole.FARMER
             and listing.farmer.user_id == user.id
@@ -92,6 +110,11 @@ class CropService:
     ) -> CropListingRead:
         listing = await self._get_owned_listing(db, user, listing_id)
         updates = payload.model_dump(exclude_unset=True)
+        location_keys = {"public_latitude", "public_longitude"} & updates.keys()
+        if location_keys:
+            updates.pop("public_latitude", None)
+            updates.pop("public_longitude", None)
+            updates["public_point"] = _public_point(payload.public_latitude, payload.public_longitude)
         if listing.status == ListingStatus.SOLD and updates:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Sold listings cannot be edited")
         requested_status = updates.get("status")
@@ -166,7 +189,15 @@ class CropService:
         max_quantity: Decimal | None,
         sort_by: ListingSortField,
         sort_order: SortOrder,
+        latitude: float | None = None,
+        longitude: float | None = None,
+        radius_km: float | None = None,
     ) -> PaginatedResponse[CropListingRead]:
+        if (latitude is None) != (longitude is None):
+            raise HTTPException(status_code=422, detail="Latitude and longitude go together")
+        has_origin = latitude is not None
+        if not has_origin and (radius_km is not None or sort_by == ListingSortField.DISTANCE):
+            raise HTTPException(status_code=422, detail="Distance search needs a location")
         query = select(CropListing).options(
             selectinload(CropListing.category),
             selectinload(CropListing.farmer),
@@ -177,6 +208,15 @@ class CropService:
         # Marketplace browse is a public feed; drafts, sold and archived records
         # are accessible only through the farmer-scoped management endpoint.
         filters.append(CropListing.status == ListingStatus.ACTIVE)
+        filters.append(CropListing.hidden_at.is_(None))
+        distance = None
+        if has_origin:
+            origin = cast(func.ST_SetSRID(func.ST_MakePoint(longitude, latitude), 4326), Geography(srid=4326))
+            listing_point = cast(CropListing.public_point, Geography(srid=4326))
+            distance = func.ST_Distance(listing_point, origin)
+            if radius_km is not None:
+                filters.append(func.ST_DWithin(listing_point, origin, radius_km * 1000))
+            query = query.add_columns(distance.label("distance_m"))
         if category_id is not None:
             filters.append(CropListing.category_id == category_id)
         if min_price is not None:
@@ -211,16 +251,25 @@ class CropService:
             ListingSortField.CREATED_AT: CropListing.created_at,
             ListingSortField.PRICE: CropListing.price_per_unit,
             ListingSortField.TITLE: CropListing.title,
+            ListingSortField.DISTANCE: distance,
         }[sort_by]
         order_fn = desc if sort_order == SortOrder.DESC else asc
-        query = query.order_by(order_fn(sort_column), CropListing.id.asc())
+        ordering = order_fn(sort_column)
+        if sort_by == ListingSortField.DISTANCE:
+            ordering = ordering.nulls_last()
+        query = query.order_by(ordering, CropListing.id.asc())
 
         total_result = await db.execute(count_query)
         total = int(total_result.scalar_one())
         offset = (page - 1) * page_size
         result = await db.execute(query.offset(offset).limit(page_size))
-        listings = result.scalars().unique().all()
-        items = [CropListingRead.model_validate(item) for item in listings]
+        items = []
+        for row in result.unique().all():
+            item = CropListingRead.model_validate(row[0])
+            item.hidden_reason = None
+            if has_origin and row[1] is not None:
+                item.distance_km = round(row[1] / 1000, 1)
+            items.append(item)
         payload = build_paginated_response(items, total, page, page_size)
         return PaginatedResponse[CropListingRead](**payload)
 
