@@ -114,3 +114,38 @@ async def test_price_list_filters_by_market_variety_unit_and_date(client, isolat
     assert await total(unit=sample["unit"]) >= 1
     assert await total(from_date=sample["price_date"], to_date=sample["price_date"]) >= 1
     assert await total(to_date="2000-01-01") == 0
+
+
+@pytest.mark.asyncio
+async def test_production_prices_exclude_unverified_and_separate_same_named_markets(client, isolated_test_session, monkeypatch):
+    from types import SimpleNamespace
+    from app.services import mandi_service
+
+    categories = await seed_categories(isolated_test_session)
+    wheat = next(item for item in categories if item.slug == "wheat").id
+    rows = _rows()[:2]
+    other = rows[1].replace("pune-1,", "pune-2,").replace("2050,2150,2250", "4050,4150,4250")
+    await import_prices(isolated_test_session, _csv(*rows, other), source="test-source", licence="test fixture")
+    isolated_test_session.add(MandiPrice(crop_id=wheat, state="Legacy state", district="Legacy district",
+        mandi_name="Legacy", price_date=date.today(), price_min=1, price_modal=2, price_max=3))
+    await isolated_test_session.commit()
+    monkeypatch.setattr(mandi_service, "get_settings", lambda: SimpleNamespace(APP_ENV="production"))
+    response = await client.get(f"{API}/mandi/prices")
+    assert response.status_code == 200
+    items = response.json()["items"]
+    assert len(items) == 3
+    assert all(row["source"] == "test-source" and row["import_run_id"] and not row["is_stale"] for row in items)
+    filters = (await client.get(f"{API}/mandi/filters")).json()
+    assert "Legacy state" not in filters["states"]
+    params = {"crop_id": str(wheat), "state": "Maharashtra", "district": "Pune"}
+    history = (await client.get(f"{API}/mandi/history", params=params)).json()
+    assert history["series_count"] == 2
+    assert history == (await client.get(f"{API}/mandi/history", params=params)).json()
+    cards = (await client.get(f"{API}/mandi/dashboard")).json()
+    assert len(cards) == 2 and len({card["market_id"] for card in cards}) == 2
+    latest = {card["latest_modal"]: card for card in cards}
+    assert latest["2150.00"]["previous_modal"] == "2100.00"
+    assert latest["4150.00"]["previous_modal"] is None
+    nearby = await client.get(f"{API}/mandi/markets/nearby", params={"latitude":18.52,"longitude":73.86,"radius_km":25})
+    assert nearby.status_code == 200
+    assert len(nearby.json()) == 2

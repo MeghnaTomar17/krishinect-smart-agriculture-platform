@@ -70,6 +70,7 @@ export default function CropDetails(): React.ReactElement {
           {listing.hidden_reason && <p className="notice">Hidden by an administrator: {listing.hidden_reason}</p>}
           {listing.description && <p>{listing.description}</p>}
           <div className="action-row">
+            {!user && <Link className="button-link" to="/login">Sign in to contact a farmer</Link>}
             {user?.role === 'buyer' && listing.status === 'active' && listing.farmer?.user_id && (
               <Link
                 className="button-link"

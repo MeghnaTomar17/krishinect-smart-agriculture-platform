@@ -3,9 +3,10 @@
 import uuid
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import select
 
 from app.models.notification import Notification
+from tests.helpers import collect_paginated
 
 API = "/api/v1"
 
@@ -42,10 +43,15 @@ async def test_inquiry_lifecycle_and_notifications(client, farmer_auth, buyer_au
     assert retried.json()["id"] == created.json()["id"]
     changed = await client.post(f"{API}/inquiries", json=body | {"quantity": "11"}, headers=headers)
     assert changed.status_code == 409
-    count = await isolated_test_session.scalar(
-        select(func.count(Notification.id)).where(Notification.type == "inquiry.created")
-    )
-    assert count == 1
+    farmer_profile = await client.get(f"{API}/users/me", headers=farmer)
+    assert farmer_profile.status_code == 200
+    recipients = (await isolated_test_session.scalars(
+        select(Notification.user_id).where(
+            Notification.type == "inquiry.created",
+            Notification.payload["inquiry_id"].astext == created.json()["id"],
+        )
+    )).all()
+    assert [str(recipient) for recipient in recipients] == [farmer_profile.json()["id"]]
 
     url = f"{API}/inquiries/{created.json()['id']}"
     outsider = second_farmer_auth["headers"]
@@ -82,23 +88,47 @@ async def test_inquiry_rejects_unlisted_and_oversized_requests(client, farmer_au
 
 
 @pytest.mark.asyncio
-async def test_radius_search_uses_coarse_public_location(client, farmer_auth, buyer_auth):
-    near = await _listing(client, farmer_auth, public_latitude=18.52043, public_longitude=73.85674)
-    await _listing(client, farmer_auth, title="Far wheat", public_latitude=19.99745, public_longitude=73.78980)
-    await _listing(client, farmer_auth, title="No location")
+async def test_radius_search_uses_coarse_public_location(client, farmer_auth, buyer_auth, second_farmer_auth, marketplace_category_id):
+    owner = farmer_auth | {"category_id": marketplace_category_id}
+    other = second_farmer_auth | {"category_id": marketplace_category_id}
+    # Simulate a persistent acceptance listing outside this test's catalogue scope.
+    # It is closer than the other seller's scoped listing, so both radius filtering
+    # and global ordering must handle it correctly.
+    wheat_category_id = str(next(category.id for category in farmer_auth["categories"] if category.slug == "wheat"))
+    background = await _listing(
+        client, other, category_id=wheat_category_id, title="Background marketplace wheat",
+        public_latitude=18.56, public_longitude=73.86,
+    )
+    # Older listing from another seller, located inside the requested radius.
+    # It must be included rather than treating public discovery as owner-scoped.
+    existing = await _listing(client, other, title="Other seller wheat", public_latitude=18.60, public_longitude=73.86)
+    near = await _listing(client, owner, public_latitude=18.52043, public_longitude=73.85674)
+    far = await _listing(client, owner, title="Far wheat", public_latitude=19.99745, public_longitude=73.78980)
+    no_location = await _listing(client, owner, title="No location")
     assert (near["public_latitude"], near["public_longitude"]) == (18.52, 73.86)
 
-    found = (
-        await client.get(
-            f"{API}/crops/listings?latitude=18.52&longitude=73.86&radius_km=20&sort_by=distance&sort_order=asc"
-        )
-    ).json()
-    assert [item["title"] for item in found["items"]] == ["Fresh wheat"]
-    assert found["items"][0]["distance_km"] == 0.0
-    ordered = (
-        await client.get(f"{API}/crops/listings?latitude=18.52&longitude=73.86&sort_by=distance&sort_order=asc")
-    ).json()
-    assert [item["title"] for item in ordered["items"]] == ["Fresh wheat", "Far wheat", "No location"]
+    url = f"{API}/crops/listings"
+    origin = {"latitude": 18.52, "longitude": 73.86, "sort_by": "distance", "sort_order": "asc"}
+    scope = {"category_id": marketplace_category_id}
+    in_radius = [near["id"], existing["id"]]
+    expected = in_radius + [far["id"], no_location["id"]]
+
+    found = await collect_paginated(client, url, params=origin | scope | {"radius_km": 20})
+    assert [item["id"] for item in found] == in_radius
+    assert found[0]["distance_km"] == 0.0
+    assert 0 < found[1]["distance_km"] < 20
+    ordered = await collect_paginated(client, url, params=origin | scope)
+    assert [item["id"] for item in ordered] == expected
+    assert ordered[2]["distance_km"] > 20
+    assert ordered[3]["distance_km"] is None
+
+    # The unfiltered marketplace still returns our fixtures in the same relative
+    # order regardless of any other legitimate listings in the owner's database.
+    global_found = await collect_paginated(client, url, params=origin | {"radius_km": 20})
+    global_ordered = await collect_paginated(client, url, params=origin, headers=buyer_auth["headers"])
+    global_expected = [near["id"], background["id"], existing["id"], far["id"], no_location["id"]]
+    assert [item["id"] for item in global_found if item["id"] in global_expected] == global_expected[:3]
+    assert [item["id"] for item in global_ordered if item["id"] in global_expected] == global_expected
     assert (await client.get(f"{API}/crops/listings?radius_km=5")).status_code == 422
 
 

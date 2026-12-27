@@ -53,7 +53,8 @@ export interface ListingAnalytics {
   active_listings: number;
   draft_listings: number;
   sold_listings: number;
-  total_quantity_listed: string;
+  total_quantity_listed: string | null;
+  by_unit: { unit: string; total_quantity: string; average_price: string }[];
   average_price: string | null;
 }
 
@@ -65,6 +66,7 @@ export interface ListingFilters {
   status?: ListingStatus;
   state?: string;
   district?: string;
+  unit?: string;
   min_price?: string;
   max_price?: string;
   min_quantity?: string;

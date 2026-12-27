@@ -44,6 +44,7 @@ _SAFE_HTTP_DETAILS = frozenset(
         "Harvest details require a harvested crop cycle",
         "Harvest quantity and unit go together",
         "Distance search needs a location",
+        "Choose a unit for price or quantity comparisons",
         "Idempotency key was already used for a different request",
         "Image exceeds the configured upload size limit",
         "Inquiry cannot change from its current status",

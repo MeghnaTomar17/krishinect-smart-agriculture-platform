@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Link, Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import AuthLayout from '../layouts/AuthLayout';
 import DashboardLayout from '../layouts/DashboardLayout';
@@ -39,6 +39,13 @@ function HomeRedirect(): React.ReactElement {
   return <Navigate to={homePathFor(user.role)} replace />;
 }
 
+function MarketplaceLayout(): React.ReactElement {
+  const { isAuthenticated, isLoading, user } = useAuth();
+  if (isLoading) return <div className="page-loading">Loading...</div>;
+  if (isAuthenticated && user) return <DashboardLayout />;
+  return <><header className="app-topbar"><Link to="/marketplace">KrishiNect marketplace</Link><nav aria-label="Account"><Link to="/login">Sign in</Link> | <Link to="/register">Register</Link></nav></header><main className="dashboard-main"><Outlet /></main></>;
+}
+
 export default function AppRoutes(): React.ReactElement {
   return (
     <BrowserRouter>
@@ -51,6 +58,10 @@ export default function AppRoutes(): React.ReactElement {
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/check-email" element={<CheckEmail />} />
           <Route path="/verify-email" element={<VerifyEmail />} />
+        </Route>
+        <Route element={<MarketplaceLayout />}>
+          <Route path="/marketplace" element={<CropListings />} />
+          <Route path="/marketplace/:id" element={<CropDetails />} />
         </Route>
         <Route
           element={
@@ -75,7 +86,6 @@ export default function AppRoutes(): React.ReactElement {
               </ProtectedRoute>
             }
           />
-          <Route path="/marketplace" element={<CropListings />} />
           <Route
             path="/marketplace/mine"
             element={
@@ -100,7 +110,6 @@ export default function AppRoutes(): React.ReactElement {
               </ProtectedRoute>
             }
           />
-          <Route path="/marketplace/:id" element={<CropDetails />} />
           <Route path="/mandi" element={<MandiPrices />} />
           <Route
             path="/crop-recommendation"

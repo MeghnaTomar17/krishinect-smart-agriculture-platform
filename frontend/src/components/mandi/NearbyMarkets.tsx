@@ -47,7 +47,7 @@ export function NearbyMarkets({ cropId }: { cropId: string }): React.ReactElemen
                 <span className="meta-text">{[market.district, market.state].filter(Boolean).join(', ')} · location: {market.location_source}</span>
                 {market.latest_prices.map((price) => (
                   <span key={price.id}>
-                    {price.crop?.name ?? 'Crop'}{price.variety ? ` (${price.variety})` : ''}: ₹{price.price_modal}{price.unit ? ` per ${price.unit}` : ''} on {formatDate(price.price_date)}
+                    {price.crop?.name ?? 'Crop'}{price.variety ? ` (${price.variety})` : ''}: ₹{price.price_modal}{price.unit ? ` per ${price.unit}` : ''} on {formatDate(price.price_date)} · {price.source || "Unverified source"} · {price.import_run_id ? "Import recorded" : "No import record"}{price.is_stale ? " · Out of date" : ""}
                   </span>
                 ))}
               </div>

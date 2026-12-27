@@ -31,6 +31,21 @@ describe('CropListings loading and error states', () => {
     expect(screen.getByRole('status')).toHaveTextContent('No active listings match these filters');
   });
 
+  it('enables numeric comparisons only for a selected unit', async () => {
+    cropServiceMock.browseListings.mockResolvedValue(emptyPage);
+    const user = userEvent.setup();
+    renderPage();
+    const price = screen.getByLabelText(/Minimum price/);
+    expect(price).toBeDisabled();
+    await user.type(screen.getByLabelText(/Comparison unit/), 'kg');
+    expect(price).toBeEnabled();
+    await user.type(price, '100');
+    expect(cropServiceMock.browseListings).toHaveBeenLastCalledWith(expect.objectContaining({ unit: 'kg', min_price: '100' }));
+    await user.clear(screen.getByLabelText(/Comparison unit/));
+    expect(price).toBeDisabled();
+    expect(cropServiceMock.browseListings).toHaveBeenLastCalledWith(expect.objectContaining({ unit: undefined, min_price: undefined }));
+  });
+
   it('shows an API error and retries the listing request', async () => {
     cropServiceMock.browseListings
       .mockRejectedValueOnce(new Error('network failure'))

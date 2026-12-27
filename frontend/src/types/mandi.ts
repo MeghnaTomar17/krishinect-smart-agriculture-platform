@@ -13,6 +13,9 @@ export interface MandiPrice {
   variety?: string | null;
   unit?: string | null;
   source?: string | null;
+  market_id?: string | null;
+  import_run_id?: string | null;
+  is_stale?: boolean;
   crop?: CropCategory | null;
 }
 
@@ -34,7 +37,7 @@ export interface MandiTrend {
   state: string;
   district: string | null;
   points: MandiTrendPoint[];
-  series?: { mandi_name: string | null; variety: string | null; unit: string | null; source: string | null } | null;
+  series?: { market_id?: string | null; mandi_name: string | null; variety: string | null; unit: string | null; source: string | null } | null;
   series_count?: number;
 }
 
@@ -48,8 +51,12 @@ export interface MandiDashboardCard {
   change_percent: number | null;
   price_date: string;
   mandi_name?: string | null;
+  variety?: string | null;
   unit?: string | null;
   source?: string | null;
+  market_id?: string | null;
+  import_run_id?: string | null;
+  is_stale?: boolean;
 }
 
 export interface MandiFilters {

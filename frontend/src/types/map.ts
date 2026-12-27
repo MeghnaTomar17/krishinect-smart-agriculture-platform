@@ -11,6 +11,7 @@ export interface GeoJSONFeature {
     id: string;
     name: string;
     area_hectares: number | null;
+    revision?: number;
     created_at: string;
   };
 }

@@ -44,9 +44,16 @@ def _public_point(latitude: float | None, longitude: float | None):
     )
 
 
+def _comparison_unit(unit: str | None, sort_by: ListingSortField, *bounds) -> str | None:
+    normalized = unit.strip().lower() if unit else None
+    if not normalized and (sort_by == ListingSortField.PRICE or any(value is not None for value in bounds)):
+        raise HTTPException(status_code=422, detail="Choose a unit for price or quantity comparisons")
+    return normalized or None
+
+
 class CropService:
     _allowed_listing_transitions = {
-        ListingStatus.DRAFT: {ListingStatus.ACTIVE},
+        ListingStatus.DRAFT: {ListingStatus.ACTIVE, ListingStatus.ARCHIVED},
         ListingStatus.ACTIVE: {ListingStatus.SOLD, ListingStatus.ARCHIVED},
         ListingStatus.ARCHIVED: {ListingStatus.ACTIVE},
         ListingStatus.SOLD: set(),
@@ -148,14 +155,11 @@ class CropService:
         user: User,
         listing_id: uuid.UUID,
     ) -> None:
-        # The authoritative product roadmap requires soft deletion. The current
-        # schema has no deletion state or retention policy, so hard deletion is
-        # intentionally unavailable until that policy is implemented.
-        await self._get_owned_listing(db, user, listing_id)
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Listing deletion is unavailable until soft-delete retention is implemented",
-        )
+        # Retain the row and all its relationships; sold records stay terminal.
+        listing = await self._get_owned_listing(db, user, listing_id)
+        self._ensure_transition_allowed(listing.status, ListingStatus.ARCHIVED)
+        listing.status = ListingStatus.ARCHIVED
+        await db.commit()
 
     def _ensure_transition_allowed(self, current: ListingStatus, target: ListingStatus) -> None:
         if target == current:
@@ -192,7 +196,9 @@ class CropService:
         latitude: float | None = None,
         longitude: float | None = None,
         radius_km: float | None = None,
+        unit: str | None = None,
     ) -> PaginatedResponse[CropListingRead]:
+        unit = _comparison_unit(unit, sort_by, min_price, max_price, min_quantity, max_quantity)
         if (latitude is None) != (longitude is None):
             raise HTTPException(status_code=422, detail="Latitude and longitude go together")
         has_origin = latitude is not None
@@ -209,6 +215,8 @@ class CropService:
         # are accessible only through the farmer-scoped management endpoint.
         filters.append(CropListing.status == ListingStatus.ACTIVE)
         filters.append(CropListing.hidden_at.is_(None))
+        if unit:
+            filters.append(func.lower(func.trim(CropListing.unit)) == unit)
         distance = None
         if has_origin:
             origin = cast(func.ST_SetSRID(func.ST_MakePoint(longitude, latitude), 4326), Geography(srid=4326))
@@ -284,7 +292,9 @@ class CropService:
         search: str | None,
         sort_by: ListingSortField,
         sort_order: SortOrder,
+        unit: str | None = None,
     ) -> PaginatedResponse[CropListingRead]:
+        unit = _comparison_unit(unit, sort_by)
         farmer = await self._get_farmer_for_user(db, user)
         query = (
             select(CropListing)
@@ -297,6 +307,8 @@ class CropService:
             .where(CropListing.farmer_id == farmer.id)
         )
         filters = []
+        if unit:
+            filters.append(func.lower(func.trim(CropListing.unit)) == unit)
         if status_filter is not None:
             filters.append(CropListing.status == status_filter)
         if search:
@@ -337,20 +349,19 @@ class CropService:
         draft = await self._count(db, base_filter, ListingStatus.DRAFT)
         sold = await self._count(db, base_filter, ListingStatus.SOLD)
 
-        quantity_result = await db.execute(
-            select(func.coalesce(func.sum(CropListing.quantity), 0)).where(base_filter)
-        )
-        avg_result = await db.execute(
-            select(func.avg(CropListing.price_per_unit)).where(base_filter)
-        )
-        average_price = avg_result.scalar_one()
+        unit_column = func.lower(func.trim(CropListing.unit))
+        groups = (await db.execute(
+            select(unit_column, func.sum(CropListing.quantity), func.avg(CropListing.price_per_unit))
+            .where(base_filter).group_by(unit_column).order_by(unit_column)
+        )).all()
         return ListingAnalyticsRead(
             total_listings=total,
             active_listings=active,
             draft_listings=draft,
             sold_listings=sold,
-            total_quantity_listed=Decimal(str(quantity_result.scalar_one())),
-            average_price=Decimal(str(average_price)) if average_price is not None else None,
+            total_quantity_listed=groups[0][1] if len(groups) == 1 else (Decimal(0) if not groups else None),
+            average_price=groups[0][2] if len(groups) == 1 else None,
+            by_unit=[{"unit": unit, "total_quantity": quantity, "average_price": price} for unit, quantity, price in groups],
         )
 
     async def _count(
@@ -388,7 +399,7 @@ class CropService:
             select(CropListing).where(
                 CropListing.id == listing_id,
                 CropListing.farmer_id == farmer.id,
-            )
+            ).with_for_update().execution_options(populate_existing=True)
         )
         listing = result.scalar_one_or_none()
         if listing is None:

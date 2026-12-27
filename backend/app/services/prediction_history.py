@@ -21,6 +21,7 @@ from app.utils.pagination import build_paginated_response
 LOGGER = logging.getLogger(__name__)
 
 RECORD_HEADER = "X-Prediction-Record-Id"
+HISTORY_STATUS_HEADER = "X-Prediction-History-Status"
 
 
 @dataclass(frozen=True)
@@ -80,10 +81,22 @@ async def record_prediction(
 ) -> None:
     """Save a successful prediction. A storage failure never hides the result."""
 
+    response.headers[HISTORY_STATUS_HEADER] = "not_saved"
     try:
-        farmer_id = await db.scalar(select(Farmer.id).where(Farmer.user_id == user.id))
+        farmer = await get_farmer_for_user(db, user) if link.field_id is not None else None
+        farmer_id = farmer.id if farmer is not None else await db.scalar(select(Farmer.id).where(Farmer.user_id == user.id))
         if farmer_id is None:
             return
+        if link.field_id is not None:
+            await get_owned_field(db, farmer, link.field_id, lock=True, writable=True)
+            if link.crop_cycle_id is not None:
+                cycle = await db.scalar(
+                    select(FieldCropCycle.id).where(
+                        FieldCropCycle.id == link.crop_cycle_id, FieldCropCycle.field_id == link.field_id
+                    ).with_for_update()
+                )
+                if cycle is None:
+                    raise HTTPException(status_code=404, detail="Crop cycle not found")
         output = result.model_dump(mode="json")
         record = PredictionRecord(
             farmer_id=farmer_id,
@@ -100,6 +113,7 @@ async def record_prediction(
         db.add(record)
         await db.commit()
         response.headers[RECORD_HEADER] = str(record.id)
+        response.headers[HISTORY_STATUS_HEADER] = "saved"
     except Exception as error:
         # The type only: inputs and results stay out of logs.
         LOGGER.error("Prediction history was not saved (type=%s)", type(error).__name__)

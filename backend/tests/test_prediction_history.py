@@ -45,6 +45,7 @@ async def test_successful_prediction_is_recorded_with_exact_input(client, farmer
 
     response = await client.post(f"{API}/crop-recommendation?field_id={field_id}", json=INPUT, headers=owner)
     assert response.status_code == 200
+    assert response.headers["X-Prediction-History-Status"] == "saved"
     record_id = response.headers["X-Prediction-Record-Id"]
 
     record = (await client.get(f"{API}/predictions/{record_id}", headers=owner)).json()

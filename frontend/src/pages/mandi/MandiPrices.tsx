@@ -145,13 +145,14 @@ export default function MandiPrices(): React.ReactElement {
           <h2>Market snapshot</h2>
           <div className="stats-grid">
             {cards.map((card) => (
-              <div key={`${card.crop_slug}-${card.state}-${card.district}-${card.mandi_name}-${card.unit}`} className="stat-card mandi-card">
+              <div key={`${card.crop_slug}-${card.state}-${card.district}-${card.market_id ?? card.mandi_name}-${card.variety}-${card.unit}-${card.source}`} className="stat-card mandi-card">
                 <span className="stat-label">
                   {card.crop_name} · {card.state}
                   {card.district ? ` · ${card.district}` : ''}
                 </span>
                 <strong>₹{card.latest_modal}{card.unit ? ` / ${card.unit}` : ''}</strong>
                 <span className="meta-text">{[card.mandi_name, card.price_date].filter(Boolean).join(' · ')}</span>
+                <span className="meta-text">{card.variety || "Variety not stated"} · {card.source || "Unverified source"} · {card.import_run_id ? "Import recorded" : "No import record"}{card.is_stale ? " · Out of date" : ""}</span>
                 <span className="meta-text">
                   {card.change_percent !== null
                     ? `${card.change_percent >= 0.05 ? '+' : ''}${(Math.abs(card.change_percent) < 0.05 ? 0 : card.change_percent).toFixed(1)}% vs previous`
@@ -181,6 +182,8 @@ export default function MandiPrices(): React.ReactElement {
                   <th>Modal</th>
                   <th>Max</th>
                   <th>Unit</th>
+                  <th>Variety</th>
+                  <th>Provenance</th>
                 </tr>
               </thead>
               <tbody>
@@ -195,6 +198,8 @@ export default function MandiPrices(): React.ReactElement {
                     <td>₹{price.price_modal}</td>
                     <td>₹{price.price_max}</td>
                     <td>{price.unit ?? 'Not stated'}</td>
+                    <td>{price.variety || 'Not stated'}</td>
+                    <td>{price.source || 'Unverified source'} · {price.import_run_id ? 'Import recorded' : 'No import record'}{price.is_stale ? ' · Out of date' : ''}</td>
                   </tr>
                 ))}
               </tbody>

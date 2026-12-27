@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { getErrorMessage } from '../services/api';
+import { fieldService } from '../services/fieldService';
 import { mapService } from '../services/mapService';
 import type { FarmLocationCreatePayload, GeoJSONFeature } from '../types/map';
 
@@ -43,8 +44,9 @@ export function useMap() {
   );
 
   const updateFarm = useCallback(
-    async (farmId: string, payload: Partial<FarmLocationCreatePayload>) => {
-      const feature = await mapService.updateFarm(farmId, payload);
+    async (farmId: string, payload: Partial<FarmLocationCreatePayload> & { revision: number }) => {
+      const { geojson, ...changes } = payload;
+      const feature = await fieldService.updateField(farmId, { ...changes, ...(geojson ? { geometry: geojson.geometry } : {}) });
       await loadPage(page);
       return feature;
     },

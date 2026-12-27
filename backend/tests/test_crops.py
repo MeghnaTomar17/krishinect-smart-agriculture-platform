@@ -3,12 +3,14 @@
 import io
 import tempfile
 import uuid
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
 from PIL import Image
 
 from app.core.config import get_settings
+from tests.helpers import collect_paginated
 
 pytestmark = pytest.mark.asyncio
 
@@ -111,43 +113,45 @@ async def test_listing_state_transitions_are_bounded(client, farmer_auth):
     assert cannot_reopen.status_code == cannot_edit.status_code == 409
 
 
-async def test_browse_search_filter_pagination(client, farmer_auth):
+async def test_browse_search_filter_pagination(client, farmer_auth, marketplace_category_id):
     headers = farmer_auth["headers"]
-    category_id = farmer_auth["category_id"]
+    category_id = marketplace_category_id
 
-    for index, title in enumerate(["Alpha Wheat", "Beta Rice", "Gamma Wheat"]):
-        await client.post(
+    for title in ["Alpha Wheat", "Beta Rice", "Gamma Wheat"]:
+        created = await client.post(
             "/api/v1/crops/listings",
             headers=headers,
             json=listing_payload(category_id, title),
         )
+        assert created.status_code == 201
 
-    search_response = await client.get("/api/v1/crops/listings", params={"search": "Wheat"})
+    search_response = await client.get("/api/v1/crops/listings", params={"category_id": category_id, "search": "Wheat"})
     assert search_response.status_code == 200
     search_data = search_response.json()
-    assert search_data["total"] >= 2
+    assert search_data["total"] == 2
     assert all("Wheat" in item["title"] for item in search_data["items"])
 
     page_response = await client.get(
         "/api/v1/crops/listings",
-        params={"page": 1, "page_size": 1, "sort_by": "title", "sort_order": "asc"},
+        params={"category_id": category_id, "page": 1, "page_size": 1, "sort_by": "title", "sort_order": "asc"},
     )
     assert page_response.status_code == 200
     page_data = page_response.json()
     assert page_data["page_size"] == 1
-    assert page_data["pages"] >= 1
+    assert page_data["pages"] == 3
+    assert page_data["items"][0]["title"] == "Alpha Wheat"
 
     state_response = await client.get(
         "/api/v1/crops/listings",
-        params={"state": "Maharashtra", "min_price": "2000"},
+        params={"category_id": category_id, "state": "Maharashtra", "min_price": "2000", "unit": "quintal"},
     )
     assert state_response.status_code == 200
-    assert state_response.json()["total"] >= 1
+    assert state_response.json()["total"] == 3
 
 
-async def test_browse_combined_price_quantity_location_and_stable_pagination(client, farmer_auth):
+async def test_browse_combined_price_quantity_location_and_stable_pagination(client, farmer_auth, marketplace_category_id):
     headers = farmer_auth["headers"]
-    category_id = farmer_auth["category_id"]
+    category_id = marketplace_category_id
     for title, price, quantity in (
         ("Filter Alpha", "100.00", "5.00"),
         ("Filter Beta", "200.00", "15.00"),
@@ -165,6 +169,7 @@ async def test_browse_combined_price_quantity_location_and_stable_pagination(cli
             "category_id": category_id,
             "state": "Maharashtra",
             "district": "Pune",
+            "unit": "quintal",
             "min_price": "150",
             "max_price": "250",
             "min_quantity": "10",
@@ -181,31 +186,32 @@ async def test_browse_combined_price_quantity_location_and_stable_pagination(cli
 
     first = await client.get(
         "/api/v1/crops/listings",
-        params={"search": "Filter", "page": 1, "page_size": 1, "sort_by": "title", "sort_order": "asc"},
+        params={"category_id": category_id, "search": "Filter", "page": 1, "page_size": 1, "sort_by": "title", "sort_order": "asc"},
     )
     second = await client.get(
         "/api/v1/crops/listings",
-        params={"search": "Filter", "page": 2, "page_size": 1, "sort_by": "title", "sort_order": "asc"},
+        params={"category_id": category_id, "search": "Filter", "page": 2, "page_size": 1, "sort_by": "title", "sort_order": "asc"},
     )
     assert first.status_code == second.status_code == 200
     assert first.json()["items"][0]["title"] == "Filter Alpha"
     assert second.json()["items"][0]["title"] == "Filter Beta"
 
 
-async def test_my_listings_and_analytics(client, farmer_auth):
+async def test_my_listings_and_analytics(client, farmer_auth, marketplace_category_id):
     headers = farmer_auth["headers"]
-    category_id = farmer_auth["category_id"]
+    category_id = marketplace_category_id
 
-    await client.post(
+    draft = await client.post(
         "/api/v1/crops/listings",
         headers=headers,
         json=listing_payload(category_id, "Draft Listing", status="draft"),
     )
-    await client.post(
+    active = await client.post(
         "/api/v1/crops/listings",
         headers=headers,
         json=listing_payload(category_id, "Active Listing", status="active"),
     )
+    assert draft.status_code == active.status_code == 201
 
     mine_response = await client.get("/api/v1/crops/listings/mine", headers=headers)
     assert mine_response.status_code == 200
@@ -218,9 +224,11 @@ async def test_my_listings_and_analytics(client, farmer_auth):
     assert analytics["active_listings"] >= 1
     assert analytics["draft_listings"] >= 1
 
-    public_browse = await client.get("/api/v1/crops/listings", params={"status": "draft"})
+    public_browse = await client.get("/api/v1/crops/listings", params={"category_id": category_id, "status": "draft"})
     assert public_browse.status_code == 200
     assert all(item["status"] == "active" for item in public_browse.json()["items"])
+    assert public_browse.json()["total"] == 1
+    assert [item["id"] for item in public_browse.json()["items"]] == [active.json()["id"]]
 
 
 async def test_authorization_rules(client, farmer_auth, buyer_auth):
@@ -378,3 +386,68 @@ async def test_listing_image_replacement_requires_stored_file_and_preserves_uplo
     assert current.status_code == 200
     assert current.json()["image_url"] == second_image
     assert first_file.is_file() and second_file.is_file()
+
+
+async def test_unit_comparisons_and_archival_preserve_owner_history(
+    client, farmer_auth, buyer_auth, second_farmer_auth, marketplace_category_id
+):
+    headers = farmer_auth["headers"]
+    url = "/api/v1/crops/listings"
+    scope = {"category_id": marketplace_category_id}
+
+    # A different seller already has an active kg listing in the same category.
+    # Archiving our listing must not make the unrelated seller's listing disappear.
+    control_payload = listing_payload(marketplace_category_id, "Unrelated kg lot")
+    control_payload.update(unit="kg", quantity="20", price_per_unit="250")
+    control = await client.post(url, headers=second_farmer_auth["headers"], json=control_payload)
+    assert control.status_code == 201
+    control_id = control.json()["id"]
+
+    ids = {}
+    for unit in ("kg", "quintal"):
+        payload = listing_payload(marketplace_category_id, f"Unit {unit}")
+        payload.update(unit=unit, quantity="15", price_per_unit="200")
+        response = await client.post("/api/v1/crops/listings", headers=headers, json=payload)
+        assert response.status_code == 201
+        ids[unit] = response.json()["id"]
+    assert (await client.get(url, params={"min_price": 100})).status_code == 422
+    assert (await client.get(url, params={"sort_by": "price_per_unit"})).status_code == 422
+    matched = await client.get(url, params=scope | {"min_price": 100, "unit": "KG", "sort_by": "price_per_unit", "sort_order": "asc"})
+    assert matched.status_code == 200
+    assert matched.json()["total"] == 2
+    assert [row["id"] for row in matched.json()["items"]] == [ids["kg"], control_id]
+    quintal = await client.get(url, params=scope | {"unit": "quintal"})
+    assert quintal.status_code == 200
+    assert quintal.json()["total"] == 1
+    assert [row["id"] for row in quintal.json()["items"]] == [ids["quintal"]]
+    analytics_response = await client.get(url + "/analytics", headers=headers)
+    assert analytics_response.status_code == 200
+    analytics = analytics_response.json()
+    assert analytics["total_quantity_listed"] is None and analytics["average_price"] is None
+    by_unit = {row["unit"]: (Decimal(row["total_quantity"]), Decimal(row["average_price"])) for row in analytics["by_unit"]}
+    assert by_unit == {"kg": (Decimal("15"), Decimal("200")), "quintal": (Decimal("15"), Decimal("200"))}
+    assert analytics["total_listings"] == 2  # the unrelated seller is not included
+    global_kg_before = {row["id"] for row in await collect_paginated(client, url, params={"unit": "kg"})}
+    assert {ids["kg"], control_id} <= global_kg_before
+    assert ids["quintal"] not in global_kg_before
+    detail = url + "/" + ids["kg"]
+    assert (await client.get(detail)).status_code == 200
+    assert (await client.delete(detail, headers=buyer_auth["headers"])).status_code == 403
+    assert (await client.delete(detail, headers=second_farmer_auth["headers"])).status_code == 404
+    assert (await client.delete(detail, headers=headers)).status_code == 204
+    assert (await client.delete(detail, headers=headers)).status_code == 204
+    assert (await client.get(detail)).status_code == 404
+    assert (await client.get(detail, headers=headers)).json()["status"] == "archived"
+    assert (await client.get(detail, headers=buyer_auth["headers"])).status_code == 404
+    remaining = await client.get(url, params=scope | {"unit": "kg"})
+    assert remaining.status_code == 200
+    assert remaining.json()["total"] == 1
+    assert [row["id"] for row in remaining.json()["items"]] == [control_id]
+    removed = await client.get(url, params=scope | {"unit": "kg", "search": "Unit kg"})
+    assert removed.status_code == 200
+    assert removed.json()["total"] == 0 and removed.json()["items"] == []
+    assert (await client.get(url + "/" + control_id)).status_code == 200
+    assert (await client.get(url + "/" + ids["quintal"])).status_code == 200
+    global_kg_after = {row["id"] for row in await collect_paginated(client, url, params={"unit": "kg"})}
+    assert global_kg_after == global_kg_before - {ids["kg"]}
+    assert (await client.post("/api/v1/messages", headers=buyer_auth["headers"], json={"listing_id": ids["kg"], "body": "Available?"})).status_code == 404

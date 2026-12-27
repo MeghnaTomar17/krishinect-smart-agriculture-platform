@@ -189,7 +189,7 @@ class GisService:
             "properties": {
                 "id": str(farm.id),
                 "name": farm.name,
-                "area_hectares": farm.area_hectares,
+                "area_hectares": farm.area_sq_m / 10_000 if farm.area_sq_m is not None else farm.area_hectares,
                 "area_sq_m": farm.area_sq_m,
                 "farm_id": str(farm.farm_id) if farm.farm_id else None,
                 "revision": farm.revision,

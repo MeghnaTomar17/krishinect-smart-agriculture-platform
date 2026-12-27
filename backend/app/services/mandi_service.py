@@ -6,7 +6,7 @@ from decimal import Decimal
 
 from geoalchemy2 import Geography
 from geoalchemy2.shape import to_shape
-from sqlalchemy import cast, desc, func, or_, select
+from sqlalchemy import case, cast, desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -34,19 +34,43 @@ STALE_AFTER_DAYS = 7
 
 
 def _public_rows() -> list:
-    """Demonstration rows are never shown by a production deployment."""
+    """Only traceable, completed imports qualify as production price observations."""
 
     if get_settings().APP_ENV != "production":
         return []
-    return [or_(MandiPrice.source.is_(None), MandiPrice.source != DEMO_SOURCE)]
+    return [
+        MandiPrice.source.is_not(None),
+        func.trim(MandiPrice.source) != "",
+        MandiPrice.source != DEMO_SOURCE,
+        MandiPrice.market_id.is_not(None),
+        MandiPrice.unit.is_not(None),
+        func.trim(MandiPrice.unit) != "",
+        select(MandiImportRun.id).where(
+            MandiImportRun.id == MandiPrice.import_run_id,
+            MandiImportRun.source == MandiPrice.source,
+            MandiImportRun.finished_at.is_not(None),
+        ).correlate(MandiPrice).exists(),
+        select(MandiMarket.id).where(
+            MandiMarket.id == MandiPrice.market_id,
+            MandiMarket.source == MandiPrice.source,
+        ).correlate(MandiPrice).exists(),
+    ]
+
+
+def _series_key(record: MandiPrice) -> tuple:
+    market = record.market_id or (record.state, record.district, record.mandi_name)
+    return (record.crop_id, market, record.variety, record.unit, record.source)
 
 
 def _same_series(record: MandiPrice) -> list:
     return [
         MandiPrice.crop_id == record.crop_id,
-        MandiPrice.state == record.state,
-        MandiPrice.district.is_not_distinct_from(record.district),
-        MandiPrice.mandi_name.is_not_distinct_from(record.mandi_name),
+        MandiPrice.market_id.is_not_distinct_from(record.market_id),
+        *([] if record.market_id is not None else [
+            MandiPrice.state == record.state,
+            MandiPrice.district.is_not_distinct_from(record.district),
+            MandiPrice.mandi_name.is_not_distinct_from(record.mandi_name),
+        ]),
         MandiPrice.variety == record.variety,
         MandiPrice.unit.is_not_distinct_from(record.unit),
         MandiPrice.source.is_not_distinct_from(record.source),
@@ -101,15 +125,15 @@ class MandiService:
 
     async def get_filter_options(self, db: AsyncSession) -> MandiFilterOptions:
         states_result = await db.execute(
-            select(MandiPrice.state).distinct().order_by(MandiPrice.state.asc())
+            select(MandiPrice.state).where(*_public_rows()).distinct().order_by(MandiPrice.state.asc())
         )
         districts_result = await db.execute(
             select(MandiPrice.district)
-            .where(MandiPrice.district.is_not(None))
+            .where(MandiPrice.district.is_not(None), *_public_rows())
             .distinct()
             .order_by(MandiPrice.district.asc())
         )
-        crops_result = await db.execute(select(CropCategory).order_by(CropCategory.name.asc()))
+        crops_result = await db.execute(select(CropCategory).where(select(MandiPrice.id).where(MandiPrice.crop_id == CropCategory.id, *_public_rows()).exists()).order_by(CropCategory.name.asc()))
         return MandiFilterOptions(
             states=[row[0] for row in states_result.all()],
             districts=[row[0] for row in districts_result.all() if row[0]],
@@ -142,20 +166,20 @@ class MandiService:
             filters.append(MandiPrice.unit == unit)
 
         records = (
-            await db.execute(select(MandiPrice).where(*filters).order_by(MandiPrice.price_date.asc()))
+            await db.execute(select(MandiPrice).where(*filters).order_by(MandiPrice.price_date.asc(), MandiPrice.id.asc()))
         ).scalars().all()
-
-        def key(record):
-            return (record.district, record.mandi_name, record.variety, record.unit, record.source)
 
         # A trend never mixes markets, varieties or units: use the most recently observed series.
         series = None
-        series_count = len({key(record) for record in records})
+        series_count = len({_series_key(record) for record in records})
         if records:
-            latest = key(records[-1])
-            records = [record for record in records if key(record) == latest]
+            latest = _series_key(records[-1])
+            # Legacy schemas may contain duplicate dates; retain the stable latest UUID.
+            by_date = {record.price_date: record for record in records if _series_key(record) == latest}
+            records = list(by_date.values())
             newest = records[-1]
             series = MandiSeries(
+                market_id=newest.market_id,
                 mandi_name=newest.mandi_name,
                 variety=newest.variety or None,
                 unit=newest.unit,
@@ -186,31 +210,39 @@ class MandiService:
         state: str | None,
         limit: int,
     ) -> list[MandiDashboardCard]:
-        query = (
-            select(MandiPrice)
-            .options(selectinload(MandiPrice.crop))
-            .where(*_public_rows())
-            .order_by(desc(MandiPrice.price_date), MandiPrice.id)
+        # Rank within the same exact identity before limiting the number of cards.
+        # Older unlinked rows use their location text only in non-production contexts.
+        series_columns = (
+            MandiPrice.crop_id, MandiPrice.market_id, MandiPrice.variety, MandiPrice.unit, MandiPrice.source,
+            *[case((MandiPrice.market_id.is_(None), column)) for column in
+              (MandiPrice.state, MandiPrice.district, MandiPrice.mandi_name)],
         )
+        ranked = select(
+            MandiPrice.id,
+            func.row_number().over(
+                partition_by=series_columns,
+                order_by=(MandiPrice.price_date.desc(), MandiPrice.id.desc()),
+            ).label("position"),
+        ).where(*_public_rows())
         if state:
-            query = query.where(MandiPrice.state.ilike(state.strip()))
-
-        records = (await db.execute(query.limit(limit * 10))).scalars().unique().all()
+            ranked = ranked.where(MandiPrice.state.ilike(state.strip()))
+        ranked = ranked.subquery()
+        query = (
+            select(MandiPrice).join(ranked, MandiPrice.id == ranked.c.id)
+            .options(selectinload(MandiPrice.crop)).where(ranked.c.position == 1)
+            .order_by(MandiPrice.price_date.desc(), MandiPrice.id.desc()).limit(limit)
+        )
+        records = (await db.execute(query)).scalars().unique().all()
         cards: list[MandiDashboardCard] = []
-        seen: set[tuple] = set()
 
         for record in records:
             if record.crop is None:
                 continue
-            key = (record.crop.slug, record.district, record.state, record.mandi_name, record.variety, record.unit)
-            if key in seen:
-                continue
-            seen.add(key)
 
             previous = await db.scalar(
                 select(MandiPrice.price_modal)
-                .where(*_same_series(record), MandiPrice.price_date < record.price_date)
-                .order_by(desc(MandiPrice.price_date))
+                .where(*_same_series(record), *_public_rows(), MandiPrice.price_date < record.price_date)
+                .order_by(desc(MandiPrice.price_date), MandiPrice.id.desc())
                 .limit(1)
             )
             change_percent = None
@@ -227,6 +259,9 @@ class MandiService:
                     previous_modal=previous,
                     change_percent=change_percent,
                     price_date=record.price_date,
+                    market_id=record.market_id,
+                    variety=record.variety or None,
+                    import_run_id=record.import_run_id,
                     mandi_name=record.mandi_name,
                     unit=record.unit,
                     source=record.source,
@@ -254,17 +289,18 @@ class MandiService:
         query = select(MandiMarket, distance).where(func.ST_DWithin(point, origin, radius_km * 1000))
         if get_settings().APP_ENV == "production":
             query = query.where(MandiMarket.source != DEMO_SOURCE)
-        if crop_id is not None:
+        if crop_id is not None or get_settings().APP_ENV == "production":
             query = query.where(
                 select(MandiPrice.id)
-                .where(MandiPrice.market_id == MandiMarket.id, MandiPrice.crop_id == crop_id)
+                .where(MandiPrice.market_id == MandiMarket.id, *_public_rows(),
+                       *([MandiPrice.crop_id == crop_id] if crop_id is not None else []))
                 .exists()
             )
         rows = (await db.execute(query.order_by(distance, MandiMarket.id).limit(limit))).all()
         results = []
         for market, metres in rows:
             prices = select(MandiPrice).options(selectinload(MandiPrice.crop)).where(
-                MandiPrice.market_id == market.id
+                MandiPrice.market_id == market.id, *_public_rows()
             )
             if crop_id is not None:
                 prices = prices.where(MandiPrice.crop_id == crop_id)
@@ -292,7 +328,7 @@ class MandiService:
             select(
                 MandiImportRun.id,
                 func.row_number()
-                .over(partition_by=MandiImportRun.source, order_by=MandiImportRun.created_at.desc())
+                .over(partition_by=MandiImportRun.source, order_by=(MandiImportRun.created_at.desc(), MandiImportRun.id.desc()))
                 .label("position"),
             )
             .where(MandiImportRun.finished_at.is_not(None))

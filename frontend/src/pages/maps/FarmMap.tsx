@@ -35,6 +35,7 @@ function centerFromFeature(farm: GeoJSONFeature): [number, number] | null {
 export default function FarmMap(): React.ReactElement {
   const { farms, loading, error, page, pages, total, refresh, setPage, createFarm, updateFarm, deleteFarm, importFarms } = useMap();
   const [editingFarmId, setEditingFarmId] = useState<string | null>(null);
+  const [editingRevision, setEditingRevision] = useState<number | null>(null);
   const [name, setName] = useState('');
   const [areaHectares, setAreaHectares] = useState('');
   const [selectedPosition, setSelectedPosition] = useState<[number, number] | null>(null);
@@ -93,6 +94,7 @@ export default function FarmMap(): React.ReactElement {
 
   const resetForm = () => {
     setEditingFarmId(null);
+    setEditingRevision(null);
     setName('');
     setAreaHectares('');
     setSelectedPosition(null);
@@ -107,6 +109,7 @@ export default function FarmMap(): React.ReactElement {
 
   const handleEdit = (farm: GeoJSONFeature) => {
     setEditingFarmId(farm.properties.id);
+    setEditingRevision(farm.properties.revision ?? null);
     setSelectedFarmId(farm.properties.id);
     setName(farm.properties.name);
     setGeometryMode(farm.geometry.type === 'Point' ? 'Point' : 'Polygon');
@@ -170,7 +173,8 @@ export default function FarmMap(): React.ReactElement {
       const geojson = geojsonGeometry ? { type: 'Feature' as const, geometry: geojsonGeometry, properties: {} } : undefined;
 
       if (editingFarmId) {
-        await updateFarm(editingFarmId, { ...payload, ...(geojson ? { geojson } : {}) });
+        if (editingRevision === null) throw new Error("Field revision is unavailable. Reload and try again.");
+        await updateFarm(editingFarmId, { ...payload, revision: editingRevision, ...(geojson ? { geojson } : {}) });
         setMessage('Field updated.');
       } else {
         if (!geojson) throw new Error('Choose a point or draw a field boundary before saving.');

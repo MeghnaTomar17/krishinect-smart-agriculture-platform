@@ -43,6 +43,7 @@ async def browse_listings(
     max_price: Decimal | None = Query(default=None, ge=0),
     min_quantity: Decimal | None = Query(default=None, ge=0),
     max_quantity: Decimal | None = Query(default=None, ge=0),
+    unit: str | None = Query(default=None, max_length=32),
     sort_by: ListingSortField = ListingSortField.CREATED_AT,
     sort_order: SortOrder = SortOrder.DESC,
     latitude: float | None = Query(default=None, ge=-90, le=90),
@@ -61,6 +62,7 @@ async def browse_listings(
         max_price=max_price,
         min_quantity=min_quantity,
         max_quantity=max_quantity,
+        unit=unit,
         sort_by=sort_by,
         sort_order=sort_order,
         latitude=latitude,
@@ -77,6 +79,7 @@ async def list_my_listings(
     page_size: int = Query(default=DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE),
     status_filter: ListingStatus | None = Query(default=None, alias="status"),
     search: str | None = Query(default=None, max_length=255),
+    unit: str | None = Query(default=None, max_length=32),
     sort_by: ListingSortField = ListingSortField.CREATED_AT,
     sort_order: SortOrder = SortOrder.DESC,
 ) -> PaginatedResponse[CropListingRead]:
@@ -87,6 +90,7 @@ async def list_my_listings(
         page_size=page_size,
         status_filter=status_filter,
         search=search,
+        unit=unit,
         sort_by=sort_by,
         sort_order=sort_order,
     )

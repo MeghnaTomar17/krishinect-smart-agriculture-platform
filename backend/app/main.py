@@ -55,7 +55,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
-    expose_headers=["X-Has-More", "X-Next-Before-Created-At", "X-Next-Before-Id", "X-Prediction-Record-Id"],
+    expose_headers=["X-Has-More", "X-Next-Before-Created-At", "X-Next-Before-Id", "X-Prediction-Record-Id", "X-Prediction-History-Status"],
 )
 
 

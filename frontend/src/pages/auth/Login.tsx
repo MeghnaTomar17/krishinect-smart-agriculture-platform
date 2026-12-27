@@ -60,6 +60,7 @@ export default function Login(): React.ReactElement {
           {submitting ? 'Signing in' : 'Sign in'}
         </Button>
       </form>
+      <p className="auth-footer"><Link to="/marketplace">Browse marketplace without signing in</Link></p>
       <p className="auth-footer"><Link to="/forgot-password">Forgot your password?</Link></p>
       <p className="auth-footer"><Link to="/check-email">Need an email verification link?</Link></p>
       <p className="auth-footer">New to KrishiNect? <Link to="/register">Create an account</Link></p>

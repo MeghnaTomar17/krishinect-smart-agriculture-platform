@@ -31,8 +31,8 @@ export function FieldContextSelect({ value, onChange, disabled }: { value: strin
   );
 }
 
-export function SavedNotice({ fieldId, recordId }: { fieldId: string; recordId?: string }): React.ReactElement | null {
-  if (!recordId) return null;
+export function SavedNotice({ fieldId, recordId, historyStatus }: { fieldId: string; recordId?: string; historyStatus?: string }): React.ReactElement | null {
+  if (!recordId || historyStatus === "not_saved") return <p className="notice" role="status">{historyStatus === "not_saved" ? "Prediction completed, but was not saved to history." : "Prediction completed, but saving to history could not be confirmed."}</p>;
   return (
     <p className="form-success" role="status">
       Saved to your prediction history.{' '}

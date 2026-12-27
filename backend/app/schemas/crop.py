@@ -163,13 +163,20 @@ class CropListingRead(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class ListingUnitAnalytics(BaseModel):
+    unit: str
+    total_quantity: Decimal
+    average_price: Decimal
+
+
 class ListingAnalyticsRead(BaseModel):
     total_listings: int
     active_listings: int
     draft_listings: int
     sold_listings: int
-    total_quantity_listed: Decimal
+    total_quantity_listed: Decimal | None
     average_price: Decimal | None
+    by_unit: list[ListingUnitAnalytics] = Field(default_factory=list)
 
 
 class ImageUploadResponse(BaseModel):

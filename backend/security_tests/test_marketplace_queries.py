@@ -31,6 +31,7 @@ def test_browse_query_limits_public_feed_to_active_with_location_and_ranges() ->
             max_price=Decimal("100"),
             min_quantity=Decimal("2"),
             max_quantity=Decimal("20"),
+            unit=" KG ",
             sort_by=ListingSortField.PRICE,
             sort_order=SortOrder.ASC,
         )
@@ -49,3 +50,4 @@ def test_browse_query_limits_public_feed_to_active_with_location_and_ranges() ->
     assert "crop_listings.quantity >=" in page_sql
     assert "crop_listings.quantity <=" in page_sql
     assert "crop_listings.id ASC" in page_sql
+    assert "lower(trim(crop_listings.unit)) = 'kg'" in page_sql

@@ -188,3 +188,19 @@ async def test_database_rejects_cross_owner_farm_link(client, farmer_auth, secon
                 text("UPDATE farm_locations SET farm_id = :farm WHERE id = :field"),
                 {"farm": farm_id, "field": field_id},
             )
+
+
+@pytest.mark.asyncio
+async def test_legacy_polygon_area_consistent_in_field_map_and_analytics(client, farmer_auth, isolated_test_session):
+    headers = farmer_auth["headers"]
+    field = await _create_field(client, headers)
+    await isolated_test_session.execute(text("UPDATE farm_locations SET area_hectares = 999 WHERE id = :id"), {"id": uuid.UUID(field["id"])})
+    await isolated_test_session.commit()
+    isolated_test_session.expire_all()
+    expected = field["area_sq_m"] / 10_000
+    canonical = (await client.get(f"{API}/fields/{field['id']}", headers=headers)).json()
+    legacy = (await client.get(f"{API}/maps/farms/{field['id']}", headers=headers)).json()
+    analytics = (await client.get(f"{API}/analytics/farmer", headers=headers)).json()
+    assert canonical["area_hectares"] == pytest.approx(expected)
+    assert legacy["properties"]["area_hectares"] == pytest.approx(expected)
+    assert analytics["farm_area_hectares"] == pytest.approx(expected)

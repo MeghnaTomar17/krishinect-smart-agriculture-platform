@@ -6,7 +6,7 @@ import pytest
 
 from app.services.admin_cli import promote
 from app.services.knowledge_service import ingest
-from tests.helpers import square
+from tests.helpers import collect_paginated, square
 
 API = "/api/v1"
 
@@ -22,49 +22,82 @@ async def admin_headers(client, second_farmer_auth, isolated_test_session):
 
 
 @pytest.mark.asyncio
-async def test_admin_routes_are_guarded_and_audited(client, farmer_auth, buyer_auth, admin_headers):
+async def test_admin_routes_are_guarded_and_audited(client, farmer_auth, buyer_auth, admin_headers, marketplace_category_id):
     farmer, buyer = farmer_auth["headers"], buyer_auth["headers"]
     for headers, expected in ((farmer, 403), (buyer, 403), ({}, 401)):
         for path in ("overview", "users", "listings", "reports", "audit"):
             assert (await client.get(f"{API}/admin/{path}", headers=headers)).status_code == expected
 
-    listing = (
-        await client.post(
-            f"{API}/crops/listings",
-            json={"category_id": farmer_auth["category_id"], "title": "Wheat lot", "price_per_unit": "10",
-                  "quantity": "5", "unit": "kg", "status": "active"},
-            headers=farmer,
-        )
-    ).json()
+    admin_profile = await client.get(f"{API}/users/me", headers=admin_headers)
+    assert admin_profile.status_code == 200
+    admin_id = admin_profile.json()["id"]
+    public_url = f"{API}/crops/listings"
+    payload = {"category_id": marketplace_category_id, "price_per_unit": "10",
+               "quantity": "5", "unit": "kg", "status": "active"}
+
+    # Unrelated public listing and open moderation report exist before the target.
+    control_response = await client.post(public_url, json=payload | {"title": "Unrelated wheat lot"}, headers=farmer)
+    assert control_response.status_code == 201
+    control_id = control_response.json()["id"]
+    assert (await client.post(f"{API}/reports", json={"listing_id": control_id, "reason": "Unrelated report"}, headers=buyer)).status_code == 204
+
+    created = await client.post(public_url, json=payload | {"title": "Wheat lot"}, headers=farmer)
+    assert created.status_code == 201
+    listing = created.json()
     report = {"listing_id": listing["id"], "reason": "Looks misleading"}
     assert (await client.post(f"{API}/reports", json=report, headers=buyer)).status_code == 204
-    open_reports = (await client.get(f"{API}/admin/reports?status=open", headers=admin_headers)).json()
-    assert open_reports["total"] == 1
+    open_reports = await collect_paginated(client, f"{API}/admin/reports", params={"status": "open"}, headers=admin_headers)
+    matching = [item for item in open_reports if item["listing_id"] == listing["id"]]
+    controls = [item for item in open_reports if item["listing_id"] == control_id]
+    assert len(matching) == len(controls) == 1
+    assert matching[0]["reason"] == "Looks misleading"
+    report_id = matching[0]["id"]
+    control_report_id = controls[0]["id"]
+    before = {item["id"] for item in await collect_paginated(client, public_url)}
+    assert {listing["id"], control_id} <= before
 
     hide = f"{API}/admin/listings/{listing['id']}/hide"
     assert (await client.post(hide, json={"reason": "Confirmed"}, headers=admin_headers)).status_code == 200
-    assert (await client.get(f"{API}/crops/listings")).json()["total"] == 0
+    after = {item["id"] for item in await collect_paginated(client, public_url)}
+    assert after == before - {listing["id"]}
+    scoped = await client.get(public_url, params={"category_id": marketplace_category_id})
+    assert scoped.status_code == 200
+    assert scoped.json()["total"] == 1
+    assert [item["id"] for item in scoped.json()["items"]] == [control_id]
+    assert (await client.get(f"{public_url}/{listing['id']}")).status_code == 404
     assert (await client.get(f"{API}/crops/listings/{listing['id']}", headers=buyer)).status_code == 404
     owner_view = await client.get(f"{API}/crops/listings/{listing['id']}", headers=farmer)
+    assert owner_view.status_code == 200
     assert owner_view.json()["hidden_reason"] == "Confirmed"
+    assert (await client.get(f"{public_url}/{control_id}", headers=buyer)).status_code == 200
 
-    resolve = f"{API}/admin/reports/{open_reports['items'][0]['id']}/resolve"
+    resolve = f"{API}/admin/reports/{report_id}/resolve"
     body = {"status": "resolved", "note": "Listing hidden"}
     assert (await client.post(resolve, json=body, headers=admin_headers)).status_code == 200
     assert (await client.post(resolve, json=body, headers=admin_headers)).status_code == 409
-    actions = [item["action"] for item in (await client.get(f"{API}/admin/audit", headers=admin_headers)).json()["items"]]
-    assert sorted(actions) == ["listing.hide", "report.resolved"]
+    remaining_reports = await collect_paginated(client, f"{API}/admin/reports", params={"status": "open"}, headers=admin_headers)
+    assert {item["id"] for item in remaining_reports} == {item["id"] for item in open_reports} - {report_id}
+    assert control_report_id in {item["id"] for item in remaining_reports}
+    audit = await collect_paginated(client, f"{API}/admin/audit", headers=admin_headers)
+    events = [item for item in audit if item["actor_id"] == admin_id]
+    assert sorted((item["action"], item["target_type"], item["target_id"]) for item in events) == [
+        ("listing.hide", "listing", listing["id"]), ("report.resolved", "report", report_id)
+    ]
 
 
 @pytest.mark.asyncio
 async def test_suspension_ends_sessions_and_spares_admins(client, farmer_auth, admin_headers):
-    users = (await client.get(f"{API}/admin/users?search={farmer_auth['email']}", headers=admin_headers)).json()
-    target = users["items"][0]["id"]
+    users = await collect_paginated(client, f"{API}/admin/users", params={"search": farmer_auth["email"]}, headers=admin_headers)
+    matches = [item for item in users if item["email"] == farmer_auth["email"]]
+    assert len(matches) == 1 and matches[0]["role"] == "farmer"
+    target = matches[0]["id"]
     reason = {"reason": "Policy breach"}
     assert (await client.post(f"{API}/admin/users/{target}/suspend", json=reason, headers=admin_headers)).status_code == 200
     assert (await client.get(f"{API}/fields", headers=farmer_auth["headers"])).status_code == 401
-    admins = (await client.get(f"{API}/admin/users?page_size=100", headers=admin_headers)).json()["items"]
-    admin_id = next(item["id"] for item in admins if item["role"] == "admin")
+    # Never attempt to suspend a pre-existing administrator selected from a global list.
+    admin_profile = await client.get(f"{API}/users/me", headers=admin_headers)
+    assert admin_profile.status_code == 200 and admin_profile.json()["role"] == "admin"
+    admin_id = admin_profile.json()["id"]
     self_suspend = await client.post(f"{API}/admin/users/{admin_id}/suspend", json=reason, headers=admin_headers)
     assert self_suspend.status_code == 409
     missing = await client.post(f"{API}/admin/users/{uuid.uuid4()}/suspend", json=reason, headers=admin_headers)

@@ -47,7 +47,7 @@ function getUserMessage(error: unknown): string {
 
 export default function CropRecommendation(): React.ReactElement {
   const [values, setValues] = useState<FormValues>(initialValues);
-  const [result, setResult] = useState<(CropRecommendationResponse & { record_id?: string }) | null>(null);
+  const [result, setResult] = useState<(CropRecommendationResponse & { record_id?: string; history_status?: string }) | null>(null);
   const [searchParams] = useSearchParams();
   const [fieldId, setFieldId] = useState(searchParams.get('field_id') ?? '');
   const [error, setError] = useState('');
@@ -139,7 +139,7 @@ export default function CropRecommendation(): React.ReactElement {
 
         {result ? (
           <div className="recommendation-result" aria-live="polite">
-            <SavedNotice fieldId={fieldId} recordId={result.record_id} />
+            <SavedNotice fieldId={fieldId} recordId={result.record_id} historyStatus={result.history_status} />
             <article className="recommendation-hero">
               <span className="recommendation-icon" aria-hidden="true">🌾</span>
               <p className="eyebrow">Recommended crop</p>

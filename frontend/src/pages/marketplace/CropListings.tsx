@@ -14,6 +14,7 @@ export default function CropListings(): React.ReactElement {
   const [categoryId, setCategoryId] = useState('');
   const [state, setState] = useState('');
   const [district, setDistrict] = useState('');
+  const [unit, setUnit] = useState('');
   const [minPrice, setMinPrice] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
   const [minQuantity, setMinQuantity] = useState('');
@@ -42,10 +43,11 @@ export default function CropListings(): React.ReactElement {
           category_id: categoryId || undefined,
           state: state || undefined,
           district: district || undefined,
-          min_price: minPrice || undefined,
-          max_price: maxPrice || undefined,
-          min_quantity: minQuantity || undefined,
-          max_quantity: maxQuantity || undefined,
+          unit: unit.trim() || undefined,
+          min_price: unit.trim() ? minPrice || undefined : undefined,
+          max_price: unit.trim() ? maxPrice || undefined : undefined,
+          min_quantity: unit.trim() ? minQuantity || undefined : undefined,
+          max_quantity: unit.trim() ? maxQuantity || undefined : undefined,
           sort_by: sortBy === 'distance' && !hasOrigin ? 'created_at' : sortBy,
           sort_order: sortBy === 'distance' ? 'asc' : sortOrder,
           ...(hasOrigin ? { ...origin, radius_km: radius || undefined } : {}),
@@ -64,7 +66,7 @@ export default function CropListings(): React.ReactElement {
     } finally {
       setLoading(false);
     }
-  }, [page, search, categoryId, state, district, minPrice, maxPrice, minQuantity, maxQuantity, sortBy, sortOrder, origin, radius, hasOrigin]);
+  }, [page, search, categoryId, state, district, unit, minPrice, maxPrice, minQuantity, maxQuantity, sortBy, sortOrder, origin, radius, hasOrigin]);
 
   useEffect(() => {
     void loadListings();
@@ -129,20 +131,27 @@ export default function CropListings(): React.ReactElement {
           <input id="listing-district" type="text" value={district} onChange={(e) => { setPage(1); setDistrict(e.target.value); }} />
         </label>
         <label>
+          Comparison unit (required for price and quantity filters)
+          <input value={unit} maxLength={32} placeholder="e.g. kg, quintal" onChange={(e) => {
+            setPage(1); setUnit(e.target.value);
+            if (!e.target.value.trim()) { setMinPrice(''); setMaxPrice(''); setMinQuantity(''); setMaxQuantity(''); if (sortBy === 'price_per_unit') setSortBy('created_at'); }
+          }} />
+        </label>
+        <label>
           Minimum price (₹ / unit)
-          <input id="listing-min-price" type="number" min="0" step="0.01" value={minPrice} onChange={(e) => { setPage(1); setMinPrice(e.target.value); }} />
+          <input disabled={!unit.trim()} id="listing-min-price" type="number" min="0" step="0.01" value={minPrice} onChange={(e) => { setPage(1); setMinPrice(e.target.value); }} />
         </label>
         <label>
           Maximum price (₹ / unit)
-          <input id="listing-max-price" type="number" min="0" step="0.01" value={maxPrice} onChange={(e) => { setPage(1); setMaxPrice(e.target.value); }} />
+          <input disabled={!unit.trim()} id="listing-max-price" type="number" min="0" step="0.01" value={maxPrice} onChange={(e) => { setPage(1); setMaxPrice(e.target.value); }} />
         </label>
         <label>
           Minimum available quantity
-          <input id="listing-min-quantity" type="number" min="0" step="0.01" value={minQuantity} onChange={(e) => { setPage(1); setMinQuantity(e.target.value); }} />
+          <input disabled={!unit.trim()} id="listing-min-quantity" type="number" min="0" step="0.01" value={minQuantity} onChange={(e) => { setPage(1); setMinQuantity(e.target.value); }} />
         </label>
         <label>
           Maximum available quantity
-          <input id="listing-max-quantity" type="number" min="0" step="0.01" value={maxQuantity} onChange={(e) => { setPage(1); setMaxQuantity(e.target.value); }} />
+          <input disabled={!unit.trim()} id="listing-max-quantity" type="number" min="0" step="0.01" value={maxQuantity} onChange={(e) => { setPage(1); setMaxQuantity(e.target.value); }} />
         </label>
         <div className="filter-field">
           <label htmlFor="listing-sort">Sort by</label>
@@ -152,7 +161,7 @@ export default function CropListings(): React.ReactElement {
             onChange={(e) => { setPage(1); setSortBy(e.target.value as ListingSortField); }}
           >
             <option value="created_at">Newest</option>
-            <option value="price_per_unit">Price</option>
+            <option value="price_per_unit" disabled={!unit.trim()}>Price (same unit)</option>
             <option value="title">Title</option>
             {hasOrigin && <option value="distance">Nearest</option>}
           </select>

@@ -1,15 +1,26 @@
 """Mandi price query and response DTOs."""
 
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, computed_field, field_validator
 
 from app.schemas.crop import CropCategoryRead
 
 
-class MandiPriceRead(BaseModel):
+class MandiRecordProvenance(BaseModel):
+    source: str | None = None
+    import_run_id: uuid.UUID | None = None
+    price_date: date
+
+    @computed_field
+    @property
+    def is_stale(self) -> bool:
+        return self.price_date < date.today() - timedelta(days=7)
+
+
+class MandiPriceRead(MandiRecordProvenance):
     id: uuid.UUID
     crop_id: uuid.UUID
     state: str
@@ -49,6 +60,7 @@ class MandiTrendPoint(BaseModel):
 class MandiSeries(BaseModel):
     """The single market, variety, unit and source a trend is drawn from."""
 
+    market_id: uuid.UUID | None = None
     mandi_name: str | None
     variety: str | None
     unit: str | None
@@ -64,7 +76,7 @@ class MandiTrendRead(BaseModel):
     series_count: int = 0
 
 
-class MandiDashboardCard(BaseModel):
+class MandiDashboardCard(MandiRecordProvenance):
     crop_name: str
     crop_slug: str
     state: str
@@ -73,6 +85,8 @@ class MandiDashboardCard(BaseModel):
     previous_modal: Decimal | None
     change_percent: float | None
     price_date: date
+    market_id: uuid.UUID | None = None
+    variety: str | None = None
     mandi_name: str | None = None
     unit: str | None = None
     source: str | None = None

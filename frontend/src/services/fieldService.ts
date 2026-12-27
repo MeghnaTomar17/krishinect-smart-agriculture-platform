@@ -41,7 +41,7 @@ export const fieldService = {
     const { data } = await api.get<Field>(`${BASE}/fields/${fieldId}`);
     return data;
   },
-  async updateField(fieldId: string, payload: { revision: number; name?: string; farm_id?: string | null; notes?: string | null }): Promise<Field> {
+  async updateField(fieldId: string, payload: { revision: number; name?: string; farm_id?: string | null; notes?: string | null; geometry?: Field['geometry']; area_hectares?: number | null }): Promise<Field> {
     const { data } = await api.patch<Field>(`${BASE}/fields/${fieldId}`, payload);
     return data;
   },

@@ -68,6 +68,7 @@ export default function ListingCard({
               </button>
             ) : null
           )}
+          {manageMode && onStatusChange && listing.status === 'draft' && <button type="button" onClick={() => onStatusChange(listing.id, 'archived')}>Archive draft</button>}
           {manageMode && onStatusChange && listing.status === 'active' && (
             <>
               <button type="button" onClick={() => onStatusChange(listing.id, 'sold')}>

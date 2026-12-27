@@ -75,7 +75,7 @@ def apply_migrations() -> None:
 
 @pytest.fixture
 async def isolated_test_session():
-    """Use a per-loop, non-pooled engine and rollback every test transaction."""
+    """Roll back this test's writes; previously committed records remain visible."""
     engine = create_async_engine(get_settings().DATABASE_URL, poolclass=NullPool)
     connection = None
     transaction = None
@@ -124,6 +124,23 @@ async def seeded_db(isolated_test_session: AsyncSession):
     categories = await seed_categories(isolated_test_session)
     await seed_mandi_prices(isolated_test_session)
     return isolated_test_session, categories
+
+
+@pytest.fixture
+async def marketplace_category_id(isolated_test_session: AsyncSession):
+    """An empty, unique catalogue scope inside the existing rollback transaction.
+
+    Public feeds are intentionally global by default. Tests requiring an exact
+    result set must opt into this category, not clear the owner's catalogue.
+    """
+    from app.models.crop_category import CropCategory
+
+    marker = uuid.uuid4().hex
+    category = CropCategory(name=f"Integration {marker}", slug=f"integration-{marker}")
+    isolated_test_session.add(category)
+    # Release only the session savepoint, not the fixture's outer transaction.
+    await isolated_test_session.commit()
+    return str(category.id)
 
 
 @pytest.fixture

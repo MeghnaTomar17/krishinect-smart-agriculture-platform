@@ -43,7 +43,7 @@ def field_to_read(field: FarmLocation) -> FieldRead:
         notes=field.notes,
         geometry=geometry,
         area_sq_m=field.area_sq_m,
-        area_hectares=field.area_hectares,
+        area_hectares=(field.area_sq_m / 10_000 if field.area_sq_m is not None else field.area_hectares),
         area_source=source,
         revision=field.revision,
         created_at=field.created_at,
