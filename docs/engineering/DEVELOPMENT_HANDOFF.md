@@ -169,3 +169,118 @@ UX execution: apply UI-01/02 contrast and UI-03 independent sidebar scroll as re
 ## Platform branch state - 27 December 2026
 
 Work continues on `claude/r02-platform-development` on a separate machine. The 127.0.0.1:55433 instance above belongs to the owner's machine and is not available there. [R02_1_CONTRACT_REVIEW.md](R02_1_CONTRACT_REVIEW.md) is the current proposal; do not apply schema or geometry changes before it is approved. The branch is local and not pushed.
+
+## Post-Claude merged platform stabilization - 27 December 2026 IST
+
+Supersedes older branch-state and next-task notes: main at 741f2b5 contains Claude's merged platform work. A02-A09 remediation implemented in working tree; see POST_CLAUDE_INTEGRATION_AUDIT.md section 11 for precise contracts, limitations, changed path evidence and acceptance matrix. 113 warning-strict security and 60 frontend tests passed; TypeScript/lint/build pass; 95 integration tests collected, not executed here. No database access, Git write or ML artifact changes. Existing original 92 cases retained; three additional DB cases. Owner must run exact section 7 PowerShell twice on the verified isolated 55433 target, then real farmer/buyer/visitor checks in section 11. Share sanitized actual failures and counts; no G1 current signoff yet. Do not start M05/M06 or full redesign or push.
+
+### Scoped manual commit preparation
+
+Use the repository root. Latest owner smoke evidence reviewed and recorded in POST_CLAUDE_BROWSER_ACCEPTANCE.md section 4; unreported individual PC assertions remain open. The stabilization commits may proceed without falsely accepting those assertions. The following paths are scoped; review the staged names and full diff before each commit. No credentials, model files, datasets, runtime uploads or generated frontend files. Do not execute a commit if the corresponding review or validation fails.
+
+**Commit 1 - warning-strict test lifecycle:**
+
+```powershell
+Set-Location -LiteralPath 'D:\projects-personal\krishinect-smart-agriculture-platform'
+if ((git branch --show-current) -ne 'main' -or (git rev-parse --short HEAD) -ne '741f2b5') { throw 'Unexpected baseline; review before proceeding' }
+git status --short --branch
+git diff --cached --name-only
+if (@(git diff --cached --name-only).Count -ne 0) { throw 'Index is not empty' }
+git add -- backend/security_tests/test_message_pagination.py backend/security_tests/test_recommendation_authorization.py backend/security_tests/test_upload_validation.py
+if ($LASTEXITCODE -ne 0) { throw 'Staging failed' }
+git diff --cached --name-only
+git diff --cached --check
+if ($LASTEXITCODE -ne 0) { throw 'Staged whitespace failure' }
+git diff --cached --stat
+git diff --cached
+# Review; only then:
+git commit -m "test(security): close upload resources and modernize HTTP lifecycle tests"
+if ($LASTEXITCODE -ne 0) { throw 'Commit failed' }
+```
+
+**Commit 2 - platform defects and regression coverage:**
+
+```powershell
+if (@(git diff --cached --name-only).Count -ne 0) { throw 'Index is not empty' }
+git add -- backend/app/core/errors.py backend/app/main.py backend/app/routers/crops.py backend/app/schemas/crop.py backend/app/schemas/mandi.py backend/app/services/analytics_service.py backend/app/services/crop_service.py backend/app/services/field_service.py backend/app/services/gis_service.py backend/app/services/mandi_service.py backend/app/services/prediction_history.py backend/security_tests/test_marketplace_queries.py backend/security_tests/test_platform_stabilization.py backend/tests/conftest.py backend/tests/helpers.py backend/tests/test_crops.py backend/tests/test_fields.py backend/tests/test_governance.py backend/tests/test_inquiries.py backend/tests/test_mandi_import.py backend/tests/test_prediction_history.py scripts/verify_disposable_integration.ps1 scripts/start_post_claude_browser.ps1
+if ($LASTEXITCODE -ne 0) { throw 'Backend staging failed' }
+git add -- frontend/src/components/fields/FieldContextSelect.tsx frontend/src/components/fields/FieldContextSelect.test.tsx frontend/src/components/mandi/NearbyMarkets.tsx frontend/src/components/marketplace/ListingCard.tsx frontend/src/hooks/useMap.ts frontend/src/pages/auth/Login.tsx frontend/src/pages/mandi/MandiPrices.tsx frontend/src/pages/maps/FarmMap.tsx frontend/src/pages/maps/FarmMap.test.tsx frontend/src/pages/marketplace/CropDetails.tsx frontend/src/pages/marketplace/CropListings.tsx frontend/src/pages/marketplace/CropListings.test.tsx frontend/src/pages/recommendation/CropRecommendation.tsx frontend/src/pages/recommendation/FertilizerRecommendation.tsx frontend/src/routes/AppRoutes.tsx frontend/src/routes/AppRoutes.test.tsx frontend/src/services/fertilizerRecommendationService.ts frontend/src/services/fieldService.ts frontend/src/services/recommendationService.ts frontend/src/types/mandi.ts frontend/src/types/map.ts frontend/src/types/marketplace.ts
+if ($LASTEXITCODE -ne 0) { throw 'Staging failed' }
+git diff --cached --name-only
+git diff --cached --check
+if ($LASTEXITCODE -ne 0) { throw 'Staged whitespace failure' }
+git diff --cached --stat
+git diff --cached
+# Review plus final independent / owner database verification before commit:
+git commit -m "fix(platform): stabilize mandi, field revisions, marketplace and prediction history"
+if ($LASTEXITCODE -ne 0) { throw 'Commit failed' }
+```
+
+**Commit 3 - engineering evidence (after recording actual owner results):**
+
+```powershell
+if (@(git diff --cached --name-only).Count -ne 0) { throw 'Index is not empty' }
+git add -- docs/engineering/POST_CLAUDE_INTEGRATION_AUDIT.md docs/engineering/IMPLEMENTATION_LOG.md docs/engineering/EXECUTION_PLAN.md docs/engineering/DEVELOPMENT_HANDOFF.md docs/engineering/POST_CLAUDE_BROWSER_ACCEPTANCE.md docs/engineering/FRONTEND_DESIGN_AND_UX_MASTER.md docs/engineering/PRODUCTION_READINESS.md
+if ($LASTEXITCODE -ne 0) { throw 'Staging failed' }
+git diff --cached --name-only
+git diff --cached --check
+if ($LASTEXITCODE -ne 0) { throw 'Staged whitespace failure' }
+git diff --cached --stat
+git diff --cached
+# Review actual status and scope before commit:
+git commit -m "docs(engineering): record post-merge stabilization and acceptance evidence"
+if ($LASTEXITCODE -ne 0) { throw 'Commit failed' }
+git status --short --branch
+git diff --cached --name-only
+git log -4 --oneline
+```
+
+The owner may push after all three commits exist and the final review is clean. Do not run this in the managed session. No force-push or history rewriting. Do not include M03/M04 notebooks, artifacts, original datasets, external provider data or unrelated local files.
+
+```powershell
+if ((git branch --show-current) -ne 'main') { throw 'Expected main' }
+if (@(git status --porcelain --untracked-files=all).Count -ne 0) { throw 'Working tree or index not clean; review before push' }
+git log -3 --oneline
+if ((git rev-list --count 741f2b5..HEAD) -ne '3') { throw 'Expected exactly three stabilization commits' }
+git diff --check 741f2b5..HEAD
+if ($LASTEXITCODE -ne 0) { throw 'Committed diff check failed' }
+git diff --stat 741f2b5..HEAD
+git diff --name-only 741f2b5..HEAD
+# Owner reviews list and confirms scope before pushing:
+git push origin main
+if ($LASTEXITCODE -ne 0) { throw 'Push failed; do not force-push' }
+git status --short --branch
+git log -4 --oneline
+```
+
+## Owner integration fixture correction - 27 December 2026 IST
+
+Owner first run against authorized test target: 92 passed, 3 failed (101.07s); zero skips reported. See audit section 12 for evidence and root cause. The five changed backend test files now isolate exact results without assuming the public catalogue, reports or audit were empty. Production source, existing transaction rollback, safety gates, owner records and ML assets untouched in this correction. Fresh 113 warning-strict security tests passed; 95 integration cases collected and require actual reruns. Run from a fresh local PowerShell:
+
+```powershell
+Set-Location -LiteralPath 'D:\projects-personal\krishinect-smart-agriculture-platform'
+& .\scripts\verify_disposable_integration.ps1
+```
+
+Do not concurrently mutate the catalogue during the tests. Script re-verifies target per pass and clears process-local credentials on completion or failure; its temporary JUnit report enforces 95 passing, no failures or skips in each actual run, and is removed after inspection. Then record results and finish owner browser acceptance. Include the reviewed new fixture/helper/governance/inquiry files and guarded script in the previously prepared platform commit, not an ML commit. No push.
+
+
+## Owner integration closure and next acceptance task - 27 December 2026 IST
+
+Supersedes the pending integration instructions above. Owner completed warning-strict run 1: **95 passed in 83.63s**; run 2: **95 passed in 81.94s**. Zero failures, skips or errors; verified isolated 127.0.0.1:55433 / krishinect_test_disposable / krishinect_test (PostgreSQL 18.4, PostGIS 3.6.2); owner records preserved and credentials/flags automatically cleared. Current 268 distinct platform cases passing (113 security, 95 DB, 60 frontend); duplicate run not counted. A01 database blocker resolved. Historical R01 acceptance remains valid for its baseline; current merged G1 browser regression and G2-G5 status remain pending, not accepted.
+
+Exact next task: follow [POST_CLAUDE_BROWSER_ACCEPTANCE.md](POST_CLAUDE_BROWSER_ACCEPTANCE.md) with four new test accounts, unique tagged synthetic mandi/knowledge fixture, guarded startup script and PC01-PC12. Return each observed result, actual model outputs and upstream HTTP 200 correlation only if observed, limitations and any defects. No new automated tests necessary on unchanged source. Startup helper prepared and static-reviewed only, not executed against any database here. Do not touch existing owner records, ML assets or external provider credentials.
+
+After actual browser evidence review, use the three scoped manual commit groups above, with amended paths: include scripts/start_post_claude_browser.ps1 in commit 2 alongside scripts/verify_disposable_integration.ps1, and docs/engineering/POST_CLAUDE_BROWSER_ACCEPTANCE.md in commit 3. Review clean index before each group, git diff --cached --check, staged names/stat/full diff before committing. No Git write by agent; no push. Keep all ML paths and local uploads excluded. If PC evidence reveals a confirmed defect, stop and resolve through scoped review before final acceptance/commit. Do not start unrelated implementation.
+
+## Final post-Claude stabilization handoff - 27 December 2026 IST
+
+Owner-confirmed checkpoint closed with 268 distinct platform tests passing: 113 security, 95 DB (twice, 83.63s / 81.94s), 60 frontend; TypeScript, ESLint and production build passed. Authorized isolated target and preserved records documented above. Functional browser smoke confirmed for authentication/session persistence, farms/fields/history, M01/M02, marketplace and messaging; service-unavailable handling and appropriate knowledge insufficient-evidence state observed. No detailed PC01-PC12 full pass asserted, upstream logs/prediction values not supplied. See POST_CLAUDE_BROWSER_ACCEPTANCE.md section 4 and POST_CLAUDE_INTEGRATION_AUDIT.md section 14. A01 resolved; A02-A09 implemented and tested; detailed browser proof for each remains as documented. Historical G1 acceptance retained, current automated + broad smoke verified on owner report, comprehensive G1 regression assertions not separately attested; G2-G5 not accepted.
+
+Remaining: live weather provider settings/verification; licensed real mandi ingestion and knowledge corpus; fine-grained browser role/GIS/marketplace/provenance/admin assertions; premium redesign, responsive/accessibility acceptance; M03-M06 integration; M04 standalone qualification; M05/M06 data/training; release hardening/operations. Static review found prior exact global mandi and empty-corpus integration assertions may depend on absence of newly persisted optional browser fixtures; review before a later relevant rerun, never delete existing records. No observed new failure.
+
+**Next task:** independently verify M04 export from the isolated workspace/downloaded archive (as previously recorded in audit section 1). Establish actual SHA-256/inner manifest completeness, source/attribution and private-research limitation, frozen splits/checksums, validation-only RF selection and recorded held-out metrics, schema/feature-order/units/metadata/dependency compatibility, safe trusted deserialization, lightweight reference inference/parity and contract. Expected owner-reported reference: Random Forest, R2 0.9494, MAE 0.6065 t/ha, RMSE 1.9387 t/ha, 16,762 held-out observations. Restrict claims to historical regional yield estimation, not present-season or individual-farm yield. Do not retrain, alter frozen data, begin M05/M06 or integrate unqualified models. M03 remains existing standalone candidate, not platform integrated. Preserve original F01-F27 and R00-R10 roadmap.
+
+Git checkpoint: main HEAD 741f2b5, tracking origin/main, read-only Git metadata and empty index in managed session. Three prior stabilization groups updated above to reflect latest owner evidence and documentation scope. All changed/untracked paths reviewed, no ML, secrets, datasets, build outputs or runtime uploads included. No Git writes, DB mutations, test reruns, push or ML artifact changes made by agent. Owner must execute exact groups in Scoped manual commit preparation, inspect final tree and record actual hashes only after commits exist. Push only on owner authorization using the explicit command following the groups.
+
+Final scoped review: 55 changed/untracked paths match the three groups exactly (3 security lifecycle tests, 45 platform/test/verification-helper paths, 7 engineering documents). No duplicates, missing paths or ML/dataset/master changes. git diff --check, untracked text whitespace checks and both PowerShell parser checks passed; index empty. No fresh test execution or live startup. Git metadata read-only; actual commit hashes and push pending owner execution.

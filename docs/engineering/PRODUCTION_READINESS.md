@@ -57,3 +57,9 @@
 - [ ] TLS, secrets management, deployment review, incident ownership and release approval.
 
 No item should be marked ready based only on code presence or documentation claims. Record evidence, command, date, and environment when completing each gate.
+
+## Post-Claude checkpoint reconciliation - 27 December 2026 IST
+
+The historical checklist above predates R01 and Claude's merged platform. Current stabilization is closed at functional smoke and automated regression level, not deployment readiness: 113 security + 95 real disposable DB + 60 frontend = 268 distinct passing platform cases; DB passed twice (83.63s / 81.94s), TypeScript/ESLint/build passed. Owner smoke confirmed authentication/session, farms/fields/history, M01/M02, marketplace/messaging, unavailable-service handling and knowledge insufficient-evidence state. See POST_CLAUDE_INTEGRATION_AUDIT.md section 14 and POST_CLAUDE_BROWSER_ACCEPTANCE.md section 4 for limitations, including unreported individual browser assertions. Do not repeat verified tests solely for documentation.
+
+Original release checklist remains mandatory. Live provider/corpus, real market data, premium UI redesign, comprehensive responsive/accessibility, M03-M06 integration, production security, migration/restore, observability and deployment gates remain pending. G2-G5 not accepted. No production access, deployment, training, or release approval. Next: M04 artifact verification as separate qualification checkpoint.
