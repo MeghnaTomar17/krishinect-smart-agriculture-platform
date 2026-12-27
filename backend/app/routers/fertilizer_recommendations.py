@@ -14,6 +14,7 @@ from app.ai_modules.fertilizer_recommendation.client import (
     FertilizerMLServiceUnavailableError,
 )
 from app.core.dependencies import DbSession, RequireFarmer
+from app.routers.rate_limits import limit_predictions
 from app.schemas.fertilizer_recommendation import FertilizerRecommendationRequest, FertilizerRecommendationResponse
 from app.services.fertilizer_recommendation_service import FertilizerRecommendationService, create_fertilizer_recommendation_service
 from app.services.prediction_history import FERTILIZER_RECOMMENDATION, PredictionLink, check_link, record_prediction
@@ -30,7 +31,7 @@ def get_fertilizer_recommendation_service() -> FertilizerRecommendationService:
 FertilizerRecommendationDependency = Annotated[FertilizerRecommendationService, Depends(get_fertilizer_recommendation_service)]
 
 
-@router.post("", response_model=FertilizerRecommendationResponse, summary="Get a fertilizer recommendation")
+@router.post("", dependencies=[Depends(limit_predictions)], response_model=FertilizerRecommendationResponse, summary="Get a fertilizer recommendation")
 async def recommend_fertilizer(
     payload: FertilizerRecommendationRequest,
     _farmer: RequireFarmer,

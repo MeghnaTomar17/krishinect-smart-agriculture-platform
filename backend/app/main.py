@@ -1,15 +1,18 @@
 """KrishiNect FastAPI application entry point."""
 
+import logging
 from pathlib import Path
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import text
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.config import get_settings
+from app.core.dependencies import DbSession
 from app.core.errors import (
     http_error_handler,
     request_validation_error_handler,
@@ -19,6 +22,7 @@ from app.database.session import dispose_engine
 from app.routers import admin, analytics, auth, buyers, crops, farmers, fertilizer_recommendations, field_history, fields, inquiries, mandi, maps, messages, notifications, predictions, recommendations, users, weather
 
 settings = get_settings()
+LOGGER = logging.getLogger(__name__)
 
 
 @asynccontextmanager
@@ -80,6 +84,18 @@ app.mount("/uploads", StaticFiles(directory=str(uploads_path)), name="uploads")
 @app.get("/health", tags=["Health"])
 async def health_check() -> dict[str, str]:
     return {"status": "ok", "service": "krishinect-api"}
+
+
+@app.get("/ready", tags=["Health"])
+async def readiness_check(db: DbSession) -> dict[str, str]:
+    """Ready only when the database answers. No connection detail is returned."""
+
+    try:
+        await db.execute(text("SELECT 1"))
+    except Exception:
+        LOGGER.error("Readiness check could not reach the database")
+        raise HTTPException(status_code=503, detail="Database is unavailable") from None
+    return {"status": "ready"}
 
 
 app.include_router(auth.router, prefix=f"{settings.API_V1_PREFIX}/auth", tags=["Auth"])

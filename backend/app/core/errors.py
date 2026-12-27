@@ -18,6 +18,7 @@ _SAFE_HTTP_DETAILS = frozenset(
         "Boundary area is calculated from the polygon",
         "Bounding box bounds are invalid",
         "Buyer profile required",
+        "Database is unavailable",
         "Cannot inquire about your own listing",
         "Cannot message yourself",
         "Could not validate credentials",

@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 
 from app.ai_modules.crop_recommendation.client import MLServiceBadResponseError, MLServiceUnavailableError
 from app.core.dependencies import DbSession, RequireFarmer
+from app.routers.rate_limits import limit_predictions
 from app.schemas.recommendation import CropRecommendationRequest, CropRecommendationResponse
 from app.services.crop_recommendation_service import CropRecommendationService, create_crop_recommendation_service
 from app.services.prediction_history import CROP_RECOMMENDATION, PredictionLink, check_link, record_prediction
@@ -26,7 +27,7 @@ def get_recommendation_service() -> CropRecommendationService:
 RecommendationService = Annotated[CropRecommendationService, Depends(get_recommendation_service)]
 
 
-@router.post("", response_model=CropRecommendationResponse, summary="Get a crop recommendation")
+@router.post("", dependencies=[Depends(limit_predictions)], response_model=CropRecommendationResponse, summary="Get a crop recommendation")
 async def recommend_crop(
     payload: CropRecommendationRequest,
     _farmer: RequireFarmer,
