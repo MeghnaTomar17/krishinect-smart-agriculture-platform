@@ -34,7 +34,7 @@ describe('Weather page', () => {
   it('has no automated axe violations in the unavailable state', async () => {
     listFarms.mockResolvedValue({ features: [] });
     const { container } = render(<Weather />);
-    await screen.findByText('Add a farm location');
+    await screen.findByText('Add a field');
     const results = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } });
     expect(results.violations).toEqual([]);
   });

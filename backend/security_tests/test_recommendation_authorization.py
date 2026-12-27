@@ -13,6 +13,7 @@ from app.core.constants import UserRole
 from app.core.dependencies import get_current_session, get_current_user, get_optional_current_user, oauth2_scheme
 from app.core.security import create_access_token
 from app.routers import fertilizer_recommendations, recommendations
+from app.routers.rate_limits import limit_predictions
 from security_tests.async_helpers import run_immediate
 
 
@@ -102,6 +103,8 @@ def test_prediction_http_authorization(endpoint, service_dependency, payload, re
 
     app.dependency_overrides[get_db] = override_db
     app.dependency_overrides[service_dependency] = lambda: service
+    # The limiter needs PostgreSQL; the route's own farmer guard still applies.
+    app.dependency_overrides[limit_predictions] = lambda: None
     try:
         with TestClient(app) as client:
             response = client.post(endpoint, json=payload, headers=headers)
@@ -116,6 +119,7 @@ def test_prediction_http_authorization(endpoint, service_dependency, payload, re
     finally:
         app.dependency_overrides.pop(get_db, None)
         app.dependency_overrides.pop(service_dependency, None)
+        app.dependency_overrides.pop(limit_predictions, None)
 
 
 def test_application_liveness_does_not_access_database(monkeypatch):

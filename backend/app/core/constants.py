@@ -21,7 +21,7 @@ from enum import Enum
 class UserRole(str, Enum):
     FARMER = "farmer"
     BUYER = "buyer"
-    ADMIN = "admin"  # Guard foundation exists; admin routes/workflows remain unimplemented.
+    ADMIN = "admin"  # Granted only by the operator command in app.services.admin_cli.
 
 
 class ListingStatus(str, Enum):

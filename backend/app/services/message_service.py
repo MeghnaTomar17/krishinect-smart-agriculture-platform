@@ -40,7 +40,9 @@ class MessageService:
 
         if listing_id is not None:
             listing = await self._get_listing_with_farmer(db, listing_id)
-            if user.role == UserRole.BUYER and listing.status != ListingStatus.ACTIVE:
+            if user.role == UserRole.BUYER and (
+                listing.status != ListingStatus.ACTIVE or listing.hidden_at is not None
+            ):
                 raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Listing not found")
             farmer_user_id = listing.farmer.user_id
             if user.role == UserRole.BUYER:

@@ -7,7 +7,7 @@ from typing import Any, Protocol
 from fastapi import HTTPException
 
 from app.core.config import get_settings
-from app.schemas.weather import WeatherRead
+from app.schemas.weather import ForecastDay, WeatherAdvisory, WeatherRead
 from app.services.weather_provider import WeatherProvider, WeatherProviderError, parse_weather
 
 
@@ -15,6 +15,45 @@ class WeatherCache(Protocol):
     async def get(self, key: tuple[float, float, int]) -> tuple[dict[str, Any] | None, bool]: ...
 
     async def set(self, key: tuple[float, float, int], value: dict[str, Any], ttl: int, stale_ttl: int) -> None: ...
+
+
+HEAVY_RAIN_MM = 10.0
+LIKELY_RAIN_PERCENT = 70
+HOT_DAY_C = 40.0
+STRONG_WIND_KMH = 30.0
+
+
+def forecast_advisories(days: list[ForecastDay]) -> list[WeatherAdvisory]:
+    """Apply documented thresholds to provider values. No dosage or irrigation advice."""
+
+    notes = []
+    for day in days:
+        chance = day.precipitation_probability_percent
+        if day.precipitation_mm >= HEAVY_RAIN_MM or (chance is not None and chance >= LIKELY_RAIN_PERCENT):
+            notes.append(WeatherAdvisory(
+                date=day.date, code="rain",
+                message="Rain may disrupt outdoor work such as spraying or harvesting.",
+                basis=f"{day.precipitation_mm} mm forecast (threshold {HEAVY_RAIN_MM} mm or {LIKELY_RAIN_PERCENT}% chance)",
+            ))
+        if day.max_temperature_c >= HOT_DAY_C:
+            notes.append(WeatherAdvisory(
+                date=day.date, code="heat",
+                message="Very hot day. Plan field work for cooler hours.",
+                basis=f"{day.max_temperature_c} C maximum (threshold {HOT_DAY_C} C)",
+            ))
+        if day.max_wind_speed_kmh >= STRONG_WIND_KMH:
+            notes.append(WeatherAdvisory(
+                date=day.date, code="wind",
+                message="Strong wind can cause spray drift.",
+                basis=f"{day.max_wind_speed_kmh} km/h maximum (threshold {STRONG_WIND_KMH} km/h)",
+            ))
+    return notes
+
+
+def _with_advisories(value: dict[str, Any]) -> WeatherRead:
+    weather = WeatherRead(**value)
+    weather.advisories = forecast_advisories(weather.forecast)
+    return weather
 
 
 class MemoryWeatherCache:
@@ -58,11 +97,11 @@ class WeatherService:
             )
             value = parse_weather(payload, self.provider, latitude, longitude, days)
             await self.cache.set(key, value, settings.WEATHER_CACHE_TTL_SECONDS, settings.WEATHER_STALE_TTL_SECONDS)
-            return WeatherRead(**value)
+            return _with_advisories(value)
         except (WeatherProviderError, asyncio.TimeoutError):
             if cached:
                 cached = {**cached, "is_stale": stale}
-                return WeatherRead(**cached)
+                return _with_advisories(cached)
             raise HTTPException(status_code=503, detail="Weather data is currently unavailable") from None
 
 

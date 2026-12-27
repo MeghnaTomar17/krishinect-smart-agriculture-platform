@@ -14,6 +14,7 @@ class ListingSortField(str, Enum):
     CREATED_AT = "created_at"
     PRICE = "price_per_unit"
     TITLE = "title"
+    DISTANCE = "distance"
 
 
 class SortOrder(str, Enum):
@@ -39,6 +40,15 @@ class CropListingCreate(BaseModel):
     unit: str = Field(min_length=1, max_length=32)
     status: ListingStatus = ListingStatus.DRAFT
     image_url: str | None = Field(default=None, max_length=512)
+    public_latitude: float | None = Field(default=None, ge=-90, le=90, allow_inf_nan=False)
+    public_longitude: float | None = Field(default=None, ge=-180, le=180, allow_inf_nan=False)
+    public_locality: str | None = Field(default=None, max_length=255)
+
+    @model_validator(mode="after")
+    def location_is_a_pair(self):
+        if (self.public_latitude is None) != (self.public_longitude is None):
+            raise ValueError("public_latitude and public_longitude go together")
+        return self
 
     @field_validator("title", "unit")
     @classmethod
@@ -72,6 +82,15 @@ class CropListingUpdate(BaseModel):
     unit: str | None = Field(default=None, min_length=1, max_length=32)
     status: ListingStatus | None = None
     image_url: str | None = Field(default=None, max_length=512)
+    public_latitude: float | None = Field(default=None, ge=-90, le=90, allow_inf_nan=False)
+    public_longitude: float | None = Field(default=None, ge=-180, le=180, allow_inf_nan=False)
+    public_locality: str | None = Field(default=None, max_length=255)
+
+    @model_validator(mode="after")
+    def location_is_a_pair(self):
+        if (self.public_latitude is None) != (self.public_longitude is None):
+            raise ValueError("public_latitude and public_longitude go together")
+        return self
 
     @field_validator("title", "unit")
     @classmethod
@@ -133,6 +152,11 @@ class CropListingRead(BaseModel):
     image_url: str | None
     created_at: datetime
     updated_at: datetime
+    public_latitude: float | None = None
+    public_longitude: float | None = None
+    public_locality: str | None = None
+    hidden_reason: str | None = None
+    distance_km: float | None = None
     category: CropCategoryRead | None = None
     farmer: FarmerSummary | None = None
 

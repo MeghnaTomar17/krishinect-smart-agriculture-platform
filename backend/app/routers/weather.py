@@ -48,7 +48,7 @@ async def farm_weather(
     location = await db.execute(
         select(func.ST_X(func.ST_Centroid(FarmLocation.geometry)), func.ST_Y(func.ST_Centroid(FarmLocation.geometry)))
         .join(Farmer, FarmLocation.farmer_id == Farmer.id)
-        .where(FarmLocation.id == farm_id, Farmer.user_id == user.id)
+        .where(FarmLocation.id == farm_id, Farmer.user_id == user.id, FarmLocation.archived_at.is_(None))
     )
     coords = location.one_or_none()
     if coords is None:

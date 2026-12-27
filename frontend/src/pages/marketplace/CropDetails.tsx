@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { BuyerActions } from '../../components/marketplace/BuyerActions';
 import { useAuth } from '../../context/AuthContext';
 import { getErrorMessage } from '../../services/api';
 import { cropService, resolveImageUrl } from '../../services/cropService';
@@ -65,6 +66,8 @@ export default function CropDetails(): React.ReactElement {
           <p>
             {listing.status === 'active' ? 'Available quantity' : 'Listed quantity'}: {listing.quantity} {listing.unit}
           </p>
+          {listing.public_locality && <p>Area: {listing.public_locality}</p>}
+          {listing.hidden_reason && <p className="notice">Hidden by an administrator: {listing.hidden_reason}</p>}
           {listing.description && <p>{listing.description}</p>}
           <div className="action-row">
             {user?.role === 'buyer' && listing.status === 'active' && listing.farmer?.user_id && (
@@ -82,6 +85,7 @@ export default function CropDetails(): React.ReactElement {
               </>
             )}
           </div>
+          {user?.role === 'buyer' && listing.status === 'active' && <BuyerActions listing={listing} />}
         </div>
       </div>
     </div>

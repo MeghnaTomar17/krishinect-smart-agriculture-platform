@@ -8,4 +8,14 @@ export interface FarmerAnalytics {
   farm_count: number;
   farm_area_hectares: number;
   sales_and_orders_available: boolean;
+  crop_cycles_by_status?: Record<string, number>;
+  predictions_by_module?: Record<string, number>;
+  inquiries_by_status?: Record<string, number>;
+  soil_observations?: number;
+}
+
+export interface BuyerAnalytics {
+  inquiries_by_status: Record<string, number>;
+  favorite_count: number;
+  conversation_count: number;
 }

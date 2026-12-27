@@ -2,6 +2,7 @@
 
 import math
 import uuid
+from datetime import datetime, timezone
 from typing import Any
 
 from fastapi import HTTPException, status
@@ -13,14 +14,15 @@ from app.models.farm_location import FarmLocation
 from app.models.farmer import Farmer
 from app.models.user import User
 from app.schemas.map import FarmLocationCreate, FarmLocationPage, FarmLocationUpdate, GeoJSONFeatureCollection
-from app.utils.geo_utils import geojson_geometry_to_element, geometry_to_geojson
+from app.services.field_access import get_farmer_for_user, save_boundary
+from app.utils.geo_utils import geometry_to_geojson
 
 class GisService:
     async def list_farms(self, db: AsyncSession, user: User) -> GeoJSONFeatureCollection:
         farmer = await self._get_farmer_for_user(db, user)
         result = await db.execute(
             select(FarmLocation)
-            .where(FarmLocation.farmer_id == farmer.id)
+            .where(FarmLocation.farmer_id == farmer.id, FarmLocation.archived_at.is_(None))
             .order_by(FarmLocation.created_at.desc())
         )
         farms = result.scalars().all()
@@ -29,9 +31,10 @@ class GisService:
 
     async def list_farms_page(self, db: AsyncSession, user: User, page: int, page_size: int) -> FarmLocationPage:
         farmer = await self._get_farmer_for_user(db, user)
-        total = await db.scalar(select(func.count(FarmLocation.id)).where(FarmLocation.farmer_id == farmer.id)) or 0
+        total = await db.scalar(select(func.count(FarmLocation.id)).where(
+            FarmLocation.farmer_id == farmer.id, FarmLocation.archived_at.is_(None))) or 0
         result = await db.execute(
-            select(FarmLocation).where(FarmLocation.farmer_id == farmer.id)
+            select(FarmLocation).where(FarmLocation.farmer_id == farmer.id, FarmLocation.archived_at.is_(None))
             .order_by(FarmLocation.created_at.desc(), FarmLocation.id).offset((page - 1) * page_size).limit(page_size)
         )
         return FarmLocationPage(
@@ -50,6 +53,7 @@ class GisService:
         result = await db.execute(
             select(FarmLocation).where(
                 FarmLocation.farmer_id == farmer.id,
+                FarmLocation.archived_at.is_(None),
                 FarmLocation.geometry.ST_Intersects(envelope),
             ).order_by(FarmLocation.created_at.desc(), FarmLocation.id).limit(limit)
         )
@@ -85,6 +89,7 @@ class GisService:
         result = await db.execute(
             select(FarmLocation).where(
                 FarmLocation.farmer_id == farmer.id,
+                FarmLocation.archived_at.is_(None),
                 bounds_filter,
                 func.ST_DWithin(geography, point_geography, radius_m),
             ).order_by(func.ST_Distance(geography, point_geography), FarmLocation.id).limit(limit)
@@ -98,17 +103,14 @@ class GisService:
         payload: FarmLocationCreate,
     ) -> dict[str, Any]:
         farmer = await self._get_farmer_for_user(db, user)
-        geometry = geojson_geometry_to_element(payload.geojson.geometry.model_dump())
+        geometry = payload.geojson.geometry.model_dump()
         farm = FarmLocation(
             farmer_id=farmer.id,
             name=payload.name.strip(),
-            geometry=geometry,
-            area_hectares=payload.area_hectares if payload.geojson.geometry.type == "Point" else None,
+            revision=1,
+            area_hectares=payload.area_hectares if geometry["type"] == "Point" else None,
         )
-        db.add(farm)
-        if payload.geojson.geometry.type != "Point":
-            await db.flush()
-            farm.area_hectares = await self._boundary_area_hectares(db, farm.id)
+        await save_boundary(db, farm, geometry, user)
         await db.commit()
         await db.refresh(farm)
         return self._farm_to_feature(farm)
@@ -120,7 +122,7 @@ class GisService:
         farm_id: uuid.UUID,
         payload: FarmLocationUpdate,
     ) -> dict[str, Any]:
-        farm = await self._get_owned_farm(db, user, farm_id)
+        farm = await self._get_owned_farm(db, user, farm_id, lock=True)
         if payload.name is not None:
             farm.name = payload.name.strip()
         old_geometry_type = self._geometry_type(farm)
@@ -129,16 +131,11 @@ class GisService:
                 raise HTTPException(status_code=422, detail="Boundary area is calculated from the polygon")
             farm.area_hectares = payload.area_hectares
         if payload.geojson is not None:
-            farm.geometry = geojson_geometry_to_element(payload.geojson.geometry.model_dump())
-            if payload.geojson.geometry.type != "Point":
-                farm.area_hectares = None
-                await db.flush()
-                farm.area_hectares = await self._boundary_area_hectares(db, farm.id)
-            else:
-                if old_geometry_type != "Point":
-                    farm.area_hectares = payload.area_hectares
-                elif payload.area_hectares is not None:
-                    farm.area_hectares = payload.area_hectares
+            geometry = payload.geojson.geometry.model_dump()
+            if geometry["type"] == "Point" and old_geometry_type != "Point":
+                farm.area_hectares = payload.area_hectares
+            farm.revision = farm.revision + 1
+            await save_boundary(db, farm, geometry, user)
         await db.commit()
         await db.refresh(farm)
         return self._farm_to_feature(farm)
@@ -161,16 +158,8 @@ class GisService:
                     or point_area < 0
                 ):
                     raise HTTPException(status_code=422, detail="Point area must be a finite nonnegative number")
-                farm = FarmLocation(
-                    farmer_id=farmer.id,
-                    name=name,
-                    geometry=geojson_geometry_to_element(geometry),
-                    area_hectares=point_area,
-                )
-                db.add(farm)
-                await db.flush()
-                if geometry["type"] != "Point":
-                    farm.area_hectares = await self._boundary_area_hectares(db, farm.id)
+                farm = FarmLocation(farmer_id=farmer.id, name=name, revision=1, area_hectares=point_area)
+                await save_boundary(db, farm, geometry, user)
                 created.append(farm)
             await db.commit()
             for farm in created:
@@ -186,8 +175,10 @@ class GisService:
         user: User,
         farm_id: uuid.UUID,
     ) -> None:
-        farm = await self._get_owned_farm(db, user, farm_id)
-        await db.delete(farm)
+        """Archive the field. Its boundary revisions and history are retained."""
+
+        farm = await self._get_owned_farm(db, user, farm_id, lock=True)
+        farm.archived_at = datetime.now(timezone.utc)
         await db.commit()
 
     def _farm_to_feature(self, farm: FarmLocation) -> dict[str, Any]:
@@ -199,6 +190,9 @@ class GisService:
                 "id": str(farm.id),
                 "name": farm.name,
                 "area_hectares": farm.area_hectares,
+                "area_sq_m": farm.area_sq_m,
+                "farm_id": str(farm.farm_id) if farm.farm_id else None,
+                "revision": farm.revision,
                 "created_at": farm.created_at.isoformat(),
             },
         }
@@ -207,37 +201,26 @@ class GisService:
         from geoalchemy2.shape import to_shape
         return to_shape(farm.geometry).geom_type
 
-    async def _boundary_area_hectares(self, db: AsyncSession, farm_id: uuid.UUID) -> float:
-        area = await db.scalar(
-            select(func.ST_Area(cast(FarmLocation.geometry, Geography(srid=4326))) / 10_000)
-            .where(FarmLocation.id == farm_id)
-        )
-        return float(area or 0)
-
     async def _get_farmer_for_user(self, db: AsyncSession, user: User) -> Farmer:
-        result = await db.execute(select(Farmer).where(Farmer.user_id == user.id))
-        farmer = result.scalar_one_or_none()
-        if farmer is None:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Farmer profile required",
-            )
-        return farmer
+        return await get_farmer_for_user(db, user)
 
     async def _get_owned_farm(
         self,
         db: AsyncSession,
         user: User,
         farm_id: uuid.UUID,
+        *,
+        lock: bool = False,
     ) -> FarmLocation:
         farmer = await self._get_farmer_for_user(db, user)
-        result = await db.execute(
-            select(FarmLocation).where(
-                FarmLocation.id == farm_id,
-                FarmLocation.farmer_id == farmer.id,
-            )
+        query = select(FarmLocation).where(
+            FarmLocation.id == farm_id,
+            FarmLocation.farmer_id == farmer.id,
+            FarmLocation.archived_at.is_(None),
         )
-        farm = result.scalar_one_or_none()
+        if lock:
+            query = query.with_for_update().execution_options(populate_existing=True)
+        farm = (await db.execute(query)).scalar_one_or_none()
         if farm is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Farm not found")
         return farm

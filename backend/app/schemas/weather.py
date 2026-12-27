@@ -25,6 +25,15 @@ class ForecastDay(BaseModel):
     weather_code: int
 
 
+class WeatherAdvisory(BaseModel):
+    """A fixed threshold applied to one forecast day. Informational only."""
+
+    date: date
+    code: str
+    message: str
+    basis: str
+
+
 class WeatherRead(BaseModel):
     latitude: float = Field(ge=-90, le=90)
     longitude: float = Field(ge=-180, le=180)
@@ -35,3 +44,4 @@ class WeatherRead(BaseModel):
     is_stale: bool
     current: CurrentWeather
     forecast: list[ForecastDay]
+    advisories: list[WeatherAdvisory] = []

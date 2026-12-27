@@ -4,8 +4,8 @@ from datetime import date, timedelta
 
 from fastapi import APIRouter, HTTPException, Query
 
-from app.core.dependencies import DbSession, RequireFarmer
-from app.schemas.analytics import FarmerAnalyticsRead
+from app.core.dependencies import DbSession, RequireBuyer, RequireFarmer
+from app.schemas.analytics import BuyerAnalyticsRead, FarmerAnalyticsRead
 from app.services.analytics_service import analytics_service
 
 router = APIRouter()
@@ -23,3 +23,8 @@ async def farmer_analytics(
     if (to_date - from_date).days > 364:
         raise HTTPException(status_code=422, detail="Request validation failed")
     return await analytics_service.farmer_summary(db, user, from_date, to_date)
+
+
+@router.get("/buyer", response_model=BuyerAnalyticsRead)
+async def buyer_analytics(user: RequireBuyer, db: DbSession) -> BuyerAnalyticsRead:
+    return await analytics_service.buyer_summary(db, user)

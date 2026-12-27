@@ -31,6 +31,16 @@ class FarmerAnalyticsRead(BaseModel):
     farm_count: int
     farm_area_hectares: float
     sales_and_orders_available: bool = False
+    crop_cycles_by_status: dict[str, int] = {}
+    predictions_by_module: dict[str, int] = {}
+    inquiries_by_status: dict[str, int] = {}
+    soil_observations: int = 0
+
+
+class BuyerAnalyticsRead(BaseModel):
+    inquiries_by_status: dict[str, int]
+    favorite_count: int
+    conversation_count: int
 
 
 class AdminAnalyticsContract(BaseModel):

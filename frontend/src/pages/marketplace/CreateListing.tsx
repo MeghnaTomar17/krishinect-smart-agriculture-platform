@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { LocationFields } from '../../components/marketplace/LocationFields';
 import { getErrorMessage } from '../../services/api';
 import { cropService, resolveImageUrl } from '../../services/cropService';
 import type { CropCategory, ListingStatus } from '../../types/marketplace';
@@ -18,6 +19,8 @@ export default function CreateListing(): React.ReactElement {
   const [status, setStatus] = useState<ListingStatus>('draft');
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const [location, setLocation] = useState({ latitude: '', longitude: '' });
+  const [locality, setLocality] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -44,6 +47,11 @@ export default function CreateListing(): React.ReactElement {
           setUnit(listing.unit);
           setStatus(listing.status);
           setImageUrl(listing.image_url);
+          setLocation({
+            latitude: listing.public_latitude == null ? '' : String(listing.public_latitude),
+            longitude: listing.public_longitude == null ? '' : String(listing.public_longitude),
+          });
+          setLocality(listing.public_locality ?? '');
         } else if (data[0]) {
           setCategoryId(data[0].id);
         }
@@ -83,6 +91,10 @@ export default function CreateListing(): React.ReactElement {
       setError(validationError);
       return;
     }
+    if ((location.latitude === '') !== (location.longitude === '')) {
+      setError('Enter both latitude and longitude, or leave both empty.');
+      return;
+    }
     setSubmitting(true);
     setError('');
     try {
@@ -94,6 +106,9 @@ export default function CreateListing(): React.ReactElement {
         quantity,
         unit,
         image_url: imageUrl,
+        public_latitude: location.latitude === '' ? null : Number(location.latitude),
+        public_longitude: location.longitude === '' ? null : Number(location.longitude),
+        public_locality: locality.trim() || null,
       };
       const listing = id
         ? await cropService.updateListing(id, listingFields)
@@ -183,6 +198,12 @@ export default function CreateListing(): React.ReactElement {
             </div>
           )}
         </label>
+        <fieldset className="location-consent">
+          <legend>Public location (optional)</legend>
+          <p className="meta-text">Buyers see the locality and an approximate point, rounded to about 1 km. Your field boundaries are never shared. Leave empty to publish no location.</p>
+          <label>Village or locality<input value={locality} maxLength={255} onChange={(event) => setLocality(event.target.value)} /></label>
+          <LocationFields value={location} onChange={setLocation} />
+        </fieldset>
         <button type="submit" disabled={submitting || uploading || !categories.length}>
           {submitting ? 'Saving…' : id ? 'Save changes' : 'Save listing'}
         </button>

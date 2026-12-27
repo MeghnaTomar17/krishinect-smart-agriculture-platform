@@ -407,3 +407,66 @@ Do not run the historical staging commands for those commits again. This wrap-up
 
 
 See the final artifact fingerprint and M04-M06 gate details in R04_M03_CONTINUATION_HANDOFF.md; exact Claude R02-R08 sequence in DEVELOPMENT_HANDOFF.md.
+
+
+## R02.1 contract review - 27 December 2026 (separate platform machine)
+
+Branch `claude/r02-platform-development` from `8102cef`. Contracts written in [R02_1_CONTRACT_REVIEW.md](R02_1_CONTRACT_REVIEW.md); **waiting for owner approval**. No model, migration, API or UI change. Migration head unchanged at `004_auth_lifecycle`.
+
+Dependency fix `54d1b23`: `sqlalchemy[asyncio]` and `tzdata` in backend/requirements.txt. Fresh verification: 106 backend security tests passed (1 deprecation warning); 45 frontend tests, lint and production build passed; 59 integration tests collected and not run (no authorized disposable database). No browser or model inference checks. Nothing pushed.
+
+Next: owner decisions D1-D7 and disposable PostGIS authorization, then R02.2.
+
+## Platform sprint checkpoint - 27 December 2026 (branch `claude/r02-platform-development`)
+
+This section supersedes the "R02 not started" and "awaits owner approval" statements above. The D1-D7 contracts in [R02_1_CONTRACT_REVIEW.md](R02_1_CONTRACT_REVIEW.md) were approved by the operating user in chat on 27 December; the repository owner has not separately reviewed them. No ML notebook, dataset, artifact or model service was changed. `main` is untouched; nothing is deployed.
+
+### Delivered
+
+| Area | Commit | Migrations | Main API surface |
+|---|---|---|---|
+| Dependency and migration driver fixes | `54d1b23`, `2af71a8` | - | - |
+| Farms, fields, boundary revisions, field history | `eec4a80` | 005-007 | `/api/v1/farms`, `/fields`, `/fields/{id}/crop-cycles`, `soil-observations`, `activities`, timeline |
+| Server-written prediction history | `3ae1f09` | 008 | `/api/v1/predictions`; optional `field_id`, `crop_cycle_id` on M01/M02 routes; `X-Prediction-Record-Id` header |
+| Purchase inquiries, favorites, listing location search | `618a6e7` | 009 | `/api/v1/inquiries` (`Idempotency-Key`), `/favorites`, radius search on listings |
+| Mandi import with provenance, nearby markets, weather notes | `5525722` | 010 | `/api/v1/mandi/markets/nearby`, `/mandi/sources`; import CLI |
+| Moderation, audit, cited knowledge search, analytics | `afed0b6` | 011 | `/api/v1/admin/*`, `/reports`, `/knowledge/search`, `/analytics/buyer` |
+| Frontend screens and UI-01/02/03 | `418cc34`, `15fe99a` | - | farms, field detail, inquiries, knowledge, admin |
+| Prediction rate limit (20/min per account), readiness | `43d1cb0` | - | `GET /ready` |
+| Mandi market/variety/unit/date filters, recent advice on dashboard, field page links | this checkpoint | - | `GET /api/v1/mandi/prices?market&variety&unit&from_date&to_date` |
+
+Ownership and privacy: field, history, prediction and inquiry queries are owner or participant scoped and return 404 for other accounts. Public listing coordinates are consented and rounded to two decimals; private field geometry is never returned to buyers. Prediction records are written by the server only. Administrators are created only by `python -m app.services.admin_cli promote --email ...`.
+
+### Verification (this machine, not the owner's)
+
+- Disposable PostgreSQL 18.4 / PostGIS on `127.0.0.1:55440`, database `krishinect_test_disposable`, role `krishinect_test`; backend `tests` and `security_tests` together: 198 passed, 0 failed, 1 warning.
+- Frontend: 53 tests in 16 files, lint and production build pass (one chunk-size warning, about 540 kB).
+- Browser, built-in pane against a separate disposable demo database: farmer login, dashboard, farms, field records, map, mandi, inquiries, analytics, weather (disabled state), crop advice form; buyer dashboard, marketplace, listing detail, sending an inquiry and saving a listing. No horizontal overflow at 360 px on the farmer pages measured. UI-01/02 checked by computed style; UI-03 sidebar scrolls.
+- Not verified: migration downgrade/upgrade round trip (not run), PostgreSQL 16 / PostGIS 3.4, `EXPLAIN`/GiST evidence, live M01/M02 inference through the UI (no model services running), a real weather provider, SMTP, HTTPS deployment, image upload in the browser, admin screens in the browser, keyboard/screen-reader/200% zoom audit.
+
+### Remaining non-ML gaps
+
+- F03: no "centre on my location" control on the field map.
+- F04: "Mark harvested" records the date only; quantity and unit are accepted by the API but not asked in the UI.
+- F08/F09: no approved weather provider or market data source; both show unavailable or unverified states until the owner supplies one.
+- F13: no user blocking.
+- F15: no multiple images or quality grade. F16: no reservation or orders (needs owner policy).
+- F17: no per-field filter or drill-through in analytics.
+- F18: no category management. F19: no approved corpus, so no retrieval benchmark.
+- F20 (generative RAG), F07 and M04-M06 are ML scope. F22-F27 are release 2.
+- Release gate (F21): deployment, backup, secrets and release checklist are not done.
+
+### Owner verification
+
+```bash
+cd backend
+# TEST_DATABASE_URL must name a disposable database (contains "test" and "disposable")
+APP_ENV=test KRISHINECT_ALLOW_TEST_DB_MUTATION=1 KRISHINECT_TEST_DB_DISPOSABLE=YES ../.venv/Scripts/python -m pytest -q tests security_tests
+cd ../frontend && npm run lint && npm test && npm run build
+```
+
+### Next three tasks
+
+1. Run the migration upgrade and rollback check on a disposable PostgreSQL 16 / PostGIS 3.4 copy before merging.
+2. Run M01/M02 services locally and confirm a prediction is saved to a field from the UI.
+3. Choose and record the weather provider and mandi data source licences.

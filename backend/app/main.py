@@ -1,24 +1,28 @@
 """KrishiNect FastAPI application entry point."""
 
+import logging
 from pathlib import Path
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import text
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.config import get_settings
+from app.core.dependencies import DbSession
 from app.core.errors import (
     http_error_handler,
     request_validation_error_handler,
     unexpected_error_handler,
 )
 from app.database.session import dispose_engine
-from app.routers import analytics, auth, buyers, crops, farmers, fertilizer_recommendations, mandi, maps, messages, notifications, recommendations, users, weather
+from app.routers import admin, analytics, auth, buyers, crops, farmers, fertilizer_recommendations, field_history, fields, inquiries, mandi, maps, messages, notifications, predictions, recommendations, users, weather
 
 settings = get_settings()
+LOGGER = logging.getLogger(__name__)
 
 
 @asynccontextmanager
@@ -51,7 +55,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
-    expose_headers=["X-Has-More", "X-Next-Before-Created-At", "X-Next-Before-Id"],
+    expose_headers=["X-Has-More", "X-Next-Before-Created-At", "X-Next-Before-Id", "X-Prediction-Record-Id"],
 )
 
 
@@ -82,6 +86,18 @@ async def health_check() -> dict[str, str]:
     return {"status": "ok", "service": "krishinect-api"}
 
 
+@app.get("/ready", tags=["Health"])
+async def readiness_check(db: DbSession) -> dict[str, str]:
+    """Ready only when the database answers. No connection detail is returned."""
+
+    try:
+        await db.execute(text("SELECT 1"))
+    except Exception:
+        LOGGER.error("Readiness check could not reach the database")
+        raise HTTPException(status_code=503, detail="Database is unavailable") from None
+    return {"status": "ready"}
+
+
 app.include_router(auth.router, prefix=f"{settings.API_V1_PREFIX}/auth", tags=["Auth"])
 app.include_router(users.router, prefix=f"{settings.API_V1_PREFIX}/users", tags=["Users"])
 app.include_router(farmers.router, prefix=f"{settings.API_V1_PREFIX}/farmers", tags=["Farmers"])
@@ -91,6 +107,15 @@ app.include_router(mandi.router, prefix=f"{settings.API_V1_PREFIX}/mandi", tags=
 app.include_router(weather.router, prefix=f"{settings.API_V1_PREFIX}/weather", tags=["Weather"])
 app.include_router(analytics.router, prefix=f"{settings.API_V1_PREFIX}/analytics", tags=["Analytics"])
 app.include_router(maps.router, prefix=f"{settings.API_V1_PREFIX}/maps", tags=["GIS"])
+app.include_router(fields.farms_router, prefix=f"{settings.API_V1_PREFIX}/farms", tags=["Farms"])
+app.include_router(fields.fields_router, prefix=f"{settings.API_V1_PREFIX}/fields", tags=["Fields"])
+app.include_router(field_history.router, prefix=f"{settings.API_V1_PREFIX}/fields", tags=["Field History"])
+app.include_router(predictions.router, prefix=f"{settings.API_V1_PREFIX}/predictions", tags=["Prediction History"])
+app.include_router(inquiries.router, prefix=f"{settings.API_V1_PREFIX}/inquiries", tags=["Purchase Inquiries"])
+app.include_router(inquiries.favorites_router, prefix=f"{settings.API_V1_PREFIX}/favorites", tags=["Favorites"])
+app.include_router(admin.router, prefix=f"{settings.API_V1_PREFIX}/admin", tags=["Admin"])
+app.include_router(admin.reports_router, prefix=f"{settings.API_V1_PREFIX}/reports", tags=["Reports"])
+app.include_router(admin.knowledge_router, prefix=f"{settings.API_V1_PREFIX}/knowledge", tags=["Knowledge"])
 app.include_router(messages.router, prefix=f"{settings.API_V1_PREFIX}/messages", tags=["Messages"])
 app.include_router(notifications.router, prefix=f"{settings.API_V1_PREFIX}/notifications", tags=["Notifications"])
 app.include_router(recommendations.router, prefix=f"{settings.API_V1_PREFIX}/crop-recommendation", tags=["Crop Recommendation"])

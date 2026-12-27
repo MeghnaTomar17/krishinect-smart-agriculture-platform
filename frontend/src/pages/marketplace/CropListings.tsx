@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import ListingCard from '../../components/marketplace/ListingCard';
+import { LocationFields } from '../../components/marketplace/LocationFields';
 import { getErrorMessage } from '../../services/api';
 import { cropService } from '../../services/cropService';
 import type { CropCategory, CropListing, ListingSortField, SortOrder } from '../../types/marketplace';
@@ -23,6 +24,9 @@ export default function CropListings(): React.ReactElement {
   const [pages, setPages] = useState(1);
   const [total, setTotal] = useState(0);
   const [error, setError] = useState('');
+  const [origin, setOrigin] = useState({ latitude: '', longitude: '' });
+  const [radius, setRadius] = useState('50');
+  const hasOrigin = origin.latitude !== '' && origin.longitude !== '';
   const [loading, setLoading] = useState(true);
 
   const loadListings = useCallback(async () => {
@@ -42,8 +46,9 @@ export default function CropListings(): React.ReactElement {
           max_price: maxPrice || undefined,
           min_quantity: minQuantity || undefined,
           max_quantity: maxQuantity || undefined,
-          sort_by: sortBy,
-          sort_order: sortOrder,
+          sort_by: sortBy === 'distance' && !hasOrigin ? 'created_at' : sortBy,
+          sort_order: sortBy === 'distance' ? 'asc' : sortOrder,
+          ...(hasOrigin ? { ...origin, radius_km: radius || undefined } : {}),
         }),
       ]);
       if (!categoriesLoaded.current) {
@@ -59,7 +64,7 @@ export default function CropListings(): React.ReactElement {
     } finally {
       setLoading(false);
     }
-  }, [page, search, categoryId, state, district, minPrice, maxPrice, minQuantity, maxQuantity, sortBy, sortOrder]);
+  }, [page, search, categoryId, state, district, minPrice, maxPrice, minQuantity, maxQuantity, sortBy, sortOrder, origin, radius, hasOrigin]);
 
   useEffect(() => {
     void loadListings();
@@ -88,22 +93,24 @@ export default function CropListings(): React.ReactElement {
           }}
           />
         </label>
-        <label htmlFor="listing-category">Crop category</label>
-        <select
-          id="listing-category"
-          value={categoryId}
-          onChange={(e) => {
-            setPage(1);
-            setCategoryId(e.target.value);
-          }}
-        >
-          <option value="">All categories</option>
-          {categories.map((category) => (
-            <option key={category.id} value={category.id}>
-              {category.name}
-            </option>
-          ))}
-        </select>
+        <div className="filter-field">
+          <label htmlFor="listing-category">Crop category</label>
+          <select
+            id="listing-category"
+            value={categoryId}
+            onChange={(e) => {
+              setPage(1);
+              setCategoryId(e.target.value);
+            }}
+          >
+            <option value="">All categories</option>
+            {categories.map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.name}
+              </option>
+            ))}
+          </select>
+        </div>
         <label>
           State
           <input
@@ -137,26 +144,40 @@ export default function CropListings(): React.ReactElement {
           Maximum available quantity
           <input id="listing-max-quantity" type="number" min="0" step="0.01" value={maxQuantity} onChange={(e) => { setPage(1); setMaxQuantity(e.target.value); }} />
         </label>
-        <label htmlFor="listing-sort">Sort by</label>
-        <select
-          id="listing-sort"
-          value={sortBy}
-          onChange={(e) => { setPage(1); setSortBy(e.target.value as ListingSortField); }}
-        >
-          <option value="created_at">Newest</option>
-          <option value="price_per_unit">Price</option>
-          <option value="title">Title</option>
-        </select>
-        <label htmlFor="listing-sort-order">Order</label>
-        <select
-          id="listing-sort-order"
-          value={sortOrder}
-          onChange={(e) => { setPage(1); setSortOrder(e.target.value as SortOrder); }}
-        >
-          <option value="desc">Descending</option>
-          <option value="asc">Ascending</option>
-        </select>
+        <div className="filter-field">
+          <label htmlFor="listing-sort">Sort by</label>
+          <select
+            id="listing-sort"
+            value={sortBy}
+            onChange={(e) => { setPage(1); setSortBy(e.target.value as ListingSortField); }}
+          >
+            <option value="created_at">Newest</option>
+            <option value="price_per_unit">Price</option>
+            <option value="title">Title</option>
+            {hasOrigin && <option value="distance">Nearest</option>}
+          </select>
+        </div>
+        <div className="filter-field">
+          <label htmlFor="listing-sort-order">Order</label>
+          <select
+            id="listing-sort-order"
+            value={sortOrder}
+            onChange={(e) => { setPage(1); setSortOrder(e.target.value as SortOrder); }}
+          >
+            <option value="desc">Descending</option>
+            <option value="asc">Ascending</option>
+          </select>
+        </div>
       </section>
+
+      <details className="panel nearby-filter">
+        <summary>Search near a location</summary>
+        <p className="meta-text">Distances are straight-line, to the approximate point a farmer chose to publish. Listings without a location are excluded while a radius is set.</p>
+        <div className="grid-form">
+          <LocationFields value={origin} onChange={(value) => { setPage(1); setOrigin(value); }} />
+          <label>Radius (km)<input type="number" min="1" max="200" value={radius} onChange={(event) => { setPage(1); setRadius(event.target.value); }} /></label>
+        </div>
+      </details>
 
       {error ? <div className="form-error" role="alert">{error}<button type="button" onClick={() => void loadListings()}>Try again</button></div> : loading ? (
         <div className="page-loading" role="status" aria-live="polite">Loading listings...</div>

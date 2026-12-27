@@ -11,7 +11,9 @@ from app.schemas.common import PaginatedResponse
 from app.schemas.mandi import (
     MandiDashboardCard,
     MandiFilterOptions,
+    MandiNearbyMarket,
     MandiPriceRead,
+    MandiSourceStatus,
     MandiTrendRead,
 )
 from app.services.mandi_service import mandi_service
@@ -30,6 +32,9 @@ async def list_mandi_prices(
     crop_slug: str | None = Query(default=None, max_length=128),
     from_date: date | None = None,
     to_date: date | None = None,
+    market: str | None = Query(default=None, max_length=255),
+    variety: str | None = Query(default=None, max_length=128),
+    unit: str | None = Query(default=None, max_length=32),
 ) -> PaginatedResponse[MandiPriceRead]:
     return await mandi_service.list_prices(
         db,
@@ -41,6 +46,9 @@ async def list_mandi_prices(
         crop_slug=crop_slug,
         from_date=from_date,
         to_date=to_date,
+        market=market,
+        variety=variety,
+        unit=unit,
     )
 
 
@@ -56,6 +64,8 @@ async def get_mandi_history(
     state: str = Query(min_length=1, max_length=128),
     district: str | None = Query(default=None, max_length=128),
     days: int = Query(default=30, ge=1, le=365),
+    market_id: uuid.UUID | None = None,
+    unit: str | None = Query(default=None, max_length=32),
 ) -> MandiTrendRead:
     return await mandi_service.get_history(
         db,
@@ -63,6 +73,8 @@ async def get_mandi_history(
         state=state,
         district=district,
         days=days,
+        market_id=market_id,
+        unit=unit,
     )
 
 
@@ -73,3 +85,22 @@ async def get_mandi_dashboard(
     limit: int = Query(default=6, ge=1, le=20),
 ) -> list[MandiDashboardCard]:
     return await mandi_service.get_dashboard_cards(db, state=state, limit=limit)
+
+
+@router.get("/markets/nearby", response_model=list[MandiNearbyMarket])
+async def nearby_markets(
+    db: DbSession,
+    latitude: float = Query(ge=-90, le=90),
+    longitude: float = Query(ge=-180, le=180),
+    radius_km: float = Query(default=50, gt=0, le=200),
+    crop_id: uuid.UUID | None = None,
+    limit: int = Query(default=10, ge=1, le=25),
+) -> list[MandiNearbyMarket]:
+    return await mandi_service.nearby_markets(
+        db, latitude=latitude, longitude=longitude, radius_km=radius_km, crop_id=crop_id, limit=limit
+    )
+
+
+@router.get("/sources", response_model=list[MandiSourceStatus])
+async def source_status(db: DbSession) -> list[MandiSourceStatus]:
+    return await mandi_service.source_status(db)

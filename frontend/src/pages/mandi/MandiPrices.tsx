@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { NearbyMarkets, SourceStatus } from '../../components/mandi/NearbyMarkets';
 import { getErrorMessage } from '../../services/api';
 import { mandiService } from '../../services/mandiService';
 import type { MandiDashboardCard, MandiFilterOptions, MandiPrice, MandiTrend } from '../../types/mandi';
@@ -12,6 +13,7 @@ export default function MandiPrices(): React.ReactElement {
   const [district, setDistrict] = useState('');
   const [cropId, setCropId] = useState('');
   const [page, setPage] = useState(1);
+  const [detail, setDetail] = useState({ market: '', variety: '', unit: '', from_date: '', to_date: '' });
   const [pages, setPages] = useState(1);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -29,6 +31,11 @@ export default function MandiPrices(): React.ReactElement {
           state: state || undefined,
           district: district || undefined,
           crop_id: cropId || undefined,
+          market: detail.market || undefined,
+          variety: detail.variety || undefined,
+          unit: detail.unit || undefined,
+          from_date: detail.from_date || undefined,
+          to_date: detail.to_date || undefined,
         }),
       ]);
       if (!filters) setFilters(filterData);
@@ -52,7 +59,7 @@ export default function MandiPrices(): React.ReactElement {
     } finally {
       setLoading(false);
     }
-  }, [filters, state, district, cropId, page]);
+  }, [filters, state, district, cropId, page, detail]);
 
   useEffect(() => {
     void loadData();
@@ -61,10 +68,12 @@ export default function MandiPrices(): React.ReactElement {
   return (
     <div className="page mandi-page">
       <h1>Mandi Prices</h1>
-      <p className="page-subtitle">Daily mandi rates with state, district, and crop filters</p>
+      <p className="page-subtitle">Dated mandi price records with state, district, and crop filters</p>
+      <SourceStatus />
 
       <div className="filters-panel">
         <select
+          aria-label="State"
           value={state}
           onChange={(e) => {
             setPage(1);
@@ -79,6 +88,7 @@ export default function MandiPrices(): React.ReactElement {
           ))}
         </select>
         <select
+          aria-label="District"
           value={district}
           onChange={(e) => {
             setPage(1);
@@ -93,6 +103,7 @@ export default function MandiPrices(): React.ReactElement {
           ))}
         </select>
         <select
+          aria-label="Crop"
           value={cropId}
           onChange={(e) => {
             setPage(1);
@@ -108,6 +119,25 @@ export default function MandiPrices(): React.ReactElement {
         </select>
       </div>
 
+      <form
+        className="panel grid-form"
+        aria-label="Filter price records"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const data = new FormData(event.currentTarget);
+          const read = (name: string) => String(data.get(name) ?? '').trim();
+          setPage(1);
+          setDetail({ market: read('market'), variety: read('variety'), unit: read('unit'), from_date: read('from_date'), to_date: read('to_date') });
+        }}
+      >
+        <label>Market<input name="market" maxLength={255} /></label>
+        <label>Variety<input name="variety" maxLength={128} /></label>
+        <label>Unit<select name="unit" defaultValue=""><option value="">Any unit</option><option value="kg">kg</option><option value="quintal">quintal</option><option value="tonne">tonne</option></select></label>
+        <label>From date<input name="from_date" type="date" /></label>
+        <label>To date<input name="to_date" type="date" /></label>
+        <button type="submit">Apply to records</button>
+      </form>
+
       {error && <div className="form-error">{error}</div>}
 
       {cards.length > 0 && (
@@ -115,15 +145,16 @@ export default function MandiPrices(): React.ReactElement {
           <h2>Market snapshot</h2>
           <div className="stats-grid">
             {cards.map((card) => (
-              <div key={`${card.crop_slug}-${card.state}-${card.district}`} className="stat-card mandi-card">
+              <div key={`${card.crop_slug}-${card.state}-${card.district}-${card.mandi_name}-${card.unit}`} className="stat-card mandi-card">
                 <span className="stat-label">
                   {card.crop_name} · {card.state}
                   {card.district ? ` · ${card.district}` : ''}
                 </span>
-                <strong>₹{card.latest_modal}</strong>
+                <strong>₹{card.latest_modal}{card.unit ? ` / ${card.unit}` : ''}</strong>
+                <span className="meta-text">{[card.mandi_name, card.price_date].filter(Boolean).join(' · ')}</span>
                 <span className="meta-text">
                   {card.change_percent !== null
-                    ? `${card.change_percent > 0 ? '+' : ''}${card.change_percent.toFixed(1)}% vs previous`
+                    ? `${card.change_percent >= 0.05 ? '+' : ''}${(Math.abs(card.change_percent) < 0.05 ? 0 : card.change_percent).toFixed(1)}% vs previous`
                     : 'No prior record'}
                 </span>
               </div>
@@ -149,6 +180,7 @@ export default function MandiPrices(): React.ReactElement {
                   <th>Min</th>
                   <th>Modal</th>
                   <th>Max</th>
+                  <th>Unit</th>
                 </tr>
               </thead>
               <tbody>
@@ -162,6 +194,7 @@ export default function MandiPrices(): React.ReactElement {
                     <td>₹{price.price_min}</td>
                     <td>₹{price.price_modal}</td>
                     <td>₹{price.price_max}</td>
+                    <td>{price.unit ?? 'Not stated'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -173,6 +206,12 @@ export default function MandiPrices(): React.ReactElement {
       {trend && trend.points.length > 0 && (
         <section className="trend-section">
           <h2>30-day trend</h2>
+          {trend.series && (
+            <p className="meta-text">
+              One series: {[trend.series.mandi_name, trend.series.variety, trend.series.unit ? `per ${trend.series.unit}` : null, trend.series.source].filter(Boolean).join(' · ')}
+              {(trend.series_count ?? 0) > 1 ? `. ${trend.series_count} series match these filters; they are not mixed.` : ''}
+            </p>
+          )}
           <div className="trend-list">
             {trend.points.map((point) => (
               <div key={point.price_date} className="trend-item">
@@ -186,6 +225,8 @@ export default function MandiPrices(): React.ReactElement {
           </div>
         </section>
       )}
+
+      <NearbyMarkets cropId={cropId} />
 
       {pages > 1 && (
         <div className="pagination">

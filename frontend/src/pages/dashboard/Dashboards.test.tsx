@@ -6,7 +6,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const services = vi.hoisted(() => ({
   auth: { getFarmerProfile: vi.fn(), getBuyerProfile: vi.fn() },
   crop: { getAnalytics: vi.fn(), getMyListings: vi.fn(), browseListings: vi.fn() },
-  map: { listFarms: vi.fn() },
+  fields: { listFields: vi.fn(), listPredictions: vi.fn() },
+  analytics: { getFarmer: vi.fn(), getBuyer: vi.fn() },
+  inquiries: { list: vi.fn() },
   mandi: { getPrices: vi.fn() },
   messages: { getThreads: vi.fn() },
   notifications: { list: vi.fn(), getUnreadCount: vi.fn() },
@@ -14,7 +16,9 @@ const services = vi.hoisted(() => ({
 
 vi.mock('../../services/authService', () => ({ authService: services.auth }));
 vi.mock('../../services/cropService', () => ({ cropService: services.crop }));
-vi.mock('../../services/mapService', () => ({ mapService: services.map }));
+vi.mock('../../services/fieldService', () => ({ fieldService: services.fields }));
+vi.mock('../../services/analyticsService', () => ({ analyticsService: services.analytics }));
+vi.mock('../../services/inquiryService', () => ({ inquiryService: services.inquiries }));
 vi.mock('../../services/mandiService', () => ({ mandiService: services.mandi }));
 vi.mock('../../services/messageService', () => ({ messageService: services.messages }));
 vi.mock('../../services/notificationService', () => ({ notificationService: services.notifications }));
@@ -31,7 +35,11 @@ describe('role dashboards', () => {
     services.crop.getAnalytics.mockResolvedValue({ active_listings: 2, total_listings: 4 });
     services.crop.getMyListings.mockResolvedValue({ items: [], total: 4, page: 1, page_size: 4, pages: 1 });
     services.crop.browseListings.mockResolvedValue({ items: [], total: 37, page: 1, page_size: 5, pages: 8 });
-    services.map.listFarms.mockResolvedValue({ features: [] });
+    services.fields.listFields.mockResolvedValue({ items: [], total: 0 });
+    services.fields.listPredictions.mockResolvedValue({ items: [], total: 0 });
+    services.analytics.getFarmer.mockResolvedValue({ farm_area_hectares: 1.5, crop_cycles_by_status: { active: 1 } });
+    services.analytics.getBuyer.mockResolvedValue({ inquiries_by_status: { pending: 2 }, favorite_count: 1, conversation_count: 0 });
+    services.inquiries.list.mockResolvedValue({ items: [], total: 3 });
     services.mandi.getPrices.mockResolvedValue({ items: [] });
     services.messages.getThreads.mockResolvedValue([]);
     services.notifications.list.mockResolvedValue([]);
@@ -44,6 +52,9 @@ describe('role dashboards', () => {
     expect(screen.getByText('Active listings').parentElement).toHaveTextContent('2');
     expect(screen.getByText('All listings').parentElement).toHaveTextContent('4');
     expect(screen.getByText('Unread updates').parentElement).toHaveTextContent('23');
+    expect(screen.getByText('Open buyer inquiries').parentElement).toHaveTextContent('3');
+    expect(screen.getByText('Mapped area').parentElement).toHaveTextContent('1.5 ha');
+    expect(screen.getByText('No fields yet.')).toBeInTheDocument();
   });
 
   it('uses the complete active listing total instead of the five-item preview length', async () => {

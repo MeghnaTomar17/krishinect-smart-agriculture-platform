@@ -25,12 +25,18 @@ import CropRecommendation from '../pages/recommendation/CropRecommendation';
 import FertilizerRecommendation from '../pages/recommendation/FertilizerRecommendation';
 import Weather from '../pages/weather/Weather';
 import { ProtectedRoute } from './ProtectedRoutes';
+import { homePathFor } from './homePath';
+import Admin from '../pages/admin/Admin';
+import FieldDetail from '../pages/farms/FieldDetail';
+import Farms from '../pages/farms/Farms';
+import Inquiries from '../pages/inquiries/Inquiries';
+import Knowledge from '../pages/knowledge/Knowledge';
 
 function HomeRedirect(): React.ReactElement {
   const { isAuthenticated, isLoading, user } = useAuth();
   if (isLoading) return <div className="page-loading">Loading...</div>;
   if (!isAuthenticated || !user) return <Navigate to="/login" replace />;
-  return <Navigate to={user.role === 'farmer' ? '/farmer' : '/buyer'} replace />;
+  return <Navigate to={homePathFor(user.role)} replace />;
 }
 
 export default function AppRoutes(): React.ReactElement {
@@ -120,6 +126,11 @@ export default function AppRoutes(): React.ReactElement {
               </ProtectedRoute>
             }
           />
+          <Route path="/farms" element={<ProtectedRoute allowedRoles={['farmer']}><Farms /></ProtectedRoute>} />
+          <Route path="/fields/:fieldId" element={<ProtectedRoute allowedRoles={['farmer']}><FieldDetail /></ProtectedRoute>} />
+          <Route path="/inquiries" element={<ProtectedRoute allowedRoles={['farmer', 'buyer']}><Inquiries /></ProtectedRoute>} />
+          <Route path="/admin" element={<ProtectedRoute allowedRoles={['admin']}><Admin /></ProtectedRoute>} />
+          <Route path="/knowledge" element={<Knowledge />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/messages" element={<Chat />} />
           <Route path="/notifications" element={<Notifications />} />

@@ -7,6 +7,7 @@ from fastapi import APIRouter, Query, Response, status
 
 from app.core.dependencies import CurrentUser, DbSession
 from app.schemas.message import ConversationSummary, MessageCreate, MessageRead
+from app.services.auth_rate_limiter import enforce_rate_limit
 from app.services.message_service import message_service
 
 router = APIRouter()
@@ -18,6 +19,7 @@ async def send_message(
     user: CurrentUser,
     db: DbSession,
 ) -> MessageRead:
+    await enforce_rate_limit(db, scope="message", identity=str(user.id), limit=60, window_seconds=60)
     return await message_service.send_message(db, user, payload)
 
 

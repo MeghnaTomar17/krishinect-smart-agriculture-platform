@@ -143,6 +143,15 @@ async def farmer_auth(client: AsyncClient, seeded_db):
 
 
 @pytest.fixture
+async def second_farmer_auth(client: AsyncClient):
+    """A second, unrelated farmer for ownership tests."""
+
+    email = f"farmer-{uuid.uuid4().hex[:8]}@example.com"
+    token = await _verified_login(client, email, "securepass123")
+    return {"headers": {"Authorization": f"Bearer {token}"}, "email": email}
+
+
+@pytest.fixture
 async def buyer_auth(client: AsyncClient):
     email = f"buyer-{uuid.uuid4().hex[:8]}@example.com"
     password = "securepass123"

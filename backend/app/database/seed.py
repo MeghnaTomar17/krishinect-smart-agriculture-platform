@@ -13,6 +13,8 @@ from app.database.session import get_session_maker
 from app.models.crop_category import CropCategory
 from app.models.mandi_price import MandiPrice
 
+DEMO_SOURCE = "demo-seed"
+
 DEFAULT_CATEGORIES = [
     {"name": "Wheat", "slug": "wheat"},
     {"name": "Rice", "slug": "rice"},
@@ -95,6 +97,10 @@ async def seed_mandi_prices(db: AsyncSession) -> None:
             price_date=today - timedelta(days=2),
         ),
     ]
+    for record in records:
+        # Marked so production queries never present demonstration prices.
+        record.source = DEMO_SOURCE
+        record.unit = "kg" if record.price_modal < 100 else "quintal"
     db.add_all(records)
     await db.commit()
 

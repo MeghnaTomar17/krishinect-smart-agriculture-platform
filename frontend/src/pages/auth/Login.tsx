@@ -4,6 +4,7 @@ import { Button } from '../../components/common/Button';
 import { FormField } from '../../components/forms/FormField';
 import { useAuth } from '../../context/AuthContext';
 import { getErrorMessage } from '../../services/api';
+import { homePathFor } from '../../routes/homePath';
 
 export default function Login(): React.ReactElement {
   const navigate = useNavigate();
@@ -19,7 +20,7 @@ export default function Login(): React.ReactElement {
     setSubmitting(true);
     try {
       const role = await login(email, password);
-      navigate(role === 'farmer' ? '/farmer' : '/buyer', { replace: true });
+      navigate(homePathFor(role), { replace: true });
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {

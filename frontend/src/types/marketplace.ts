@@ -1,6 +1,6 @@
 export type ListingStatus = 'draft' | 'active' | 'sold' | 'archived';
 
-export type ListingSortField = 'created_at' | 'price_per_unit' | 'title';
+export type ListingSortField = 'created_at' | 'price_per_unit' | 'title' | 'distance';
 export type SortOrder = 'asc' | 'desc';
 
 export interface CropCategory {
@@ -33,6 +33,11 @@ export interface CropListing {
   updated_at: string;
   category?: CropCategory | null;
   farmer?: FarmerSummary | null;
+  public_latitude?: number | null;
+  public_longitude?: number | null;
+  public_locality?: string | null;
+  hidden_reason?: string | null;
+  distance_km?: number | null;
 }
 
 export interface PaginatedResponse<T> {
@@ -66,6 +71,9 @@ export interface ListingFilters {
   max_quantity?: string;
   sort_by?: ListingSortField;
   sort_order?: SortOrder;
+  latitude?: string;
+  longitude?: string;
+  radius_km?: string;
 }
 
 export interface CreateListingPayload {
@@ -77,4 +85,7 @@ export interface CreateListingPayload {
   unit: string;
   status: ListingStatus;
   image_url?: string | null;
+  public_latitude?: number | null;
+  public_longitude?: number | null;
+  public_locality?: string | null;
 }

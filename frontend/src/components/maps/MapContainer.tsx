@@ -40,10 +40,13 @@ interface FarmMapContainerProps {
   farms?: GeoJSONFeature[];
   selectedFarmId?: string | null;
   boundaryPoints?: [number, number][];
+  onVertexMove?: (index: number, lat: number, lng: number) => void;
   interactionMode?: 'point' | 'boundary' | 'none';
   showLocations?: boolean;
   showBoundaries?: boolean;
 }
+
+const vertexIcon = L.divIcon({ className: 'vertex-handle', iconSize: [18, 18], iconAnchor: [9, 9] });
 
 function MapClickHandler({
   onMapClick,
@@ -102,6 +105,7 @@ export default function FarmMapContainer({
   farms = [],
   selectedFarmId = null,
   boundaryPoints = [],
+  onVertexMove,
   interactionMode = 'point',
   showLocations = true,
   showBoundaries = true,
@@ -133,7 +137,18 @@ export default function FarmMapContainer({
             : (coordinates as number[][][][]).map((polygon) => polygon.map((ring) => ring.map(([lng, lat]) => [lat, lng] as [number, number])));
           return <Polygon key={farm.properties.id} positions={positions as never} pathOptions={{ color: farm.properties.id === selectedFarmId ? '#d88c36' : '#3e7750', fillColor: farm.properties.id === selectedFarmId ? '#edb15c' : '#78a86f', fillOpacity: farm.properties.id === selectedFarmId ? 0.28 : 0.18, weight: farm.properties.id === selectedFarmId ? 3 : 2 }}><Popup>{farm.properties.name}</Popup></Polygon>;
         })}
-        {interactionMode === 'boundary' && boundaryPoints.length > 0 && <Polyline positions={boundaryPoints} pathOptions={{ color: '#cf812b', dashArray: '6 5' }} />}
+        {interactionMode === 'boundary' && boundaryPoints.length > 0 && boundaryPoints.length < 3 && <Polyline positions={boundaryPoints} pathOptions={{ color: '#cf812b', dashArray: '6 5' }} />}
+        {interactionMode === 'boundary' && boundaryPoints.length >= 3 && <Polygon positions={boundaryPoints} pathOptions={{ color: '#cf812b', dashArray: '6 5', fillOpacity: 0.15 }} />}
+        {interactionMode === 'boundary' && onVertexMove && boundaryPoints.length <= 200 && boundaryPoints.map((position, index) => (
+          <Marker
+            key={index}
+            position={position}
+            icon={vertexIcon}
+            draggable
+            title={`Boundary point ${index + 1}`}
+            eventHandlers={{ dragend: (event) => { const next = (event.target as L.Marker).getLatLng(); onVertexMove(index, next.lat, next.lng); } }}
+          />
+        ))}
       </LeafletMap>
     </div>
   );

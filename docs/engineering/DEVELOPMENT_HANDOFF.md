@@ -1,5 +1,7 @@
 # KrishiNect development handoff - R01 foundation stabilization
 
+> **Read first (27 December, later):** the non-ML platform sprint is on branch `claude/r02-platform-development`, not merged. Statements below that R02 has not started are historical. See the "Platform sprint checkpoint" at the end of [IMPLEMENTATION_LOG.md](IMPLEMENTATION_LOG.md) for what was delivered, what is unverified and what comes next.
+
 **27 December 2026 IST | Current main `20a73cf`; only overnight handoff documentation pending commit. R00 complete; R01/G1 accepted and locally committed at `762c162`; 230 distinct automated tests pass, B01-B09 pass, 12 prior live smoke checks. R02 not started. Independent M03 Colab training completed; selected CNN candidate verified locally and standalone inference implemented. R08 integration and release gates remain pending.**
 
 ## Repository state (historical R00 entry)
@@ -162,3 +164,8 @@ R02.1 exact deliverable: document current farm_location/map identity and migrati
 Database testing safety: only approved disposable PostgreSQL 18.4/PostGIS 3.6.2 at 127.0.0.1:55433, database krishinect_test_disposable, role krishinect_test. Verify parsed target and actual server identity, existing fixture safety gates and process-local test consent prior to destructive fixture setup or migrations; never use development/production DB; no credentials in logs or docs. If owner credentials unavailable, report blocker and continue independent checks.
 
 UX execution: apply UI-01/02 contrast and UI-03 independent sidebar scroll as reviewed shared primitives when approved, verify real rendered contrast, keyboard, mobile and zoom; investigate UI-04/05 rather than assuming defects. Keep established React/FastAPI contracts and real data. Preserve UX master completeness, no redesign-only acceptance. Stop each dependency checkpoint for actual evidence and scoped commit; stage no datasets/checkpoints/uploads/secrets.
+
+
+## Platform branch state - 27 December 2026
+
+Work continues on `claude/r02-platform-development` on a separate machine. The 127.0.0.1:55433 instance above belongs to the owner's machine and is not available there. [R02_1_CONTRACT_REVIEW.md](R02_1_CONTRACT_REVIEW.md) is the current proposal; do not apply schema or geometry changes before it is approved. The branch is local and not pushed.

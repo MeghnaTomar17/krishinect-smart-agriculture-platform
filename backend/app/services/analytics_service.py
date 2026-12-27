@@ -2,15 +2,20 @@
 
 from datetime import date, datetime, time, timedelta, timezone
 
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.constants import ListingStatus
 from app.models.crop_listing import CropListing
 from app.models.farm_location import FarmLocation
+from app.models.buyer import Buyer
 from app.models.farmer import Farmer
+from app.models.field_history import FieldCropCycle, FieldSoilObservation
+from app.models.message import Message
+from app.models.prediction_record import PredictionRecord
+from app.models.purchase_inquiry import Favorite, PurchaseInquiry
 from app.models.user import User
-from app.schemas.analytics import FarmerAnalyticsRead, ListingActivityPoint, PriceByUnit, QuantityByUnit
+from app.schemas.analytics import BuyerAnalyticsRead, FarmerAnalyticsRead, ListingActivityPoint, PriceByUnit, QuantityByUnit
 
 
 class AnalyticsService:
@@ -46,9 +51,34 @@ class AnalyticsService:
         )
         farms_result = await db.execute(
             select(func.count(FarmLocation.id), func.coalesce(func.sum(FarmLocation.area_hectares), 0.0))
-            .where(FarmLocation.farmer_id == farmer_id)
+            .where(FarmLocation.farmer_id == farmer_id, FarmLocation.archived_at.is_(None))
         )
         farm_count, farm_area = farms_result.one()
+        # Field history counts cover active fields; predictions and inquiries use the date range.
+        owned_active = (FarmLocation.farmer_id == farmer_id, FarmLocation.archived_at.is_(None))
+        cycle_counts = await db.execute(
+            select(FieldCropCycle.status, func.count(FieldCropCycle.id))
+            .join(FarmLocation, FarmLocation.id == FieldCropCycle.field_id)
+            .where(*owned_active).group_by(FieldCropCycle.status)
+        )
+        soil_count = await db.scalar(
+            select(func.count(FieldSoilObservation.id))
+            .join(FarmLocation, FarmLocation.id == FieldSoilObservation.field_id)
+            .where(*owned_active, FieldSoilObservation.voided_at.is_(None))
+        )
+        prediction_counts = await db.execute(
+            select(PredictionRecord.module_id, func.count(PredictionRecord.id))
+            .where(PredictionRecord.farmer_id == farmer_id,
+                   PredictionRecord.created_at >= start, PredictionRecord.created_at < end)
+            .group_by(PredictionRecord.module_id)
+        )
+        inquiry_counts = await db.execute(
+            select(PurchaseInquiry.status, func.count(PurchaseInquiry.id))
+            .join(CropListing, CropListing.id == PurchaseInquiry.listing_id)
+            .where(CropListing.farmer_id == farmer_id,
+                   PurchaseInquiry.created_at >= start, PurchaseInquiry.created_at < end)
+            .group_by(PurchaseInquiry.status)
+        )
         activity_by_day = {row[0]: row[1] for row in activity_result.all()}
         activity_points = [
             ListingActivityPoint(date=from_date + timedelta(days=offset), count=activity_by_day.get(from_date + timedelta(days=offset), 0))
@@ -63,6 +93,30 @@ class AnalyticsService:
             average_listing_price_by_unit=[PriceByUnit(unit=unit, average_price_per_unit=average, listing_count=count) for unit, average, count in price_result.all()],
             farm_count=farm_count,
             farm_area_hectares=float(farm_area or 0),
+            crop_cycles_by_status=dict(cycle_counts.all()),
+            predictions_by_module=dict(prediction_counts.all()),
+            inquiries_by_status=dict(inquiry_counts.all()),
+            soil_observations=soil_count or 0,
+        )
+
+    async def buyer_summary(self, db: AsyncSession, user: User) -> BuyerAnalyticsRead:
+        buyer_id = await db.scalar(select(Buyer.id).where(Buyer.user_id == user.id))
+        if buyer_id is None:
+            from fastapi import HTTPException
+            raise HTTPException(status_code=403, detail="Buyer profile required")
+        inquiries = await db.execute(
+            select(PurchaseInquiry.status, func.count(PurchaseInquiry.id))
+            .where(PurchaseInquiry.buyer_id == buyer_id).group_by(PurchaseInquiry.status)
+        )
+        other = case((Message.sender_id == user.id, Message.recipient_id), else_=Message.sender_id)
+        conversations = await db.scalar(
+            select(func.count(func.distinct(other)))
+            .where((Message.sender_id == user.id) | (Message.recipient_id == user.id))
+        )
+        return BuyerAnalyticsRead(
+            inquiries_by_status=dict(inquiries.all()),
+            favorite_count=await db.scalar(select(func.count(Favorite.id)).where(Favorite.buyer_id == buyer_id)) or 0,
+            conversation_count=conversations or 0,
         )
 
 
