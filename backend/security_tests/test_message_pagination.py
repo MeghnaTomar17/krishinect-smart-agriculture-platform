@@ -109,9 +109,10 @@ def test_conversation_rejects_incomplete_cursor_before_database_access() -> None
     db.execute.assert_not_awaited()
 
 
-def test_conversation_http_cursor_roundtrip_with_identical_timestamps() -> None:
+@pytest.mark.asyncio
+async def test_conversation_http_cursor_roundtrip_with_identical_timestamps() -> None:
     """Exercise the real HTTP route and SQL statement with in-memory DB rows."""
-    from fastapi.testclient import TestClient
+    from httpx import ASGITransport, AsyncClient
     from app.core.dependencies import get_current_user, get_db
     from app.main import app
 
@@ -146,15 +147,15 @@ def test_conversation_http_cursor_roundtrip_with_identical_timestamps() -> None:
     app.dependency_overrides[get_db] = override_db
     try:
         endpoint = f"/api/v1/messages/with/{other_user_id}"
-        with TestClient(app) as client:
-            first = client.get(endpoint, params={"limit": 2})
+        async with app.router.lifespan_context(app), AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            first = await client.get(endpoint, params={"limit": 2})
             assert first.status_code == 200
             assert [r["id"] for r in first.json()] == [str(ids[3]), str(ids[4])]
             assert first.headers["x-has-more"] == "true"
             assert first.headers["x-next-before-id"] == str(ids[3])
             assert datetime.fromisoformat(first.headers["x-next-before-created-at"]) == instant
             assert datetime.fromisoformat(first.json()[0]["created_at"]) == instant
-            middle = client.get(endpoint, params={
+            middle = await client.get(endpoint, params={
                 "limit": 2,
                 "before_created_at": first.headers["x-next-before-created-at"],
                 "before_id": first.headers["x-next-before-id"],
@@ -164,7 +165,7 @@ def test_conversation_http_cursor_roundtrip_with_identical_timestamps() -> None:
             assert middle.headers["x-has-more"] == "true"
             assert middle.headers["x-next-before-id"] == str(ids[1])
             assert datetime.fromisoformat(middle.headers["x-next-before-created-at"]) == instant
-            oldest = client.get(endpoint, params={
+            oldest = await client.get(endpoint, params={
                 "limit": 2,
                 "before_created_at": middle.headers["x-next-before-created-at"],
                 "before_id": middle.headers["x-next-before-id"],

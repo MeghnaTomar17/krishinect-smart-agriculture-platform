@@ -63,16 +63,17 @@ def test_image_decoder_rejects_oversized_dimensions_before_decode() -> None:
     assert raised.value.status_code == 400
 
 
-def _oversized_upload() -> UploadFile:
-    spool = tempfile.SpooledTemporaryFile()
-    spool.write(b"x" * 40)
-    spool.seek(0)
-    return UploadFile(filename="large.png", file=spool)
+@pytest.fixture
+def oversized_upload():
+    with tempfile.SpooledTemporaryFile() as spool:
+        spool.write(b"x" * 40)
+        spool.seek(0)
+        yield UploadFile(filename="large.png", file=spool)
 
 
-def test_upload_reader_stops_at_size_limit_without_loop() -> None:
+def test_upload_reader_stops_at_size_limit_without_loop(oversized_upload) -> None:
     with pytest.raises(HTTPException) as raised:
-        run_immediate(_read_bounded(_oversized_upload(), max_bytes=32))
+        run_immediate(_read_bounded(oversized_upload, max_bytes=32))
     assert raised.value.status_code == 413
 
 
@@ -81,26 +82,30 @@ def test_upload_reader_stops_at_size_limit_without_loop() -> None:
     _SKIP_REAL_ASYNC_ON_MANAGED_WINDOWS,
     reason="Opt in only when Windows asyncio socket-pair initialization is supported",
 )
-async def test_upload_reader_stops_at_size_limit_with_event_loop() -> None:
+async def test_upload_reader_stops_at_size_limit_with_event_loop(oversized_upload) -> None:
     with pytest.raises(HTTPException) as raised:
-        await _read_bounded(_oversized_upload(), max_bytes=32)
+        await _read_bounded(oversized_upload, max_bytes=32)
     assert raised.value.status_code == 413
 
 
 def test_upload_save_is_atomic_randomized_and_cleans_temp_file_on_failure(tmp_path, monkeypatch) -> None:
     monkeypatch.setattr(get_settings(), "UPLOAD_DIR", str(tmp_path))
 
-    def make_upload() -> UploadFile:
-        spool = tempfile.SpooledTemporaryFile()
-        spool.write(_png_bytes())
-        spool.seek(0)
-        return UploadFile(
-            filename="../../untrusted-name.png",
-            file=spool,
-            headers={"content-type": "image/png"},
-        )
+    from contextlib import contextmanager
 
-    image_url = run_immediate(save_listing_image(make_upload()))
+    @contextmanager
+    def make_upload():
+        with tempfile.SpooledTemporaryFile() as spool:
+            spool.write(_png_bytes())
+            spool.seek(0)
+            yield UploadFile(
+                filename="../../untrusted-name.png",
+                file=spool,
+                headers={"content-type": "image/png"},
+            )
+
+    with make_upload() as upload:
+        image_url = run_immediate(save_listing_image(upload))
     assert image_url.startswith("/uploads/listings/")
     stored_name = image_url.rsplit("/", 1)[1]
     assert stored_name.endswith(".png") and "untrusted-name" not in stored_name
@@ -115,5 +120,6 @@ def test_upload_save_is_atomic_randomized_and_cleans_temp_file_on_failure(tmp_pa
 
     monkeypatch.setattr("app.utils.uploads.os.replace", fail_replace)
     with pytest.raises(OSError, match="simulated atomic publish failure"):
-        run_immediate(save_listing_image(make_upload()))
+        with make_upload() as upload:
+            run_immediate(save_listing_image(upload))
     assert list(upload_dir.iterdir()) == [upload_dir / stored_name]

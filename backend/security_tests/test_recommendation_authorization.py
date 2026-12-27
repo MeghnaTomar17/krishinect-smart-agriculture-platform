@@ -82,8 +82,9 @@ def test_optional_auth_allows_anonymous_but_rejects_invalid_token():
      {"predicted_fertilizer": "19:19:19 NPK", "confidence": 0.95, "model_version": "1.0.0"}),
 ])
 @pytest.mark.parametrize("identity, expected", [("farmer", 200), ("buyer", 403), ("admin", 403), ("anonymous", 401), ("invalid", 401), ("revoked", 401)])
-def test_prediction_http_authorization(endpoint, service_dependency, payload, result, identity, expected):
-    from fastapi.testclient import TestClient
+@pytest.mark.asyncio
+async def test_prediction_http_authorization(endpoint, service_dependency, payload, result, identity, expected):
+    from httpx import ASGITransport, AsyncClient
     from app.core.dependencies import get_db
     from app.main import app
 
@@ -106,8 +107,8 @@ def test_prediction_http_authorization(endpoint, service_dependency, payload, re
     # The limiter needs PostgreSQL; the route's own farmer guard still applies.
     app.dependency_overrides[limit_predictions] = lambda: None
     try:
-        with TestClient(app) as client:
-            response = client.post(endpoint, json=payload, headers=headers)
+        async with app.router.lifespan_context(app), AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.post(endpoint, json=payload, headers=headers)
         assert response.status_code == expected
         if expected == 200:
             assert response.json() == result
@@ -122,8 +123,9 @@ def test_prediction_http_authorization(endpoint, service_dependency, payload, re
         app.dependency_overrides.pop(limit_predictions, None)
 
 
-def test_application_liveness_does_not_access_database(monkeypatch):
-    from fastapi.testclient import TestClient
+@pytest.mark.asyncio
+async def test_application_liveness_does_not_access_database(monkeypatch):
+    from httpx import ASGITransport, AsyncClient
     from app.database import session
     from app.main import app
 
@@ -131,7 +133,7 @@ def test_application_liveness_does_not_access_database(monkeypatch):
         pytest.fail("Liveness/startup must not access the database")
 
     monkeypatch.setattr(session, "get_engine", unexpected_database_access)
-    with TestClient(app) as client:
-        response = client.get("/health")
+    async with app.router.lifespan_context(app), AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.get("/health")
     assert response.status_code == 200
     assert response.json() == {"status": "ok", "service": "krishinect-api"}
