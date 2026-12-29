@@ -43,5 +43,8 @@ class MandiImportRun(Base, UUIDPrimaryKeyMixin, CreatedAtMixin):
     rejections: Mapped[list[dict[str, Any]]] = mapped_column(
         JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")
     )
+    added_commodities: Mapped[list[str]] = mapped_column(
+        JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")
+    )
     latest_observation: Mapped[date | None] = mapped_column(Date, nullable=True)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

@@ -25,7 +25,7 @@ from app.schemas.auth import (
 )
 from app.services.auth_rate_limiter import enforce_rate_limit
 from app.services.auth_service import IssuedSession, auth_service
-from app.services.email_delivery import EmailDeliveryUnavailable, OutgoingEmail, get_email_sender
+from app.services.email_delivery import EmailDeliveryUnavailable, OutgoingEmail, account_action_email, get_email_sender
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -135,11 +135,7 @@ async def register_farmer(
             background_tasks.add_task(
                 _send_account_link,
                 sender,
-                OutgoingEmail(
-                    recipient=user.email,
-                    subject="Verify your KrishiNect email",
-                    text=f"Use this single-use link within 24 hours: {_account_link('verify-email', token)}",
-                ),
+                account_action_email(user.email, "verify-email", _account_link("verify-email", token)),
             )
     return {"message": "If registration can proceed, verification instructions will be sent."}
 
@@ -165,11 +161,7 @@ async def register_buyer(
             background_tasks.add_task(
                 _send_account_link,
                 sender,
-                OutgoingEmail(
-                    recipient=user.email,
-                    subject="Verify your KrishiNect email",
-                    text=f"Use this single-use link within 24 hours: {_account_link('verify-email', token)}",
-                ),
+                account_action_email(user.email, "verify-email", _account_link("verify-email", token)),
             )
     return {"message": "If registration can proceed, verification instructions will be sent."}
 
@@ -331,11 +323,7 @@ async def forgot_password(
         background_tasks.add_task(
             _send_account_link,
             sender,
-            OutgoingEmail(
-                recipient=payload.email,
-                subject="Reset your KrishiNect password",
-                text=f"Use this single-use link within 30 minutes: {_account_link('reset-password', token)}",
-            ),
+            account_action_email(payload.email, "reset-password", _account_link("reset-password", token)),
         )
     return {"message": "If the account can receive email, password reset instructions will be sent."}
 
@@ -384,11 +372,7 @@ async def request_email_verification(
         background_tasks.add_task(
             _send_account_link,
             sender,
-            OutgoingEmail(
-                recipient=user.email,
-                subject="Verify your KrishiNect email",
-                text=f"Use this single-use link within 24 hours: {_account_link('verify-email', token)}",
-            ),
+            account_action_email(user.email, "verify-email", _account_link("verify-email", token)),
         )
     return {"message": "If verification is needed, instructions will be sent."}
 

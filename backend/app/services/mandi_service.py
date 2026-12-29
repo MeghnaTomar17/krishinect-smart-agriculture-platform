@@ -28,6 +28,7 @@ from app.schemas.mandi import (
     MandiTrendRead,
 )
 from app.utils.pagination import build_paginated_response
+from app.services.mandi_daily_sync import sync_status
 
 
 STALE_AFTER_DAYS = 7
@@ -154,12 +155,12 @@ class MandiService:
         start_date = date.today() - timedelta(days=days)
         filters = [
             MandiPrice.crop_id == crop_id,
-            MandiPrice.state.ilike(state.strip()),
+            func.lower(MandiPrice.state) == state.strip().lower(),
             MandiPrice.price_date >= start_date,
             *_public_rows(),
         ]
         if district:
-            filters.append(MandiPrice.district.ilike(district.strip()))
+            filters.append(func.lower(MandiPrice.district) == district.strip().lower())
         if market_id:
             filters.append(MandiPrice.market_id == market_id)
         if unit:
@@ -225,7 +226,7 @@ class MandiService:
             ).label("position"),
         ).where(*_public_rows())
         if state:
-            ranked = ranked.where(MandiPrice.state.ilike(state.strip()))
+            ranked = ranked.where(func.lower(MandiPrice.state) == state.strip().lower())
         ranked = ranked.subquery()
         query = (
             select(MandiPrice).join(ranked, MandiPrice.id == ranked.c.id)
@@ -340,6 +341,13 @@ class MandiService:
                 .where(ranked.c.position == 1).order_by(MandiImportRun.source)
             )
         ).scalars().all()
+        successful = (await db.execute(
+            select(MandiImportRun.source, func.max(MandiImportRun.finished_at), func.max(MandiImportRun.latest_observation))
+            .where(MandiImportRun.finished_at.is_not(None), MandiImportRun.latest_observation.is_not(None))
+            .group_by(MandiImportRun.source)
+        )).all()
+        progress = {source: (finished, latest) for source, finished, latest in successful}
+        synchronization = await sync_status(db)
         cutoff = date.today() - timedelta(days=STALE_AFTER_DAYS)
         return [
             MandiSourceStatus(
@@ -347,9 +355,11 @@ class MandiService:
                 licence=run.licence,
                 reference=run.reference,
                 last_imported_at=run.finished_at,
-                latest_observation=run.latest_observation,
+                last_successful_import_at=progress.get(run.source, (None, None))[0],
+                latest_observation=progress.get(run.source, (None, None))[1],
                 rejected_count=run.rejected_count,
-                is_stale=run.latest_observation is None or run.latest_observation < cutoff,
+                is_stale=progress.get(run.source, (None, None))[1] is None or progress[run.source][1] < cutoff,
+                synchronization=synchronization if run.source == "agmarknet-ogd" else None,
             )
             for run in runs
         ]
@@ -365,9 +375,9 @@ class MandiService:
     ) -> list:
         filters = []
         if state:
-            filters.append(MandiPrice.state.ilike(state.strip()))
+            filters.append(func.lower(MandiPrice.state) == state.strip().lower())
         if district:
-            filters.append(MandiPrice.district.ilike(district.strip()))
+            filters.append(func.lower(MandiPrice.district) == district.strip().lower())
         if crop_id:
             filters.append(MandiPrice.crop_id == crop_id)
         if crop_slug:

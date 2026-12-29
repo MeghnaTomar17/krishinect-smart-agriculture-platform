@@ -10,6 +10,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.farmer import Farmer
+from app.models.farm_location import FarmLocation
 from app.models.field_history import FieldCropCycle
 from app.models.prediction_record import PredictionRecord
 from app.models.user import User
@@ -28,6 +29,7 @@ HISTORY_STATUS_HEADER = "X-Prediction-History-Status"
 class PredictionLink:
     field_id: uuid.UUID | None = None
     crop_cycle_id: uuid.UUID | None = None
+    location: tuple[float, float] | None = None  # longitude, latitude; M03 only
 
 
 @dataclass(frozen=True)
@@ -49,6 +51,22 @@ FERTILIZER_RECOMMENDATION = PredictionKind(
 )
 
 
+DISEASE_DETECTION = PredictionKind("M03", "disease_detection", "Controlled-image classification, uncalibrated score; not a field diagnosis or treatment recommendation.")
+YIELD_PREDICTION = PredictionKind("M04", "historical_regional_yield", "Historical district-level estimate, 2017–2022 only; field linkage is a reference, not individual-farm or current-season validation.")
+MOISTURE_ESTIMATION = PredictionKind("M05", "next_day_soil_moisture", "Deterministic untrained persistence for one monitored 50 cm site; no irrigation quantity, threshold or farm-level generalization.")
+
+
+async def check_observation_location(db: AsyncSession, field_id: uuid.UUID, location: tuple[float,float] | None) -> None:
+    if location is None:
+        return
+    point = func.ST_SetSRID(func.ST_MakePoint(*location), 4326)
+    kind, covered = (await db.execute(select(func.ST_GeometryType(FarmLocation.geometry), func.ST_Covers(FarmLocation.geometry, point)).where(FarmLocation.id == field_id))).one()
+    if kind not in ("ST_Polygon", "ST_MultiPolygon"):
+        raise HTTPException(422, "Select a polygon field or leave the observation unassigned")
+    if not covered:
+        raise HTTPException(422, "Observation must be inside the selected field boundary")
+
+
 async def check_link(db: AsyncSession, user: User, link: PredictionLink) -> None:
     """Reject a foreign or archived field before the model is called."""
 
@@ -58,6 +76,7 @@ async def check_link(db: AsyncSession, user: User, link: PredictionLink) -> None
         return
     farmer = await get_farmer_for_user(db, user)
     await get_owned_field(db, farmer, link.field_id, writable=True)
+    await check_observation_location(db, link.field_id, link.location)
     if link.crop_cycle_id is not None:
         cycle = await db.scalar(
             select(FieldCropCycle.id).where(
@@ -89,6 +108,7 @@ async def record_prediction(
             return
         if link.field_id is not None:
             await get_owned_field(db, farmer, link.field_id, lock=True, writable=True)
+            await check_observation_location(db, link.field_id, link.location)
             if link.crop_cycle_id is not None:
                 cycle = await db.scalar(
                     select(FieldCropCycle.id).where(

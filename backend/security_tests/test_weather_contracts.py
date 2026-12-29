@@ -86,3 +86,43 @@ def test_weather_cache_returns_fresh_then_bounded_stale_then_expires(monkeypatch
     assert run_immediate(cache.get(key)) == (observation, True)
     clock[0] = 115.0
     assert run_immediate(cache.get(key)) == (None, False)
+
+
+def test_weather_parser_rejects_unknown_timezone():
+    broken = payload()
+    broken['timezone'] = 'Invalid/Timezone'
+    with pytest.raises(WeatherProviderError):
+        parse_weather(broken, Provider(), 18.5, 73.8, 7)
+
+
+@pytest.mark.parametrize("field", ["current", "daily", "current_units"])
+def test_weather_parser_rejects_non_object_provider_fields(field):
+    broken = payload()
+    broken[field] = []
+    with pytest.raises(WeatherProviderError):
+        parse_weather(broken, Provider(), 18.5, 73.8, 7)
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
+def test_weather_parser_rejects_nonfinite_temperatures(value):
+    broken = payload()
+    broken["current"]["temperature_2m"] = value
+    with pytest.raises(WeatherProviderError):
+        parse_weather(broken, Provider(), 18.5, 73.8, 7)
+
+
+def test_weather_service_does_not_call_provider_with_fresh_cache(monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+    from app.services.weather_service import WeatherService
+
+    monkeypatch.setattr(weather_service_module, 'get_settings', lambda: SimpleNamespace(WEATHER_FORECAST_DAYS=7))
+    provider = Provider()
+    provider.fetch = AsyncMock(side_effect=AssertionError('fresh cache must avoid provider call'))
+    cache = MemoryWeatherCache()
+    value = parse_weather(payload(), provider, 18.5, 73.8, 7)
+    run_immediate(cache.set((18.5, 73.8, 7), value, ttl=10, stale_ttl=5))
+    result = run_immediate(WeatherService(provider, cache).get(18.5, 73.8, 7))
+    assert result.current.temperature_c == 31.0
+    assert not result.is_stale
+    provider.fetch.assert_not_awaited()

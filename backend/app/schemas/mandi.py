@@ -104,11 +104,25 @@ class MandiNearbyMarket(BaseModel):
     latest_prices: list[MandiPriceRead]
 
 
+class MandiSyncStatus(BaseModel):
+    provider: str = "ogd"
+    enabled: bool
+    can_attempt: bool
+    status: str
+    last_attempt_at: datetime | None = None
+    last_success_at: datetime | None = None
+    failure_message: str | None = None
+    next_attempt_at: datetime | None = None
+    schedule: str = "20:00 Asia/Kolkata"
+
+
 class MandiSourceStatus(BaseModel):
     source: str
     licence: str
     reference: str | None
     last_imported_at: datetime
+    last_successful_import_at: datetime | None = None
     latest_observation: date | None
     rejected_count: int
     is_stale: bool
+    synchronization: MandiSyncStatus | None = None

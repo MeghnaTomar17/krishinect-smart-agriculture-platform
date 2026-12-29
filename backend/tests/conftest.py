@@ -144,8 +144,26 @@ async def marketplace_category_id(isolated_test_session: AsyncSession):
 
 
 @pytest.fixture
+async def mandi_scope(isolated_test_session: AsyncSession):
+    """A unique crop, location-text scope and source, without touching global records."""
+    from app.models.crop_category import CropCategory
+
+    marker = uuid.uuid4().hex
+    crop = CropCategory(name=f"Mandi fixture {marker}", slug=f"mandi-fixture-{marker}")
+    isolated_test_session.add(crop)
+    await isolated_test_session.commit()
+    return {"crop_id": str(crop.id), "slug": crop.slug, "state": f"Test state {marker}",
+            "district": f"Test district {marker}", "source": f"test-source-{marker}"}
+
+
+@pytest.fixture
 async def farmer_auth(client: AsyncClient, seeded_db):
     _, categories = seeded_db
+    # seed_categories returns the entire catalogue, sorted by display name.
+    # Imported mandi-only commodities are intentionally not listing categories.
+    # Use an explicit seeded marketplace crop, independent of catalogue ordering.
+    wheat = next((category for category in categories if category.slug == "wheat"), None)
+    assert wheat is not None and not wheat.mandi_only, "Expected marketplace-enabled wheat category"
     email = f"farmer-{uuid.uuid4().hex[:8]}@example.com"
     password = "securepass123"
     token = await _verified_login(client, email, password)
@@ -155,7 +173,7 @@ async def farmer_auth(client: AsyncClient, seeded_db):
         "email": email,
         "password": password,
         "categories": categories,
-        "category_id": str(categories[0].id),
+        "category_id": str(wheat.id),
     }
 
 

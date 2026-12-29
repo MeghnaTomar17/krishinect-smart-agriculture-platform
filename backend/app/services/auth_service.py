@@ -107,9 +107,9 @@ class AuthService:
         user = result.scalar_one_or_none()
         password_matches = verify_password(
             payload.password,
-            user.hashed_password if user is not None else _DUMMY_PASSWORD_HASH,
+            user.hashed_password if user is not None and user.hashed_password else _DUMMY_PASSWORD_HASH,
         )
-        if user is None or not password_matches:
+        if user is None or not user.hashed_password or not password_matches:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Incorrect email or password")
         if not user.is_active or user.email_verified_at is None:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Incorrect email or password")
@@ -330,7 +330,7 @@ class AuthService:
     ) -> IssuedSession:
         result = await db.execute(select(User).where(User.id == user.id).with_for_update())
         locked_user = result.scalar_one()
-        if not verify_password(current_password, locked_user.hashed_password):
+        if not locked_user.hashed_password or not verify_password(current_password, locked_user.hashed_password):
             raise HTTPException(status_code=400, detail="Current password is incorrect")
         locked_user.hashed_password = hash_password(new_password)
         now = datetime.now(timezone.utc)
@@ -342,7 +342,7 @@ class AuthService:
     async def request_password_reset(self, db: AsyncSession, email: str) -> str | None:
         result = await db.execute(select(User).where(User.email == email.lower()))
         user = result.scalar_one_or_none()
-        if user is None or not user.is_active:
+        if user is None or not user.is_active or not user.hashed_password:
             return None
         return await self._create_action_token(db, user, "password_reset", timedelta(minutes=30))
 
@@ -389,6 +389,9 @@ class AuthService:
 
         action.used_at = now
         if purpose == "password_reset":
+            if not user.hashed_password:
+                await db.commit()
+                raise HTTPException(status_code=400, detail="This link is invalid or expired")
             if new_password is None:
                 raise ValueError("Password reset requires a new password")
             user.hashed_password = hash_password(new_password)
@@ -452,6 +455,12 @@ class AuthService:
         ))
         await db.flush()
         return self._issued(user, session, refresh_value, csrf_value)
+
+    async def issue_google_session(self, db: AsyncSession, user: User) -> IssuedSession:
+        """Issue normal platform session within the caller's verified OIDC transaction."""
+        if not user.is_active or user.email_verified_at is None or user.role not in (UserRole.FARMER, UserRole.BUYER):
+            raise HTTPException(status_code=401, detail=_INVALID_CREDENTIALS)
+        return await self._create_session(db, user)
 
     def _issued(
         self, user: User, session: AuthSession, refresh_value: str, csrf_value: str

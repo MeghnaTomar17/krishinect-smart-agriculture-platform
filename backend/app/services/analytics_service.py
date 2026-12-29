@@ -116,7 +116,9 @@ class AnalyticsService:
         )
         return BuyerAnalyticsRead(
             inquiries_by_status=dict(inquiries.all()),
-            favorite_count=await db.scalar(select(func.count(Favorite.id)).where(Favorite.buyer_id == buyer_id)) or 0,
+            favorite_count=await db.scalar(select(func.count(Favorite.id)).join(CropListing, CropListing.id == Favorite.listing_id)
+                                           .where(Favorite.buyer_id == buyer_id, CropListing.status == ListingStatus.ACTIVE,
+                                                  CropListing.hidden_at.is_(None))) or 0,
             conversation_count=conversations or 0,
         )
 

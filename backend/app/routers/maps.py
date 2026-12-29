@@ -8,8 +8,18 @@ from fastapi import APIRouter, HTTPException, Query, status
 from app.core.dependencies import DbSession, RequireFarmer
 from app.schemas.map import FarmGeoJSONImport, FarmLocationCreate, FarmLocationPage, FarmLocationUpdate, GeoJSONFeatureCollection
 from app.services.gis_service import gis_service
+from app.services.observation_map import list_observations
+from app.schemas.common import PaginatedResponse
+from app.schemas.prediction import PredictionRead
 
 router = APIRouter()
+
+
+@router.get("/disease-observations", response_model=PaginatedResponse[PredictionRead])
+async def disease_observations(user: RequireFarmer, db: DbSession, field_id: uuid.UUID | None = None,
+                               page: int = Query(default=1, ge=1, le=10000),
+                               page_size: int = Query(default=100, ge=1, le=100)):
+    return await list_observations(db, user, field_id, page, page_size)
 
 
 @router.get("/farms/page", response_model=FarmLocationPage)

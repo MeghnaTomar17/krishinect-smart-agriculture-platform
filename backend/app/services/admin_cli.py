@@ -20,7 +20,7 @@ async def promote(db: AsyncSession, email: str) -> None:
     """Promote an existing, verified, active account and end its current sessions."""
 
     user = (await db.execute(select(User).where(User.email == email.strip().lower()))).scalar_one_or_none()
-    if user is None or not user.is_active or user.email_verified_at is None:
+    if user is None or not user.is_active or user.email_verified_at is None or not user.hashed_password:
         raise ValueError("An existing, active and verified account is required")
     user.role = UserRole.ADMIN
     await db.execute(

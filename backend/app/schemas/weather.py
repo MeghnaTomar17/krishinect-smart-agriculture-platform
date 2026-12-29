@@ -2,10 +2,11 @@
 
 from datetime import date, datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class CurrentWeather(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
     temperature_c: float
     feels_like_c: float
     relative_humidity_percent: int = Field(ge=0, le=100)
@@ -16,6 +17,7 @@ class CurrentWeather(BaseModel):
 
 
 class ForecastDay(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
     date: date
     min_temperature_c: float
     max_temperature_c: float

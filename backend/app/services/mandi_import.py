@@ -10,6 +10,7 @@ import csv
 import hashlib
 import io
 import math
+import re
 import uuid
 from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation
@@ -20,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database.session import get_session_maker
 from app.models.crop_category import CropCategory
+from app.models.governance import AdminAuditEvent
 from app.models.mandi_market import MandiImportRun, MandiMarket
 from app.models.mandi_price import MandiPrice
 
@@ -91,14 +93,40 @@ def parse_row(row: dict) -> dict:
     return parsed
 
 
+def plan_market_commodities(rows: list[dict], categories: list[CropCategory]) -> list[CropCategory]:
+    """Create an exact-name plan for valid source rows, never guess semantic aliases."""
+    known = {key.casefold() for item in categories for key in (item.name, item.slug)}
+    candidates: dict[str, str] = {}
+    for raw in rows:
+        try:
+            row = parse_row(raw)
+        except ValueError:
+            continue
+        if row["commodity"] not in known:
+            candidates.setdefault(row["commodity"], raw["commodity"].strip())
+    planned = []
+    for key, name in sorted(candidates.items()):
+        stem = re.sub(r"[^a-z0-9]+", "-", key).strip("-")[:90].rstrip("-") or "commodity"
+        slug = f"mandi-{stem}-{hashlib.sha256(key.encode('utf-8')).hexdigest()[:16]}"
+        if slug in known or slug in candidates:
+            raise ImportFormatError("Market commodity slug conflicts with an existing identity")
+        known.add(slug)
+        planned.append(CropCategory(id=uuid.uuid4(), name=name, slug=slug, mandi_only=True))
+    return planned
+
+
 async def import_prices(
-    db: AsyncSession, content: bytes, *, source: str, licence: str, reference: str | None = None
+    db: AsyncSession, content: bytes, *, source: str, licence: str, reference: str | None = None,
+    actor_id: uuid.UUID | None = None, reason: str | None = None, expand_commodities: bool = False,
+    strict: bool = False, commit: bool = True,
 ) -> MandiImportRun:
     """Import one file in a single transaction. Re-running it changes nothing."""
 
     source, licence = source.strip(), licence.strip()
-    if not source or not licence:
+    if not source or not licence or len(source) > 64 or len(licence) > 255 or (reference and len(reference) > 512):
         raise ImportFormatError("A source id and its licence or permission are required")
+    if expand_commodities and source != "agmarknet-ogd":
+        raise ImportFormatError("Commodity expansion requires the approved AGMARKNET source")
     try:
         reader = csv.DictReader(io.StringIO(content.decode("utf-8-sig")))
         missing = [name for name in REQUIRED_COLUMNS if name not in (reader.fieldnames or [])]
@@ -110,17 +138,30 @@ async def import_prices(
     if len(rows) > MAX_ROWS:
         raise ImportFormatError(f"More than {MAX_ROWS} rows")
 
-    categories = (await db.execute(select(CropCategory))).scalars().all()
+    # Serialize concurrent imports of the same source across CLI processes. The
+    # lock is transaction-scoped and prevents races in market and price upserts.
+    await db.execute(select(func.pg_advisory_xact_lock(func.hashtext("mandi-import:" + source))))
+    if expand_commodities:
+        # Shared with the administrator category creation path.
+        await db.execute(select(func.pg_advisory_xact_lock(func.hashtext("crop-category-admin"))))
+    categories = list((await db.execute(select(CropCategory))).scalars().all())
+    added = plan_market_commodities(rows, categories) if expand_commodities else []
+    if added:
+        db.add_all(added)
+        categories.extend(added)
+        await db.flush()
     by_name = {key.casefold(): item.id for item in categories for key in (item.slug, item.name)}
     run = MandiImportRun(
         id=uuid.uuid4(), source=source, licence=licence, reference=reference,
         checksum_sha256=hashlib.sha256(content).hexdigest(),
         inserted_count=0, updated_count=0, unchanged_count=0, rejected_count=0, rejections=[],
+        added_commodities=[item.name for item in added],
     )
     db.add(run)
     await db.flush()
     rejections: list[dict] = []
     markets: dict[str, MandiMarket] = {}
+    strict_identities = set()
 
     for number, raw in enumerate(rows, start=2):
         try:
@@ -128,7 +169,14 @@ async def import_prices(
             crop_id = by_name.get(row["commodity"])
             if crop_id is None:
                 raise ValueError("unknown commodity")
+            if strict:
+                identity = (row["market_key"], crop_id, row["variety"], row["unit"], row["price_date"])
+                if identity in strict_identities:
+                    raise ValueError("duplicate resolved commodity identity")
+                strict_identities.add(identity)
         except ValueError as error:
+            if strict:
+                raise ImportFormatError(f"Snapshot row {number} failed import validation") from None
             run.rejected_count += 1
             if len(rejections) < MAX_RECORDED_REJECTIONS:
                 rejections.append({"line": number, "reason": str(error)})
@@ -169,7 +217,12 @@ async def import_prices(
 
     run.rejections = rejections
     run.finished_at = datetime.now(timezone.utc)
-    await db.commit()
+    if actor_id is not None:
+        db.add(AdminAuditEvent(actor_id=actor_id, action="mandi_import", target_type="mandi_import_run", target_id=run.id, reason=reason or "Approved official export"))
+    if commit:
+        await db.commit()
+    else:
+        await db.flush()
     return run
 
 

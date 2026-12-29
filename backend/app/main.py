@@ -19,7 +19,7 @@ from app.core.errors import (
     unexpected_error_handler,
 )
 from app.database.session import dispose_engine
-from app.routers import admin, analytics, auth, buyers, crops, farmers, fertilizer_recommendations, field_history, fields, inquiries, mandi, maps, messages, notifications, predictions, recommendations, users, weather
+from app.routers import admin, analytics, auth, buyers, crops, disease_detection, farmers, fertilizer_recommendations, field_history, fields, google_auth, inquiries, mandi, maps, messages, notifications, predictions, recommendations, regional_intelligence, price_forecasting, users, weather
 
 settings = get_settings()
 LOGGER = logging.getLogger(__name__)
@@ -99,6 +99,7 @@ async def readiness_check(db: DbSession) -> dict[str, str]:
 
 
 app.include_router(auth.router, prefix=f"{settings.API_V1_PREFIX}/auth", tags=["Auth"])
+app.include_router(google_auth.router, prefix=f"{settings.API_V1_PREFIX}/auth/google", tags=["Auth"])
 app.include_router(users.router, prefix=f"{settings.API_V1_PREFIX}/users", tags=["Users"])
 app.include_router(farmers.router, prefix=f"{settings.API_V1_PREFIX}/farmers", tags=["Farmers"])
 app.include_router(buyers.router, prefix=f"{settings.API_V1_PREFIX}/buyers", tags=["Buyers"])
@@ -120,3 +121,9 @@ app.include_router(messages.router, prefix=f"{settings.API_V1_PREFIX}/messages",
 app.include_router(notifications.router, prefix=f"{settings.API_V1_PREFIX}/notifications", tags=["Notifications"])
 app.include_router(recommendations.router, prefix=f"{settings.API_V1_PREFIX}/crop-recommendation", tags=["Crop Recommendation"])
 app.include_router(fertilizer_recommendations.router, prefix=f"{settings.API_V1_PREFIX}/fertilizer-recommendation", tags=["Fertilizer Recommendation"])
+
+app.include_router(disease_detection.router, prefix=f"{settings.API_V1_PREFIX}/disease-detection", tags=["Disease Detection"])
+
+app.include_router(regional_intelligence.yield_router, prefix=f"{settings.API_V1_PREFIX}/yield-prediction", tags=["Historical Yield"] )
+app.include_router(regional_intelligence.moisture_router, prefix=f"{settings.API_V1_PREFIX}/irrigation-intelligence", tags=["Soil Moisture"] )
+app.include_router(price_forecasting.router, prefix=f"{settings.API_V1_PREFIX}/price-forecasting", tags=["Price Forecasting"])

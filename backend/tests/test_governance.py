@@ -27,6 +27,9 @@ async def test_admin_routes_are_guarded_and_audited(client, farmer_auth, buyer_a
     for headers, expected in ((farmer, 403), (buyer, 403), ({}, 401)):
         for path in ("overview", "users", "listings", "reports", "audit"):
             assert (await client.get(f"{API}/admin/{path}", headers=headers)).status_code == expected
+        assert (await client.get(f"{API}/admin/market-data/sync", headers=headers)).status_code == expected
+        assert (await client.post(f"{API}/admin/market-data/sync", headers=headers, json={"reason":"Attempt sync"})).status_code == expected
+    assert (await client.get(f"{API}/admin/market-data/sync", headers=admin_headers)).status_code == 200
 
     admin_profile = await client.get(f"{API}/users/me", headers=admin_headers)
     assert admin_profile.status_code == 200
@@ -106,20 +109,69 @@ async def test_suspension_ends_sessions_and_spares_admins(client, farmer_auth, a
 
 @pytest.mark.asyncio
 async def test_knowledge_search_cites_sources_or_reports_no_evidence(client, buyer_auth, isolated_test_session):
+    from sqlalchemy import func, select
+    from app.models.governance import KnowledgeDocument, KnowledgeChunk
+
     headers = buyer_auth["headers"]
-    empty = (await client.get(f"{API}/knowledge/search?q=irrigation", headers=headers)).json()
-    assert (empty["corpus_documents"], empty["sufficient_evidence"], empty["passages"]) == (0, False, [])
-    text = "# Test sheet\n\n## Watering\n\nIrrigation timing depends on soil moisture in this test fixture."
-    values = dict(source_key="fixture", title="Fixture sheet", publisher="Test suite", licence="test fixture")
+    # The corpus is intentionally shared, including previously approved owner documents.
+    before = await isolated_test_session.scalar(select(func.count(KnowledgeDocument.id)))
+    tag = uuid.uuid4().hex
+    term = f"krishinectfixture{tag}"
+    other_term = f"krishinectmissing{tag}"
+    empty = (await client.get(f"{API}/knowledge/search", params={"q": term}, headers=headers)).json()
+    assert (empty["corpus_documents"], empty["sufficient_evidence"], empty["passages"]) == (before, False, [])
+    text = f"# Test sheet\n\n## Watering\n\n{term} Irrigation timing depends on soil moisture in this test fixture."
+    values = dict(source_key=f"fixture-{tag}", title=f"Fixture sheet {tag}", publisher="Test suite", licence="test fixture")
+    await ingest(isolated_test_session, f"Unrelated control {other_term}", source_key=f"control-{tag}", title=f"Control {tag}", publisher="Control publisher", licence="test fixture")
     assert await ingest(isolated_test_session, text, **values) == 1
     assert await ingest(isolated_test_session, text, **values) == 1
-    found = (await client.get(f"{API}/knowledge/search?q=irrigation", headers=headers)).json()
+    assert await isolated_test_session.scalar(select(func.count(KnowledgeChunk.id)).join(KnowledgeDocument).where(KnowledgeDocument.source_key == values["source_key"])) == 1
+    found = (await client.get(f"{API}/knowledge/search", params={"q": term}, headers=headers)).json()
     assert found["mode"] == "cited_search"
+    assert found["corpus_documents"] == before + 2 and found["sufficient_evidence"] is True
+    assert len(found["passages"]) == 1
+    assert found["passages"][0]["document_title"] == values["title"]
     assert found["passages"][0]["section"] == "Watering"
     assert found["passages"][0]["publisher"] == "Test suite"
-    unrelated = (await client.get(f"{API}/knowledge/search?q=spacecraft", headers=headers)).json()
-    assert unrelated["sufficient_evidence"] is False
+    unrelated = (await client.get(f"{API}/knowledge/search", params={"q": f"krishinectabsent{tag}"}, headers=headers)).json()
+    assert unrelated["corpus_documents"] == before + 2 and unrelated["sufficient_evidence"] is False and unrelated["passages"] == []
     assert (await client.get(f"{API}/knowledge/search?q=irrigation")).status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_knowledge_catalogue_admin_publish_browse_detail_filter_and_remove(client, buyer_auth, admin_headers):
+    tag = uuid.uuid4().hex
+    source_key = f"scheme-fixture-{tag}"
+    query = f"krishinectfixture{tag}"
+    payload = {
+        "source_key": source_key, "title": f"Scheme fixture {tag}", "publisher": "Official fixture source",
+        "licence": "Original short summary", "url": "https://example.gov.in/scheme", "region": "Test state",
+        "category": "government-scheme", "verified_on": "2026-12-28", "published_on": None,
+        "text": f"# Eligibility\n\n{query} Eligibility depends on current state notification.",
+        "permissions_confirmed": True, "reason": "Approved test fixture source",
+    }
+    admin = admin_headers
+    user = buyer_auth["headers"]
+    assert (await client.get(f"{API}/admin/knowledge", headers=user)).status_code == 403
+    assert (await client.post(f"{API}/admin/knowledge", json=payload | {"permissions_confirmed": False}, headers=admin)).status_code == 422
+    created = await client.post(f"{API}/admin/knowledge", json=payload, headers=admin)
+    assert created.status_code == 200 and created.json()["chunks"] == 1
+    repeated = await client.post(f"{API}/admin/knowledge", json=payload, headers=admin)
+    assert repeated.status_code == 200 and repeated.json()["chunks"] == 1
+
+    browse = await client.get(f"{API}/knowledge/resources", params={"category": "government-scheme"}, headers=user)
+    matches = [item for item in browse.json()["items"] if item["source_key"] == source_key]
+    assert len(matches) == 1 and matches[0]["verified_on"] == "2026-12-28"
+    detail = await client.get(f"{API}/knowledge/resources/{source_key}", headers=user)
+    assert detail.status_code == 200 and query in detail.json()["text"]
+    found = await client.get(f"{API}/knowledge/search", params={"q": query, "category": "government-scheme"}, headers=user)
+    assert found.status_code == 200 and found.json()["sufficient_evidence"] is True
+    assert found.json()["passages"][0]["source_key"] == source_key
+    assert found.json()["passages"][0]["verified_on"] == "2026-12-28"
+
+    removed = await client.post(f"{API}/admin/knowledge/{matches[0]['id']}/remove", json={"reason": "Remove test source"}, headers=admin)
+    assert removed.status_code == 204
+    assert (await client.get(f"{API}/knowledge/resources/{source_key}", headers=user)).status_code == 404
 
 
 @pytest.mark.asyncio

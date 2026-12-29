@@ -10,6 +10,7 @@ import pytest
 from PIL import Image
 
 from app.core.config import get_settings
+from app.models.crop_category import CropCategory
 from tests.helpers import collect_paginated
 
 pytestmark = pytest.mark.asyncio
@@ -33,24 +34,48 @@ def listing_payload(category_id: str, title: str = "Fresh Wheat", status: str = 
     }
 
 
-async def test_create_listing_crud(client, farmer_auth):
+async def test_create_listing_crud(client, farmer_auth, isolated_test_session):
     headers = farmer_auth["headers"]
     category_id = farmer_auth["category_id"]
+    wheat = next(category for category in farmer_auth["categories"] if category.slug == "wheat")
+    assert category_id == str(wheat.id) and not wheat.mandi_only
+
+    # A market-only commodity may coexist with legitimate marketplace crops.
+    # Keep it inside the rollback fixture and test the actual API restriction.
+    marker = uuid.uuid4().hex
+    market_only = CropCategory(name=f"000 Market-only {marker}", slug=f"test-mandi-only-{marker}", mandi_only=True)
+    isolated_test_session.add(market_only)
+    await isolated_test_session.commit()
+    categories = await client.get("/api/v1/crops/categories")
+    assert categories.status_code == 200
+    available = {item["id"] for item in categories.json()}
+    assert category_id in available and str(market_only.id) not in available
+    rejected = await client.post(
+        "/api/v1/crops/listings", headers=headers, json=listing_payload(str(market_only.id))
+    )
+    assert rejected.status_code == 400 and rejected.json()["detail"] == "Invalid category"
 
     create_response = await client.post(
         "/api/v1/crops/listings",
         headers=headers,
         json=listing_payload(category_id, "Premium Wheat"),
     )
-    assert create_response.status_code == 201
+    assert create_response.status_code == 201, create_response.text
     listing = create_response.json()
     listing_id = listing["id"]
     assert listing["title"] == "Premium Wheat"
     assert listing["status"] == "active"
+    assert listing["category_id"] == category_id
+
+    invalid_update = await client.put(
+        f"/api/v1/crops/listings/{listing_id}", headers=headers, json={"category_id": str(market_only.id)}
+    )
+    assert invalid_update.status_code == 400 and invalid_update.json()["detail"] == "Invalid category"
 
     get_response = await client.get(f"/api/v1/crops/listings/{listing_id}")
     assert get_response.status_code == 200
     assert get_response.json()["farmer"]["display_name"] == "Test Farmer"
+    assert get_response.json()["category_id"] == category_id
 
     update_response = await client.put(
         f"/api/v1/crops/listings/{listing_id}",

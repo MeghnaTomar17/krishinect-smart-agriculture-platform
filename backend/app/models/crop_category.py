@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from sqlalchemy import ForeignKey, String
+from sqlalchemy import Boolean, ForeignKey, String, false
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -20,6 +20,8 @@ class CropCategory(Base, UUIDPrimaryKeyMixin):
 
     name: Mapped[str] = mapped_column(String(128), nullable=False)
     slug: Mapped[str] = mapped_column(String(128), unique=True, nullable=False)
+    # Official market commodities need not be cultivable crops or listing categories.
+    mandi_only: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
     parent_id: Mapped[UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("crop_categories.id", ondelete="SET NULL"),

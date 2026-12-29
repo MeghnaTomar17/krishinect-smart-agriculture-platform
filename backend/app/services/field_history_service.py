@@ -127,7 +127,8 @@ class FieldHistoryService:
             problem = "Harvest date cannot be before sowing date"
         if problem is None and cycle.crop_category_id is not None:
             with db.no_autoflush:
-                if await db.get(CropCategory, cycle.crop_category_id) is None:
+                category = await db.get(CropCategory, cycle.crop_category_id)
+                if category is None or category.mandi_only:
                     problem = "Invalid category"
         if problem:
             await db.rollback()

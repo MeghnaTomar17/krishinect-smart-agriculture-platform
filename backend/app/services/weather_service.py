@@ -57,9 +57,10 @@ def _with_advisories(value: dict[str, Any]) -> WeatherRead:
 
 
 class MemoryWeatherCache:
-    def __init__(self) -> None:
+    def __init__(self, max_entries: int = 2048) -> None:
         self._values: dict[tuple[float, float, int], tuple[float, float, dict[str, Any]]] = {}
         self._lock = asyncio.Lock()
+        self._max_entries = max(1, max_entries)
 
     async def get(self, key: tuple[float, float, int]) -> tuple[dict[str, Any] | None, bool]:
         async with self._lock:
@@ -76,6 +77,9 @@ class MemoryWeatherCache:
     async def set(self, key: tuple[float, float, int], value: dict[str, Any], ttl: int, stale_ttl: int) -> None:
         async with self._lock:
             now = time.monotonic()
+            if key not in self._values and len(self._values) >= self._max_entries:
+                oldest = min(self._values, key=lambda entry: self._values[entry][1])
+                del self._values[oldest]
             self._values[key] = (now + ttl, now + ttl + stale_ttl, value)
 
 
@@ -90,6 +94,8 @@ class WeatherService:
             raise HTTPException(status_code=422, detail="Forecast horizon exceeds configured limit")
         key = (round(latitude, 4), round(longitude, 4), days)
         cached, stale = await self.cache.get(key)
+        if cached is not None and not stale:
+            return _with_advisories(cached)
         try:
             payload = await asyncio.wait_for(
                 self.provider.fetch(latitude, longitude, days),

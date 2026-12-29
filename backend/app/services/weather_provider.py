@@ -2,7 +2,7 @@
 
 from datetime import datetime, timezone
 from typing import Any, Protocol
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import httpx
 from pydantic import ValidationError
@@ -30,7 +30,7 @@ class DisabledWeatherProvider:
 
 class OpenMeteoProvider:
     name = "Open-Meteo"
-    attribution = "Weather data by Open-Meteo (CC BY 4.0)"
+    attribution = "Weather data by Open-Meteo (https://open-meteo.com/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); converted and summarised by KrishiNect"
     endpoint = "https://api.open-meteo.com/v1/forecast"
 
     def __init__(self, timeout: float, client: httpx.AsyncClient | None = None):
@@ -49,17 +49,26 @@ class OpenMeteoProvider:
             "wind_speed_unit": "kmh",
             "precipitation_unit": "mm",
         }
-        try:
-            if self.client:
-                response = await self.client.get(self.endpoint, params=params, timeout=self.timeout)
-                response.raise_for_status()
-                return response.json()
-            async with httpx.AsyncClient(timeout=self.timeout) as client:
-                response = await client.get(self.endpoint, params=params)
-                response.raise_for_status()
-                return response.json()
-        except (httpx.HTTPError, ValueError) as exc:
-            raise WeatherProviderError("Weather provider request failed") from exc
+        async def request(client: httpx.AsyncClient) -> dict[str, Any]:
+            # A single retry for transient failures; both attempts share the service's
+            # outer deadline. Never retry quota errors or invalid requests.
+            for attempt in range(2):
+                try:
+                    response = await client.get(self.endpoint, params=params, timeout=self.timeout / 2)
+                    response.raise_for_status()
+                    return response.json()
+                except (httpx.TransportError, httpx.HTTPStatusError) as exc:
+                    transient = isinstance(exc, httpx.TransportError) or exc.response.status_code in (502, 503, 504)
+                    if attempt or not transient:
+                        raise WeatherProviderError("Weather provider request failed") from exc
+                except ValueError as exc:
+                    raise WeatherProviderError("Weather provider response was invalid") from exc
+            raise WeatherProviderError("Weather provider request failed")
+
+        if self.client:
+            return await request(self.client)
+        async with httpx.AsyncClient(timeout=self.timeout) as client:
+            return await request(client)
 
 
 def configured_weather_provider() -> WeatherProvider:
@@ -75,6 +84,8 @@ def parse_weather(payload: dict[str, Any], provider: WeatherProvider, latitude: 
         current = payload["current"]
         daily = payload["daily"]
         units = payload["current_units"]
+        if not all(isinstance(item, dict) for item in (current, daily, units)):
+            raise ValueError("Unexpected provider object shape")
         if units.get("temperature_2m") != "°C" or units.get("wind_speed_10m") != "km/h":
             raise ValueError("Unexpected provider units")
         points = []
@@ -111,5 +122,5 @@ def parse_weather(payload: dict[str, Any], provider: WeatherProvider, latitude: 
         }
         WeatherRead.model_validate(value)
         return value
-    except (KeyError, IndexError, TypeError, ValueError, ValidationError) as exc:
+    except (KeyError, IndexError, TypeError, ValueError, ValidationError, ZoneInfoNotFoundError) as exc:
         raise WeatherProviderError("Weather provider response was invalid") from exc

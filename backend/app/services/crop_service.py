@@ -60,7 +60,7 @@ class CropService:
     }
 
     async def list_categories(self, db: AsyncSession) -> list[CropCategoryRead]:
-        result = await db.execute(select(CropCategory).order_by(CropCategory.name.asc()))
+        result = await db.execute(select(CropCategory).where(CropCategory.mandi_only.is_(False)).order_by(CropCategory.name.asc()))
         categories = result.scalars().all()
         return [CropCategoryRead.model_validate(item) for item in categories]
 
@@ -417,7 +417,7 @@ class CropService:
         return farmer
 
     async def _ensure_category_exists(self, db: AsyncSession, category_id: uuid.UUID) -> None:
-        result = await db.execute(select(CropCategory.id).where(CropCategory.id == category_id))
+        result = await db.execute(select(CropCategory.id).where(CropCategory.id == category_id, CropCategory.mandi_only.is_(False)))
         if result.scalar_one_or_none() is None:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid category")
 

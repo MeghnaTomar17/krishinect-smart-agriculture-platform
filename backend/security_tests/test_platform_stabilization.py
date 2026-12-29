@@ -100,3 +100,13 @@ def test_dashboard_and_nearby_queries_rank_and_filter_before_limiting(monkeypatc
     assert "mandi_prices.market_id" in dashboard
     assert "mandi_import_runs.finished_at IS NOT NULL" in dashboard
     assert "ST_DWithin" in nearby and "mandi_import_runs.finished_at IS NOT NULL" in nearby
+
+
+def test_mandi_location_filter_is_exact_case_insensitive_not_pattern():
+    filters = mandi_service.MandiService()._build_filters(' Pune% ', ' NORTH_ ', None, None, None, None)
+    compiled = select(MandiPrice).where(*filters).compile(dialect=postgresql.dialect())
+    sql = str(compiled)
+    assert 'lower(mandi_prices.state) =' in sql
+    assert 'lower(mandi_prices.district) =' in sql
+    assert 'ILIKE' not in sql
+    assert set(compiled.params.values()) == {'pune%', 'north_'}

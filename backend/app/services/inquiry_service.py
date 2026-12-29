@@ -4,7 +4,8 @@ import uuid
 from datetime import datetime, timezone
 
 from fastapi import HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -218,23 +219,15 @@ class InquiryService:
         listing = await db.get(CropListing, listing_id)
         if listing is None or not _is_public(listing):
             raise _error(status.HTTP_404_NOT_FOUND, "Listing not found")
-        existing = await db.scalar(
-            select(Favorite.id).where(Favorite.buyer_id == buyer_id, Favorite.listing_id == listing_id)
-        )
-        if existing is None:
-            db.add(Favorite(buyer_id=buyer_id, listing_id=listing_id))
-            await db.commit()
+        # Atomic idempotency, including simultaneous saves from multiple tabs.
+        await db.execute(insert(Favorite).values(buyer_id=buyer_id, listing_id=listing_id)
+                         .on_conflict_do_nothing(constraint="uq_favorites_buyer_listing"))
+        await db.commit()
 
     async def remove_favorite(self, db: AsyncSession, user: User, listing_id: uuid.UUID) -> None:
         buyer_id = (await self._buyer(db, user)).id
-        favorite = (
-            await db.execute(
-                select(Favorite).where(Favorite.buyer_id == buyer_id, Favorite.listing_id == listing_id)
-            )
-        ).scalar_one_or_none()
-        if favorite is not None:
-            await db.delete(favorite)
-            await db.commit()
+        await db.execute(delete(Favorite).where(Favorite.buyer_id == buyer_id, Favorite.listing_id == listing_id))
+        await db.commit()
 
     async def list_favorites(self, db: AsyncSession, user: User, page: int, page_size: int):
         buyer_id = (await self._buyer(db, user)).id
