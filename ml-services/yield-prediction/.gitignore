@@ -1,0 +1,8 @@
+/data/raw/
+/data/prepared/
+/experiments/
+/.venv/
+*.joblib
+*.zip
+/notebooks/M04_Working.ipynb
+/reports/plots/heldout_errors.png

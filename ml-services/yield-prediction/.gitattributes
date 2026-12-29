@@ -1,0 +1,13 @@
+# Exact-byte imported Colab source and metadata; preserve recorded hashes on checkout.
+/ATTRIBUTION_AND_LICENSE.md -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+/DATASET_AUDIT.md -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+/PACKAGE_MANIFEST.json -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+/requirements-colab.txt -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+/verify_upload.py -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+/notebooks/M04_Yield_EndToEnd.ipynb -text
+/src/m04_data.py -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+/src/m04_train.py -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+/tests/test_m04_helpers.py -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+/reports/** -text
+# Treat CRLF as valid line endings in pinned text; still reject real trailing whitespace.
+/reports/COLAB_UPLOAD_README.md whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

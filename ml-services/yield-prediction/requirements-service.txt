@@ -1,0 +1,9 @@
+# Colab serialization environment. Use Python 3.13; verify parity before serving.
+scikit-learn==1.6.1
+numpy==2.4.6
+pandas==2.2.3
+joblib==1.6.0
+fastapi>=0.115,<1
+uvicorn>=0.30,<1
+httpx>=0.27,<1
+pytest>=8,<10
