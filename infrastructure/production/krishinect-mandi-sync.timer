@@ -1,0 +1,11 @@
+[Unit]
+Description=Run one KrishiNect AGMARKNET synchronization every day at 20:00 IST
+
+[Timer]
+OnCalendar=*-*-* 20:00:00 Asia/Kolkata
+AccuracySec=1s
+Persistent=false
+Unit=krishinect-mandi-sync.service
+
+[Install]
+WantedBy=timers.target

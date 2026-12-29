@@ -1,0 +1,12 @@
+**
+!requirements.txt
+!app/
+!app/**
+!alembic/
+!alembic/**
+!alembic.ini
+!knowledge/
+!knowledge/starter_corpus.json
+**/__pycache__/
+**/*.pyc
+**/.env*

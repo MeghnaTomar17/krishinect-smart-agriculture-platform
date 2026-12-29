@@ -1,0 +1,85 @@
+# Private release preparation only. Does not provision or migrate a database.
+# Do not start before explicit release approval, image pinning and target verification.
+services:
+  backend:
+    image: ${KRISHINECT_BACKEND_IMAGE:?set reviewed immutable backend image}
+    environment:
+      APP_ENV: production
+      DATABASE_URL: ${PRODUCTION_DATABASE_URL:?set authorized private production database URL}
+      JWT_SECRET_KEY: ${PRODUCTION_JWT_SECRET:?set a secure release JWT secret}
+      AUTH_COOKIE_SECURE: "true"
+      FRONTEND_BASE_URL: ${PRODUCTION_ORIGIN:?set approved HTTPS origin}
+      CORS_ORIGINS: "[\"${PRODUCTION_ORIGIN:?set approved HTTPS origin}\"]"
+      EMAIL_PROVIDER: smtp
+      SMTP_HOST: ${SMTP_HOST:?set approved SMTP host}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:?set SMTP username}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:?set SMTP secret}
+      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:?set approved sender}
+      GOOGLE_OAUTH_ENABLED: ${GOOGLE_OAUTH_ENABLED:-false}
+      GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID:-}
+      GOOGLE_OAUTH_CLIENT_SECRET: ${GOOGLE_OAUTH_CLIENT_SECRET:-}
+      GOOGLE_OAUTH_REDIRECT_URI: ${GOOGLE_OAUTH_REDIRECT_URI:-}
+      WEATHER_PROVIDER: disabled
+      MANDI_OGD_API_KEY: ${MANDI_OGD_API_KEY:-}
+      MANDI_SYNC_ENABLED: ${MANDI_SYNC_ENABLED:-false}
+      MANDI_SYNC_PROVIDER: ${MANDI_SYNC_PROVIDER:-ogd}
+      MANDI_INDIA_API_QUALIFIED: ${MANDI_INDIA_API_QUALIFIED:-false}
+      MANDI_INDIA_API_MAX_REQUESTS: ${MANDI_INDIA_API_MAX_REQUESTS:-400}
+      MANDI_INDIA_API_TIMEOUT_SECONDS: ${MANDI_INDIA_API_TIMEOUT_SECONDS:-1800}
+      MANDI_INDIA_API_DELAY_SECONDS: ${MANDI_INDIA_API_DELAY_SECONDS:-1}
+      MANDI_SYNC_TRANSPORT: ${MANDI_SYNC_TRANSPORT:-curl}
+      MANDI_SYNC_MAX_ROWS: ${MANDI_SYNC_MAX_ROWS:-20000}
+      MANDI_SYNC_MAX_REQUESTS: ${MANDI_SYNC_MAX_REQUESTS:-40}
+      MANDI_SYNC_PAGE_DELAY_SECONDS: ${MANDI_SYNC_PAGE_DELAY_SECONDS:-2}
+      UPLOAD_DIR: /app/uploads
+      # Unresolved source rights and/or absent promotion: fail closed. No artifacts or networks.
+      ML_CROP_RECOMMENDATION_URL: http://127.0.0.1:1
+      ML_FERTILIZER_RECOMMENDATION_URL: http://127.0.0.1:1
+      ML_DISEASE_DETECTION_URL: http://127.0.0.1:1
+      ML_YIELD_PREDICTION_URL: http://127.0.0.1:1
+      ML_PRICE_FORECASTING_URL: http://127.0.0.1:1
+      ML_IRRIGATION_ENGINE_URL: ${M05_SERVICE_URL:-http://127.0.0.1:1}
+    volumes:
+      - uploads:/app/uploads
+    networks: [edge, intelligence]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=3).close()"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    security_opt: [no-new-privileges:true]
+  web:
+    image: ${KRISHINECT_WEB_IMAGE:?set reviewed immutable web image}
+    # Only a local HTTPS ingress may reach this private origin.
+    ports: ["127.0.0.1:8080:8080"]
+    networks: [edge]
+    depends_on:
+      backend:
+        condition: service_healthy
+    security_opt: [no-new-privileges:true]
+  irrigation-engine:
+    # Opt-in only after M05 source notice, bounded service scope and artifact manifest approval.
+    profiles: [m05-approved]
+    image: ${KRISHINECT_M05_IMAGE:-krishinect-m05:unapproved}
+    pull_policy: never
+    networks: [intelligence]
+    volumes:
+      - type: bind
+        source: ${M05_RUNTIME_DIR:-./UNAPPROVED_M05_RUNTIME}
+        target: /artifacts
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3).close()"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    security_opt: [no-new-privileges:true]
+networks:
+  edge: {}
+  intelligence:
+    internal: true
+volumes:
+  uploads: {}

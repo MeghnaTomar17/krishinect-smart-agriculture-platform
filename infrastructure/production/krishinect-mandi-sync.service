@@ -1,0 +1,11 @@
+[Unit]
+Description=KrishiNect official daily mandi observation synchronization
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+# Review these paths against the approved production layout before installation.
+WorkingDirectory=/opt/krishinect/release/infrastructure/production
+ExecStart=/usr/bin/docker compose --env-file /opt/krishinect/secrets/production.env run --rm --no-deps backend python -B -m app.services.mandi_daily_sync --scheduled
+TimeoutStartSec=4200

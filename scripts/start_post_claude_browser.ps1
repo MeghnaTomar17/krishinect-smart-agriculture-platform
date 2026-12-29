@@ -9,7 +9,7 @@ if (Get-NetTCPConnection -State Listen -LocalPort 8000 -ErrorAction SilentlyCont
 $roles = @('FARMER_A','FARMER_B','BUYER','ADMIN')
 $passwordVars = @($roles | ForEach-Object { "PC_${_}_PASSWORD" })
 $gateVars = @('KRISHINECT_ALLOW_TEST_DB_MUTATION','KRISHINECT_TEST_DB_DISPOSABLE')
-$vars = @('TEST_DATABASE_URL','DATABASE_URL','APP_ENV','EMAIL_PROVIDER','JWT_SECRET_KEY','AUTH_COOKIE_SECURE','FRONTEND_BASE_URL','CORS_ORIGINS','ML_CROP_RECOMMENDATION_URL','ML_FERTILIZER_RECOMMENDATION_URL','WEATHER_PROVIDER','UPLOAD_DIR') + $passwordVars + $gateVars
+$vars = @('TEST_DATABASE_URL','DATABASE_URL','APP_ENV','EMAIL_PROVIDER','GOOGLE_OAUTH_ENABLED','GOOGLE_OAUTH_CLIENT_ID','GOOGLE_OAUTH_CLIENT_SECRET','GOOGLE_OAUTH_REDIRECT_URI','JWT_SECRET_KEY','AUTH_COOKIE_SECURE','FRONTEND_BASE_URL','CORS_ORIGINS','ML_CROP_RECOMMENDATION_URL','ML_FERTILIZER_RECOMMENDATION_URL','ML_DISEASE_DETECTION_URL','ML_YIELD_PREDICTION_URL','ML_IRRIGATION_ENGINE_URL','ML_PRICE_FORECASTING_URL','WEATHER_PROVIDER','UPLOAD_DIR') + $passwordVars + $gateVars
 function Clear-LocalVars($names) {
     foreach ($name in $names) { Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue }
 }
@@ -34,12 +34,17 @@ try {
     $env:DATABASE_URL = 'postgresql+asyncpg://blocked:blocked@127.0.0.1:1/blocked'
     $env:APP_ENV = 'test'
     $env:EMAIL_PROVIDER = 'memory'
+    $env:GOOGLE_OAUTH_ENABLED = 'false'
     $env:JWT_SECRET_KEY = [Guid]::NewGuid().ToString('N') + [Guid]::NewGuid().ToString('N')
     $env:AUTH_COOKIE_SECURE = 'false'
     $env:FRONTEND_BASE_URL = 'http://127.0.0.1:5173'
     $env:CORS_ORIGINS = '["http://127.0.0.1:5173"]'
     $env:ML_CROP_RECOMMENDATION_URL = 'http://127.0.0.1:8001'
     $env:ML_FERTILIZER_RECOMMENDATION_URL = 'http://127.0.0.1:8002'
+    $env:ML_DISEASE_DETECTION_URL = 'http://127.0.0.1:8003'
+    $env:ML_YIELD_PREDICTION_URL = 'http://127.0.0.1:8004'
+    $env:ML_IRRIGATION_ENGINE_URL = 'http://127.0.0.1:8005'
+    $env:ML_PRICE_FORECASTING_URL = 'http://127.0.0.1:8006'
     $env:WEATHER_PROVIDER = 'disabled'
     $env:UPLOAD_DIR = Join-Path $env:TEMP ('krishinect-post-claude-' + [Guid]::NewGuid().ToString('N'))
     @'
@@ -61,9 +66,9 @@ try:
             if (db, role, host, port, pg.split()[0], gis, ro) != ('krishinect_test_disposable','krishinect_test','127.0.0.1',55433,'18.4','3.6.2','on'):
                 raise ValueError('Wrong actual target')
             cur.execute('SELECT version_num FROM alembic_version')
-            if cur.fetchall() != [('011_governance_knowledge',)]:
+            if cur.fetchall() != [('014_google_oidc',)]:
                 raise ValueError('Wrong migration head')
-            print('Verified disposable PostgreSQL 18.4 / PostGIS 3.6.2; migration 011_governance_knowledge')
+            print('Verified disposable PostgreSQL 18.4 / PostGIS 3.6.2; migration 014_google_oidc')
     finally:
         c.close()
 except Exception as exc:
@@ -99,10 +104,14 @@ async def bootstrap():
     from app.services.knowledge_service import ingest
     s = get_settings()
     if (s.DATABASE_URL != raw or s.APP_ENV != 'test' or s.EMAIL_PROVIDER != 'memory'
-        or s.AUTH_COOKIE_SECURE or s.API_V1_PREFIX != '/api/v1' or app.dependency_overrides
+        or s.AUTH_COOKIE_SECURE or s.GOOGLE_OAUTH_ENABLED or s.API_V1_PREFIX != '/api/v1' or app.dependency_overrides
         or s.FRONTEND_BASE_URL != 'http://127.0.0.1:5173' or s.CORS_ORIGINS != ['http://127.0.0.1:5173']
         or s.ML_CROP_RECOMMENDATION_URL != 'http://127.0.0.1:8001'
         or s.ML_FERTILIZER_RECOMMENDATION_URL != 'http://127.0.0.1:8002'
+        or s.ML_DISEASE_DETECTION_URL != 'http://127.0.0.1:8003'
+        or s.ML_YIELD_PREDICTION_URL != 'http://127.0.0.1:8004'
+        or s.ML_IRRIGATION_ENGINE_URL != 'http://127.0.0.1:8005'
+        or s.ML_PRICE_FORECASTING_URL != 'http://127.0.0.1:8006'
         or s.WEATHER_PROVIDER != 'disabled' or s.UPLOAD_DIR != os.environ['UPLOAD_DIR']):
         raise RuntimeError('Unexpected effective settings')
     roles = ('farmer_a','farmer_b','buyer','admin')

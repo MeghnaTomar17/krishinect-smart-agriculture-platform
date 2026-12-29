@@ -1,0 +1,25 @@
+# Private production preparation (not released)
+
+This is a separate, unexecuted release skeleton. The existing local Compose and qualified ML files are unchanged. The only published container port is a loopback HTTP origin for a separately configured HTTPS ingress. The backend needs an independently provisioned **new, authorized private production PostGIS target**; this stack neither provisions nor migrates any database. No public opening, data copy, or build/pull is authorized by this file.
+
+## Rights-safe defaults
+
+- M01/M02/M04: no hosted predictions or artifact distribution while source rights remain unresolved.
+- M03: disabled pending applicable PlantVillage CC BY-SA attribution/share-alike and hosted-use approval; do not relicense unrelated platform code.
+- M05: existing CC BY 4.0 evidence supports the narrow persistence reference, subject to credit, license link, scope and final release approval. Optional `m05-approved` profile requires a locally verified image, `M05_SERVICE_URL=http://irrigation-engine:8000` (otherwise unreachable), and a dedicated read-only directory containing **only** `export.json`, `reference_predictions.json`, `metadata.json`, `artifact_manifest.json`, `MODEL_CARD.md`, `selection_freeze.json`, `final_started.json`, `final.json`. Preserve the exact pinned contents and publicly available attribution before enabling. No raw datasets, test predictions or other experiment outputs.
+- M06: no historical payload distribution or hosted history until applicable rights are resolved; forecast remains unavailable (0/3 final qualification). Independent official mandi prices are not M06 forecasts.
+
+Backend URLs for restricted services are deliberately unreachable; no corresponding containers or artifacts are included. Weather remains disabled until the intended provider plan is authorized. All six service implementations remain in the repository. This limited configuration requires the owner's explicit scope approval before use; it is not a substitute for six-module acceptance.
+
+## Next gate (after consolidated acceptance)
+
+1. Freeze reviewed release revision and scope; prepare privately verified image/base digests and dependency locks, scan images, verify the approved DB/PostGIS version and migrations, and supply an approved SMTP mailbox. No real passwords in Git; `.env.example` has placeholders only. Configure `PRODUCTION_ORIGIN` to the single HTTPS origin (no trailing slash); use a separate ignored environment file. Do not print expanded Compose configuration with secrets.
+2. Build only reviewed source via the three `Dockerfile.production` recipes and explicit contexts `backend`, `frontend`, `ml-services/irrigation-engine` (M05 only if authorized). Dockerfile-specific allowlists exclude local `.env`, uploads, raw data and experiment artifacts. Frontend uses `npm ci` and the empty same-origin API base URL. Python versions/dependency and image digests, nginx non-root operation, size, and scanning still require actual build verification.
+3. With the approved configuration supplied, run **only** the nonstarting validation `docker compose --env-file <private-env-file> -f infrastructure/production/compose.yaml config --quiet`. Stop on any error; no image pull, database mutation or startup follows automatically. Review actual rendered configuration privately to verify digest pinning without disclosing secrets.
+4. Before startup separately verify authorized private DB identity, backup/restore and explicit migration procedure, secure volume permissions, TLS certificate/ingress, proxy-IP trust for rate limits, fresh account lifecycle, privacy notices, provider/network egress, restricted/unavailable states, and rollback. The origin deliberately ignores client-IP forwarding and cannot support production per-client IP rate limiting until the trusted ingress chain is configured and tested. Validate real HTTPS and no public DB/ML exposure before owner-authorized launch.
+
+No Docker images, configuration rendering, production services, database connection, model inference, or public deployment were executed during preparation.
+
+Google OAuth is disabled by default. Once implementation and browser acceptance pass, configure the dedicated KrishiNect Web application client and set the exact `GOOGLE_OAUTH_REDIRECT_URI` to the approved HTTPS origin plus `/api/v1/auth/google/callback`. Keep credentials in the private environment only, preserve no-query logging and the single-origin cookie/CSRF policy. Follow the authentication handoff before enabling and never enable Google for administrator access.
+
+Public privacy policy is implemented at /privacy. Verify direct anonymous HTTPS access via SPA fallback and set that exact public URL in approved OAuth configuration. Local-only Grad-CAM preview is outside the Vite public directory, ignored by Git and denied by frontend Docker context; production landing uses the attributed explanatory fallback. Verify no private preview exists in the built static files before public release. No model/data rights change.

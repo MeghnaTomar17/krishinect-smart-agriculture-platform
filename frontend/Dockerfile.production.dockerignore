@@ -1,0 +1,17 @@
+**
+!package.json
+!package-lock.json
+!index.html
+!tsconfig.json
+!tsconfig.node.json
+!vite.config.ts
+!src/
+!src/**
+!public/
+!public/**
+!nginx.production.conf
+**/.env*
+
+# Private portfolio-only validation imagery must not enter the public image.
+private-preview/**
+public/landing/gradcam-validation.png
