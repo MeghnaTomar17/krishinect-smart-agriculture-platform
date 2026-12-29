@@ -5,26 +5,32 @@ import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
+import bcrypt
 from jose import JWTError, jwt
-from passlib.context import CryptContext
 
 from app.core.config import get_settings
 
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+# Keep the existing Passlib bcrypt format and work factor. Using bcrypt
+# directly avoids Passlib importing the deprecated Linux crypt module.
+BCRYPT_ROUNDS = 12
 
 
 def hash_password(plain_password: str) -> str:
-    if len(plain_password.encode("utf-8")) > 72:
+    password = plain_password.encode("utf-8")
+    if len(password) > 72:
         raise ValueError("Password must not exceed 72 UTF-8 bytes")
-    return pwd_context.hash(plain_password)
+    if b"\x00" in password:
+        raise ValueError("Password must not contain NUL bytes")
+    return bcrypt.hashpw(password, bcrypt.gensalt(rounds=BCRYPT_ROUNDS)).decode("ascii")
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    if len(plain_password.encode("utf-8")) > 72:
-        return False
     try:
-        return pwd_context.verify(plain_password, hashed_password)
-    except (TypeError, ValueError):
+        password = plain_password.encode("utf-8")
+        if len(password) > 72 or b"\x00" in password:
+            return False
+        return bcrypt.checkpw(password, hashed_password.encode("ascii"))
+    except (AttributeError, TypeError, ValueError):
         return False
 
 
