@@ -93,3 +93,7 @@ Target: ECS Fargate or EKS for services, RDS PostgreSQL with PostGIS, ALB, Cloud
 | DB connection refused | Wait for `db` healthcheck; verify `DATABASE_URL` host `db` vs `localhost` |
 | PostGIS errors | Ensure `postgis/postgis` image and extension enabled |
 | CORS errors | Add frontend origin to `CORS_ORIGINS` in backend `.env` |
+
+## Current standalone integration/deployment boundary
+
+The repository development composition remains incomplete for production. M01–M05 standalone services use loopback 8001–8005 locally; M03–M05 role-gated adapters are implemented pending current browser/DB acceptance. M06 lacks qualified final export/service. No Compose production rollout, cloud secret setup, public access, restore exercise, TLS, model artifact delivery or monitored deployment is approved. Use the guarded local owner-only startup and exact test commands in `engineering/OVERNIGHT_EXECUTION_REPORT.md`. Do not bind inference services publicly or use development/production DB for acceptance. Complete immutable version-pinned private artifact packaging, deployment-specific network/secret configuration, health/resource sizing, migration/backup/restore, threat/dependency and observability reviews before any G5 release.

@@ -61,6 +61,14 @@ The farmer-only image upload endpoint accepts JPEG, PNG, and WEBP. It enforces t
 
 These are database-backed query surfaces. A live, traceable market-data source is not configured; explicitly seeded demonstration data must not be presented as current market prices.
 
+## Agricultural Knowledge Hub and schemes
+
+Authenticated users can use `GET /api/v1/knowledge/resources?page=1&page_size=100&category=government-scheme` to browse administrator-approved resources, `GET /api/v1/knowledge/resources/{source_key}` for a resource detail, and `GET /api/v1/knowledge/search?q=...&crop=...&category=...` for up to five attributed PostgreSQL full-text passages. The search mode is cited lexical retrieval only; it does not generate answers. An empty or unsupported query returns `sufficient_evidence: false` and no passages. Public resource details contain the indexed text, source, publisher, category, geographic/crop scope, and recorded verification date.
+
+Administrators use `GET /api/v1/admin/knowledge` for paginated source records, `POST /api/v1/admin/knowledge` to create or replace a stable `source_key`, and `POST /api/v1/admin/knowledge/{document_id}/remove` to remove a source. Writes require explicit permission/source confirmation, a reason, a safe HTTPS URL when supplied, a category and verification date; writes and removals are audited. Every indexed document is considered publishable; there is no draft workflow. The curated starter manifest is `backend/knowledge/starter_corpus.json` and is not loaded automatically. Use the reviewed, idempotent bundle command only with an explicitly selected database: `python -m app.services.knowledge_bundle --file knowledge/starter_corpus.json --approve`.
+
+The starter catalogue contains 15 concise source summaries: 8 agricultural guidance resources and 7 government-scheme references. PMKSY and AIF entries explicitly state that a current farmer-facing application window was not confirmed; scheme details are not eligibility decisions or guarantees. The migration adding `category` and `verified_on` is `013_knowledge_catalogue`.
+
 ## Farm GIS
 
 | Method | Path | Access |
@@ -130,3 +138,11 @@ All lifecycle routes use the `/api/v1/auth` prefix. Registration is now an email
 | `POST /password/reset` | Consume single-use reset token | `204`; JSON `token`, `new_password` |
 
 New passwords require at least 12 characters and at most 72 UTF-8 bytes to avoid bcrypt truncation ambiguity. Access and refresh tokens are never returned together: refresh credentials are HttpOnly cookies. Email action tokens are stored as hashes and carried in URL fragments in outbound links. See [AUTHENTICATION_ARCHITECTURE.md](engineering/AUTHENTICATION_ARCHITECTURE.md) for cookie, CSRF, session, rate-limit and provider details.
+
+## M03 platform disease detection (implementation; acceptance pending)
+
+`POST /api/v1/disease-detection?include_gradcam=true` farmer bearer authorization, multipart file (JPEG/PNG/WebP; max 5 MiB, 16M pixels, single frame), optional `field_id` and paired `latitude`/`longitude`. Response: pinned `model_version`, `prediction`, ranked `top_k` (3), `confidence_calibrated:false`, `limitations`, optional PNG base64 `gradcam`. Returns 401/403 auth, 404 missing/foreign field, 409 archived, 413 oversized, 422 invalid, 502 invalid upstream response, 503 unavailable. The `X-Prediction-History-Status` and optional `X-Prediction-Record-Id` distinguish saved vs not_saved. Existing owner-filtered GET `/api/v1/predictions?module_id=M03` and field timeline expose classification and explicit location, no original image or heatmap. See `engineering/M03_PLATFORM_INTEGRATION_ACCEPTANCE.md` for precise scope and verification evidence.
+
+## Regional intelligence routes (M04 and M05; integration acceptance pending)
+
+Farmer authentication required. Anonymous 401, other roles 403. `GET /api/v1/yield-prediction/support` accepts zero or progressive `state`, `district`, `crop`, `season` query parameters; options are constrained by qualified export, with year list only for complete combinations. `POST /api/v1/yield-prediction?field_id=<optional UUID>` accepts state, district, crop, season and historical year; returns estimated yield in tonnes/hectare, version, scope and limitations. Historical regional scope only; optional field reference is not individual-farm validation. `POST /api/v1/irrigation-intelligence?field_id=<optional UUID>` accepts `origin_day_vwc_50cm_percent` (strict numeric 0–100) and `measured_scope_confirmed: true`; returns identical next-day estimate, version, scope, limitations, no irrigation quantity or trained-model claim. Only qualified single monitored site/local-day mean with 72+ valid measurements. Owner scope and writable field verified before call; persistence uses original history table, `X-Prediction-History-Status` and conditional record ID. Unavailable service 503, invalid upstream 502, invalid input/unsupported combination 422. See engineering/OVERNIGHT_EXECUTION_REPORT.md for actual test and service evidence. No M06 route until qualification.

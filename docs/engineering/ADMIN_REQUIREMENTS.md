@@ -2,7 +2,7 @@
 
 ## Current boundary
 
-`RequireAdmin` is an authorization dependency only. There are no admin routes or UI, and none should be exposed until server-side role enforcement has been verified against the running API. This document records the scope without making schema changes or choosing unresolved business rules.
+`RequireAdmin` remains the server-side authorization boundary. The application now has admin overview, user, listing moderation, report, audit, market-data, category and knowledge-source routes plus an admin UI. Knowledge source create/replace and remove operations require reasons and are audited. This document describes remaining administration work; the presence of routes or UI does not by itself establish database or browser acceptance.
 
 ## Required capabilities
 
@@ -35,4 +35,4 @@
 - Audit retention, visibility, export, and privacy minimization.
 - Definition and privacy policy for dashboard metrics.
 
-The authorization primitive and its unit coverage are independent foundations. Admin routes, schema changes, and UI remain deferred until the authorization contract and the listed domain decisions are reviewed.
+The current knowledge workflow has an explicit operator confirmation for source permission and accuracy, category, and source verification date. Remaining admin gaps include wider audit policy/retention, announcement workflow, report evidence and appeals, and full browser verification. Do not treat admin capability as evidence that a source is accurate or that a government application is available.

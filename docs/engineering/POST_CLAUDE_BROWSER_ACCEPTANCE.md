@@ -107,3 +107,15 @@ The owner confirmed successful authentication, session persistence, farm and fie
 | PC12 | No specific responsive/accessibility or visual measurements | Comprehensive redesign, mobile/keyboard/zoom/contrast/sidebar checks and accessibility acceptance pending |
 
 Checkpoint closed at functional smoke + automated regression level, with the above assertions retained for future focused acceptance. No row is marked fully PASS without explicit evidence. The actual use of the guarded bootstrap, synthetic fixture persistence and startup/shutdown commands was not separately reported. Prior R01 browser evidence remains historical and is not substituted for current results. Live weather configuration, real mandi ingestion and approved agricultural knowledge corpus remain unverified; M03-M06 platform integration remains pending. The earlier runbook is retained for later focused checks, not a requirement to repeat already successful suites. No DB/test/model execution or source changes in this closure.
+
+## Current overnight acceptance sequence
+
+The earlier 95-case baseline evidence is historical. The current 99-case suite (two new regional intelligence cases after M03) is collected but not executed here. Run guarded DB verification twice before browser checks; `OVERNIGHT_EXECUTION_REPORT.md` supersedes the older scope with five loopback ML services, precise D/Y/I checks and pending owner evidence. Do not declare individual PC checks passed based on historical broad smoke. External weather remains disabled in guarded startup; real mandi and approved corpus are separate tasks.
+
+## Owner database acceptance and frontend status update
+
+Owner confirmed both current 99-case warning-strict database runs passed (161.24s / 171.43s), no failure/error/skip; isolated identity and gates passed, credentials cleared. Four prior integration failures resolved. Current frontend final corrective pass and real-account browser acceptance remain pending; use [M01_M05_BROWSER_ACCEPTANCE.md](M01_M05_BROWSER_ACCEPTANCE.md) as the consolidated startup and acceptance workflow, rather than duplicating earlier PC/D/Y/I procedures. No need to repeat database verification for frontend-only changes.
+
+## Final automated frontend acceptance update
+
+Owner 72/72 Vitest tests across 20/20 files passed in 14.79s; TypeScript, ESLint zero warnings and production build (2.40s) passed. Main 565.48 → 285.14 KB (49.57% reduction), gzip 170.90 → 89.67 KB (47.53% reduction), route chunks generated and oversized warning gone; non-blocking jsdom canvas diagnostic remains. Database 99/99 twice remains accepted. Automated verification complete; actual real-account browser evidence pending. Do not rerun tests or change code before browser acceptance: use [M01_M05_BROWSER_ACCEPTANCE.md](M01_M05_BROWSER_ACCEPTANCE.md) for single guarded startup and checklist.

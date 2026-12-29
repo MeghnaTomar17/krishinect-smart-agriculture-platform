@@ -86,3 +86,7 @@ roadmap.md
 ml-services/fertilizer-recommendation/data/**
 !ml-services/fertilizer-recommendation/data/**/README.md
 !ml-services/fertilizer-recommendation/data/**/.gitkeep
+
+# Local-only research preview and disposable M06 preflight outputs
+/frontend/private-preview/
+/workspacem06-v2.1-preflight-pytest-*/

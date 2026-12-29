@@ -57,3 +57,7 @@ Weather has a non-ML provider-gated application slice, farmer analytics aggregat
 - [GIS module](gis-module.md)
 - [Planned AI modules](future-ai-modules.md)
 - [Deployment guide](deployment-guide.md)
+
+## Current regional model boundary
+
+M04 historical regional yield and M05 single-site measured-moisture persistence each have bounded internal service clients and farmer-only API routes; service URLs are pinned to loopback for local guarded acceptance. Both reuse private field prediction history, no DB migration. M04 support selector exposes only the qualified historical combinations. M05 requires scope attestation and validates exact deterministic output; no trained-model or irrigation prescription claim. M03 gateway and optional field-geotag history retained. M06 remains independent/pending qualification. See `engineering/OVERNIGHT_EXECUTION_REPORT.md` for evidence and open release requirements.

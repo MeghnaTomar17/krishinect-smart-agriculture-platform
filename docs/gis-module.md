@@ -37,3 +37,7 @@ There are no farm-linked crop cycles/varieties, season records, sowing/harvest d
 - [Database schema](database-schema.md)
 - [Current API reference](api-documentation.md)
 - [Architecture decisions](engineering/ARCHITECTURE_DECISIONS.md)
+
+## M03 owner-scoped observation map
+
+M03 optional paired WGS84 coordinates are collected explicitly, not read from image EXIF. Field-linked points must be covered by the owned active polygon/multipolygon (boundary included); point-only field cannot validate containment, so omit location or leave unassigned. Existing field history and prediction records store classification metadata, and the M03 page displays markers for the selected history page. No schema changes or public sharing; external map tile provider can observe the viewed area. Browser and PostGIS integration verification remain pending; see `engineering/M03_PLATFORM_INTEGRATION_ACCEPTANCE.md`.
