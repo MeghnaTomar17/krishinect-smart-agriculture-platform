@@ -1,0 +1,12 @@
+# Optional M05 service: no data, model or experiment bytes in the image.
+# Mount only the eight independently qualified runtime files read-only.
+FROM python:3.12-slim
+WORKDIR /app
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 M05_ARTIFACT_DIR=/artifacts
+COPY requirements-service.txt ./
+RUN pip install --no-cache-dir -r requirements-service.txt
+COPY src/service.py ./service.py
+COPY ATTRIBUTION_AND_LICENSE.md INFERENCE_CONTRACT.md ./
+USER 10001:10001
+EXPOSE 8000
+CMD ["uvicorn", "service:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]

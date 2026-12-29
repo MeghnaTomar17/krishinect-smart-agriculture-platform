@@ -1,0 +1,14 @@
+# M05 standalone inference contract - persistence v3.0.0
+
+Internal FastAPI service on localhost port 8005. Not public, not platform-integrated; later backend authentication/authorization and transport controls required separately. Runtime uses verified deterministic JSON export, no pickle/joblib or trained estimator. `M05_ARTIFACT_DIR` defaults to `experiments/v3-final-persistence`; override only to a directory with the same exact qualified bytes. Eight required runtime files: export.json, reference_predictions.json, metadata.json, artifact_manifest.json, MODEL_CARD.md (original imported), selection_freeze.json, final_started.json, final.json. Independently pinned hashes in `src/service.py`; manifests alone cannot authorize replacement. Entire final report manifest verified separately during import. Startup verifies all eight digests plus linked selection/completion metadata and 12 exact references, once per process; later modifications require restart/requalification. No holdout or raw dataset needed to serve.
+
+| Endpoint | Contract |
+|---|---|
+| GET /health | 200 status ok, ready boolean (liveness only) |
+| GET /health/ready | 200 ready/model_version/candidate or 503 |
+| GET /metadata | 200 verified metadata, scope/input/output/metrics/limitations, or 503 |
+| POST /predict | 200 exact persistence estimate, 422 invalid payload, 503 unavailable |
+
+Request: `{"origin_day_vwc_50cm_percent": 23.5}`. Strict JSON number, finite, inclusive 0-100 VWC percent; no coercion from strings, bool, null, NaN, infinity, extra fields or unsupported site/depth parameters. Requires measured local-day mean at 50 cm with >=72 valid 15-min observations, original Berambadi/Bechanahalli site only. API validates numeric shape/range, cannot independently verify actual sensor/site or coverage; integrator must ensure provenance. Response provides `estimated_next_day_vwc_50cm_percent` (23.5), unit VWC percent, model_version 3.0.0, candidate persistence, candidate_type deterministic_untrained_baseline, trained_ml false, scope, prediction_interval null, limitations. Formula not a fitted model. No claim of irrigation-needed label, dose, water requirement, other site/crop/soil validation or calibrated uncertainty. Any future transparent agronomic screening is separate and must have approved input/threshold scope; absent such evidence, do not generate irrigation advice.
+
+Local from repository root: `python -m uvicorn service:app --app-dir ml-services/irrigation-engine/src --host 127.0.0.1 --port 8005`. Use `requirements-service.txt` (verified Python 3.12 web environment). Test: `python -m pytest -q ml-services/irrigation-engine/tests`. Separate offline lineage audit: `python ml-services/irrigation-engine/src/verify_completed_m05.py` (requires existing scientific environment from prior notebook; reads saved predictions and re-derives metrics only; no model deserialization/inference).

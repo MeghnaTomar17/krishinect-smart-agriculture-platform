@@ -1,0 +1,379 @@
+{
+  "annual_audit": [
+    {
+      "year": 2016,
+      "rows": 35041,
+      "start": "2016-01-01 00:00:00",
+      "end": "2016-12-31 23:45:00",
+      "missing_within_covered_days": 95,
+      "missing_by_column": {
+        "timestamp": 0,
+        "Temp_5cm": 2,
+        "SM_5cm": 3,
+        "EC_5cm": 2,
+        "Temp_50cm": 3,
+        "SM_50cm": 5,
+        "EC_50cm": 4,
+        "Precipitation": 0
+      },
+      "vwc_ranges": {
+        "SM_5cm": [
+          0.0,
+          40.5
+        ],
+        "SM_50cm": [
+          2.4,
+          42.4
+        ]
+      },
+      "invalid_core_values": {
+        "SM_5cm": 0,
+        "SM_50cm": 0
+      },
+      "rain_negative": 0
+    },
+    {
+      "year": 2017,
+      "rows": 35027,
+      "start": "2017-01-01 00:00:00",
+      "end": "2017-12-31 23:45:00",
+      "missing_within_covered_days": 13,
+      "missing_by_column": {
+        "timestamp": 0,
+        "Temp_5cm": 2,
+        "SM_5cm": 2,
+        "EC_5cm": 2,
+        "Temp_50cm": 7871,
+        "SM_50cm": 1,
+        "EC_50cm": 1,
+        "Precipitation": 0
+      },
+      "vwc_ranges": {
+        "SM_5cm": [
+          0.0,
+          56.0
+        ],
+        "SM_50cm": [
+          0.0,
+          44.5
+        ]
+      },
+      "invalid_core_values": {
+        "SM_5cm": 0,
+        "SM_50cm": 0
+      },
+      "rain_negative": 0
+    },
+    {
+      "year": 2018,
+      "rows": 33309,
+      "start": "2018-01-01 00:00:00",
+      "end": "2018-12-31 23:45:00",
+      "missing_within_covered_days": 1731,
+      "missing_by_column": {
+        "timestamp": 0,
+        "Temp_5cm": 7950,
+        "SM_5cm": 7952,
+        "EC_5cm": 7951,
+        "Temp_50cm": 50,
+        "SM_50cm": 49,
+        "EC_50cm": 49,
+        "Precipitation": 0
+      },
+      "vwc_ranges": {
+        "SM_5cm": [
+          12.0,
+          45.6
+        ],
+        "SM_50cm": [
+          3.2,
+          43.8
+        ]
+      },
+      "invalid_core_values": {
+        "SM_5cm": 0,
+        "SM_50cm": 0
+      },
+      "rain_negative": 0
+    },
+    {
+      "year": 2019,
+      "rows": 22620,
+      "start": "2019-01-01 00:00:00",
+      "end": "2019-12-31 17:45:00",
+      "missing_within_covered_days": 12420,
+      "missing_by_column": {
+        "timestamp": 0,
+        "Temp_5cm": 82,
+        "SM_5cm": 429,
+        "EC_5cm": 4864,
+        "Temp_50cm": 4843,
+        "SM_50cm": 61,
+        "EC_50cm": 61,
+        "Precipitation": 0
+      },
+      "vwc_ranges": {
+        "SM_5cm": [
+          10.5,
+          47.3
+        ],
+        "SM_50cm": [
+          0.6,
+          44.1
+        ]
+      },
+      "invalid_core_values": {
+        "SM_5cm": 0,
+        "SM_50cm": 0
+      },
+      "rain_negative": 0
+    },
+    {
+      "year": 2020,
+      "rows": 7733,
+      "start": "2020-10-12 10:45:00",
+      "end": "2020-12-31 23:45:00",
+      "missing_within_covered_days": 43,
+      "missing_by_column": {
+        "timestamp": 0,
+        "Temp_5cm": 0,
+        "SM_5cm": 0,
+        "EC_5cm": 0,
+        "Temp_50cm": 0,
+        "SM_50cm": 0,
+        "EC_50cm": 0,
+        "Precipitation": 0
+      },
+      "vwc_ranges": {
+        "SM_5cm": [
+          8.1,
+          52.1
+        ],
+        "SM_50cm": [
+          31.3,
+          55.0
+        ]
+      },
+      "invalid_core_values": {
+        "SM_5cm": 0,
+        "SM_50cm": 0
+      },
+      "rain_negative": 0
+    },
+    {
+      "year": 2021,
+      "rows": 32392,
+      "start": "2021-01-01 00:00:00",
+      "end": "2021-12-31 23:45:00",
+      "missing_within_covered_days": 2648,
+      "missing_by_column": {
+        "timestamp": 0,
+        "Temp_5cm": 14657,
+        "SM_5cm": 14656,
+        "EC_5cm": 17407,
+        "Temp_15cm": 17833,
+        "SM_15cm": 17833,
+        "EC_15cm": 32392,
+        "RDP_15cm": 17833,
+        "Temp_50cm": 1,
+        "SM_50cm": 7091,
+        "EC_50cm": 23255,
+        "RDP_50cm": 17833,
+        "Precipitation": 0
+      },
+      "vwc_ranges": {
+        "SM_5cm": [
+          14.7,
+          54.8
+        ],
+        "SM_50cm": [
+          5.0,
+          53.1
+        ]
+      },
+      "invalid_core_values": {
+        "SM_5cm": 0,
+        "SM_50cm": 0
+      },
+      "rain_negative": 0
+    },
+    {
+      "year": 2022,
+      "rows": 33064,
+      "start": "2022-01-01 00:00:00",
+      "end": "2022-12-31 23:45:00",
+      "missing_within_covered_days": 1976,
+      "missing_by_column": {
+        "timestamp": 0,
+        "Temp_5cm": 0,
+        "SM_5cm": 0,
+        "RDP_5cm": 0,
+        "Temp_15cm": 0,
+        "SM_15cm": 0,
+        "RDP_15cm": 0,
+        "Temp_50cm": 0,
+        "SM_50cm": 0,
+        "RDP_50cm": 0,
+        "Precipitation": 0
+      },
+      "vwc_ranges": {
+        "SM_5cm": [
+          1.6,
+          51.8
+        ],
+        "SM_50cm": [
+          0.0,
+          51.4
+        ]
+      },
+      "invalid_core_values": {
+        "SM_5cm": 0,
+        "SM_50cm": 0
+      },
+      "rain_negative": 0
+    },
+    {
+      "year": 2023,
+      "rows": 34480,
+      "start": "2023-01-01 00:00:00",
+      "end": "2023-12-31 08:45:00",
+      "missing_within_covered_days": 560,
+      "missing_by_column": {
+        "timestamp": 0,
+        "Temp_5cm": 0,
+        "SM_5cm": 0,
+        "RDP_5cm": 0,
+        "Temp_15cm": 0,
+        "SM_15cm": 0,
+        "RDP_15cm": 0,
+        "Temp_50cm": 0,
+        "SM_50cm": 0,
+        "RDP_50cm": 0,
+        "Precipitation": 2880
+      },
+      "vwc_ranges": {
+        "SM_5cm": [
+          0.0,
+          44.2
+        ],
+        "SM_50cm": [
+          1.1,
+          50.1
+        ]
+      },
+      "invalid_core_values": {
+        "SM_5cm": 0,
+        "SM_50cm": 0
+      },
+      "rain_negative": 0
+    },
+    {
+      "year": 2024,
+      "rows": 35080,
+      "start": "2024-01-01 00:00:00",
+      "end": "2024-12-31 23:45:00",
+      "missing_within_covered_days": 56,
+      "missing_by_column": {
+        "timestamp": 0,
+        "Temp_5cm": 0,
+        "SM_5cm": 0,
+        "RDP_5cm": 0,
+        "Temp_15cm": 0,
+        "SM_15cm": 0,
+        "RDP_15cm": 0,
+        "Temp_50cm": 0,
+        "SM_50cm": 0,
+        "RDP_50cm": 0,
+        "Precipitation": 100
+      },
+      "vwc_ranges": {
+        "SM_5cm": [
+          2.4,
+          51.1
+        ],
+        "SM_50cm": [
+          0.0,
+          50.9
+        ]
+      },
+      "invalid_core_values": {
+        "SM_5cm": 0,
+        "SM_50cm": 0
+      },
+      "rain_negative": 0
+    },
+    {
+      "year": 2025,
+      "rows": 17316,
+      "start": "2025-01-01 00:00:00",
+      "end": "2025-06-30 08:45:00",
+      "missing_within_covered_days": 60,
+      "missing_by_column": {
+        "timestamp": 0,
+        "Temp_5cm": 0,
+        "SM_5cm": 0,
+        "RDP_5cm": 0,
+        "Temp_15cm": 0,
+        "SM_15cm": 0,
+        "RDP_15cm": 0,
+        "Temp_50cm": 0,
+        "SM_50cm": 0,
+        "RDP_50cm": 0,
+        "Precipitation": 56
+      },
+      "vwc_ranges": {
+        "SM_5cm": [
+          11.0,
+          48.4
+        ],
+        "SM_50cm": [
+          6.0,
+          36.6
+        ]
+      },
+      "invalid_core_values": {
+        "SM_5cm": 0,
+        "SM_50cm": 0
+      },
+      "rain_negative": 0
+    }
+  ],
+  "total_rows": 286062,
+  "rainfall_events": 944,
+  "repair_records": 8,
+  "source_units": {
+    "SM": "volumetric water content percent",
+    "rain": "mm per 15 min",
+    "timestamp": "IST UTC+05:30"
+  },
+  "scope": "single site, 50 cm next-day daily mean VWC; no irrigation interventions/thresholds",
+  "files_verified": 15,
+  "qualification": "qualified offline and private Colab research with CC BY 4.0 attribution; no full training or heldout scoring",
+  "frozen": {
+    "source_manifest_sha256": "8d2a5303e15dd1cbfc47d5b96afa71a80f29643ad0c564cf7bcd0a19b125a153",
+    "preprocessing_sha256": "8109f20ecf63b0ac1eb6432ebe88b155a605685bfd666b2c9ff9e48d7ebbfbd1",
+    "sha256": {
+      "features.csv": "7242891176f1e699cd048f77909e1516b416a5127b17dd3af6d22b184d6f061e",
+      "split_manifest.csv": "7b7e92f2c6cd5dd750b4f8a5a3ac753723c11c3943d5831565f624f95a10d4ac"
+    },
+    "split_counts": {
+      "train": 1118,
+      "validation": 651,
+      "test": 537
+    }
+  },
+  "split_coverage": {
+    "test": {
+      "start": "2024-01-03",
+      "end": "2025-06-29"
+    },
+    "train": {
+      "start": "2016-01-06",
+      "end": "2021-07-31"
+    },
+    "validation": {
+      "start": "2022-01-03",
+      "end": "2023-12-30"
+    }
+  }
+}

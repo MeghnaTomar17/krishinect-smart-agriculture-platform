@@ -1,0 +1,95 @@
+{
+  "source": "zenodo-22115379",
+  "files": {
+    "2019_V1.csv": {
+      "bytes": 1170335,
+      "md5": "5449b9db9895567cc7554af885cfa97c",
+      "url": "https://zenodo.org/api/records/22115379/files/2019_V1.csv/content",
+      "local_sha256": "45a1473a67d24b076d6ba8bf22cbcd3f049fe62e5f6bb9cdffff91cf4e78eca9"
+    },
+    "2017_V1.csv": {
+      "bytes": 1839842,
+      "md5": "79dee09130a51d55ae2c5117deb2f9a6",
+      "url": "https://zenodo.org/api/records/22115379/files/2017_V1.csv/content",
+      "local_sha256": "f147567332007727d3e5b758278d68475f7314f9fa8ffd6b8b200d7c729c46e2"
+    },
+    "2020_V1.csv": {
+      "bytes": 414131,
+      "md5": "73fdd8e99bd8a6d931b4391b8aff9c5e",
+      "url": "https://zenodo.org/api/records/22115379/files/2020_V1.csv/content",
+      "local_sha256": "d499c5fd6c1a0f21561d7e7ef9038af718a503e5ef23c5ae9f6ead710df6481f"
+    },
+    "2022_V1.csv": {
+      "bytes": 2417847,
+      "md5": "5a46359610c0a6fc1d9e7b4648fb5387",
+      "url": "https://zenodo.org/api/records/22115379/files/2022_V1.csv/content",
+      "local_sha256": "298c83577f9f60ebcd444c5c28a29a330db084ee5d2001073612542186174112"
+    },
+    "2023_V1.csv": {
+      "bytes": 2483393,
+      "md5": "77fe0a065ac9ccaa1396b2c3161d2c11",
+      "url": "https://zenodo.org/api/records/22115379/files/2023_V1.csv/content",
+      "local_sha256": "b9227eb41a5bc9940a775dcaddb7ce6d9c3a8442106a1fbb36d93c5925f4dfec"
+    },
+    "2016_V1.csv": {
+      "bytes": 1885554,
+      "md5": "92872855c8a2ab2c8729a53986395c7d",
+      "url": "https://zenodo.org/api/records/22115379/files/2016_V1.csv/content",
+      "local_sha256": "17c5859c2b207b4b54d86e1e1e63640f83c89571e1909090031a71b19530ca29"
+    },
+    "starter_code.py": {
+      "bytes": 2188,
+      "md5": "90221cf8aff6dac73fba0dbe8e7dfa1a",
+      "url": "https://zenodo.org/api/records/22115379/files/starter_code.py/content",
+      "local_sha256": "bc20264cce7b66baa59532f755b352ef97cfce6eb77fb8436a3c6fcedee12fc8"
+    },
+    "repair_log.csv": {
+      "bytes": 867,
+      "md5": "ac9f708e487fe75907d65629a9bb4484",
+      "url": "https://zenodo.org/api/records/22115379/files/repair_log.csv/content",
+      "local_sha256": "345907412764c2d5da3da97878afd570da76a412feecbc555e94e6a6a1ec02f8"
+    },
+    "Berambadi_station_location.kmz": {
+      "bytes": 79954,
+      "md5": "ec28d53d2b29af37588e585b867c4fa9",
+      "url": "https://zenodo.org/api/records/22115379/files/Berambadi_station_location.kmz/content",
+      "local_sha256": "56dcee787cb8b08937ad13ff5c092b4e53affc03a926ec7323e7df3f15376e84"
+    },
+    "README.md": {
+      "bytes": 11555,
+      "md5": "f1aa31363428ce4d329ff245a08cd847",
+      "url": "https://zenodo.org/api/records/22115379/files/README.md/content",
+      "local_sha256": "a01db7648e364b2eb8492146d9ed2ece92dd8969a1f562b5f2b24287db3da58c"
+    },
+    "events_metadata.csv": {
+      "bytes": 53802,
+      "md5": "af7316e37c0727707927772c5e5188cb",
+      "url": "https://zenodo.org/api/records/22115379/files/events_metadata.csv/content",
+      "local_sha256": "b77d38c499efa631aea272802b35c2c04002044fc6ad499e9cbe65d9ed9a3daf"
+    },
+    "2021_V1.csv": {
+      "bytes": 1887282,
+      "md5": "7291130a9b7501a7f422c767852f3090",
+      "url": "https://zenodo.org/api/records/22115379/files/2021_V1.csv/content",
+      "local_sha256": "d6c2ed5cf41649090df952ef9e0914295f6f616bcb830b2f22272c625aed2ada"
+    },
+    "2025_V1.csv": {
+      "bytes": 1286261,
+      "md5": "fa64a4dd45afd63efdcb35dc520f5d05",
+      "url": "https://zenodo.org/api/records/22115379/files/2025_V1.csv/content",
+      "local_sha256": "63116ba243d18f373ca762fbf32ed2c3a1588faee157236313ac2d9ca6704b79"
+    },
+    "2024_V1.csv": {
+      "bytes": 2579928,
+      "md5": "17255bc61ddbb39c8fe6e71f9797957c",
+      "url": "https://zenodo.org/api/records/22115379/files/2024_V1.csv/content",
+      "local_sha256": "8a760cf8f93febd9c08b5d552e38e7e599f8294db1a2bbef98b1d35baa8c1146"
+    },
+    "2018_V1.csv": {
+      "bytes": 1688517,
+      "md5": "e2552da382bea2f8fb1f74e446a9497d",
+      "url": "https://zenodo.org/api/records/22115379/files/2018_V1.csv/content",
+      "local_sha256": "943ce78f6ca15aff7f523e6f1fc3f8142b633947aa1f76161946360682e64d21"
+    }
+  }
+}

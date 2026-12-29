@@ -1,0 +1,115 @@
+{
+  "archive_runs_files": 39,
+  "source_files": 15,
+  "v1_candidate_hashes": 5,
+  "v2_artifact_hashes": 10,
+  "v3_completion_hashes": 14,
+  "v3_export_hashes": 5,
+  "holdout_identities": 537,
+  "metrics": {
+    "n": 537,
+    "mae": 0.3814847144614525,
+    "rmse": 0.7336265561947687,
+    "bias": -0.005832945375791434,
+    "r2": 0.9520850543652752
+  },
+  "seasonal": {
+    "monsoon": {
+      "n": 148,
+      "mae": 0.2987119932445947,
+      "rmse": 0.37837886514514346,
+      "bias": 0.056130349098648655,
+      "r2": 0.9787118964224389
+    },
+    "non_monsoon": {
+      "n": 389,
+      "mae": 0.41297664952596386,
+      "rmse": 0.8297619621128774,
+      "bias": -0.029407669237532137,
+      "r2": 0.9420957620283189
+    }
+  },
+  "yearly": {
+    "2024": {
+      "n": 359,
+      "mae": 0.4211467038066852,
+      "rmse": 0.7909610089890553,
+      "bias": -0.006714252553760445,
+      "r2": 0.9562690218257034
+    },
+    "2025": {
+      "n": 178,
+      "mae": 0.30149227527640443,
+      "rmse": 0.6015911490727237,
+      "bias": -0.004055477528089891,
+      "r2": 0.9114949290689268
+    }
+  },
+  "residual": {
+    "definition": "prediction minus observed, VWC percentage points",
+    "mean": -0.005832945375791441,
+    "std": 0.733603367428503,
+    "median": 0.1187500000000003,
+    "min": -5.221875000000001,
+    "max": 2.573958333300002,
+    "median_absolute_error": 0.2135416666999994,
+    "absolute_error_p90": 0.7885416666600007,
+    "absolute_error_p95": 1.3381249999599998,
+    "underestimate_count": 165,
+    "overestimate_count": 370,
+    "exact_count": 2
+  },
+  "holdout_start": "2024-01-03",
+  "holdout_end": "2025-06-29",
+  "v2_gates": {
+    "mae_improvement_at_least_5pct": false,
+    "rmse_no_worse": false,
+    "bias_guard": false,
+    "season_guard": false,
+    "paired_block_upper_below_zero": false,
+    "training_cv_mae_improves": true
+  },
+  "v2_challenger": "shallow_rf",
+  "references": 12,
+  "pinned": {
+    "export.json": "697ffc7d95740af155603d25baf0d828dade21c6a352633e3c8a42632b49404c",
+    "reference_predictions.json": "fe9c9ce6a0e5e3f306f47de7813d2b52743a041bc6c541a6063c5080a4ff9d30",
+    "metadata.json": "670b2494e4c3b0b2b6de4102122ee2801bb2996621bcaa1ab4ff0ffff5414846",
+    "artifact_manifest.json": "45746f50e1b20d0adf56ec8146cbd33c0ddf29b283c79b424f62936e09b5b1ee",
+    "MODEL_CARD.md": "b1b9fc963028acb5b07052d5851a6fb4a0d1895e4f1d8baaef209fe5db76eb45",
+    "selection_freeze.json": "633d878bcc4ebf89f2aa6af2309766322b8c5accc41bae3b3bf1e5633644d753",
+    "final.json": "79bf004041f4f403137e86e81237900db28e9379af1ceb004e6fac60f8460d38",
+    "final_started.json": "c735e9aa3ffdc4af903ff335bce16084d70ae4acfcfdb7b9fc34b046eb0d7b66"
+  },
+  "archive": {
+    "file": "M05_completed_experiments.zip",
+    "sha256": "cf8b4af41632e5332a6c2169b79d133ee84dcb9949104b4c5e5070e0a87a9a70",
+    "bytes": 1964711,
+    "extracted_bytes": 2154781,
+    "crc": "pass",
+    "backup_preserved": true
+  },
+  "automated": {
+    "passed": 68,
+    "failed": 0,
+    "skipped": 0,
+    "new_service": 47,
+    "existing": 21,
+    "seconds": 13.51,
+    "warnings": [
+      "StarletteDeprecationWarning: Using httpx with starlette.testclient is deprecated; install httpx2 instead."
+    ]
+  },
+  "live_http": {
+    "base": "http://127.0.0.1:8005",
+    "get_200": 3,
+    "reference_post_200": 12,
+    "boundary_repeat_post_200": 4,
+    "invalid_post_422": 9,
+    "total": 28,
+    "reference_max_absolute_error": 0.0,
+    "log_status_correlation": true,
+    "server_stopped_after_acceptance": true
+  },
+  "scope": "single-site deterministic untrained persistence, not irrigation prescription; no holdout inference repeated; platform integration pending"
+}

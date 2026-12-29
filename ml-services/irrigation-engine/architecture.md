@@ -1,22 +1,5 @@
-# Irrigation Engine – Architecture (Phase 2 Placeholder)
+# Irrigation Engine - standalone M05 architecture
 
-## Overview
-Microservice for irrigation engine – not implemented in Phase 1.
+Current implementation: deterministic next-day measured 50 cm volumetric soil moisture persistence, v3.0.0. Standalone FastAPI `src/service.py` on localhost port 8005; no fitted estimator/runtime serialization or data access. Startup pins final artifact bytes, validates completion/selection chain and verifies twelve references; health, readiness, metadata and prediction endpoints. Scope and strict request/response schema in `INFERENCE_CONTRACT.md`. Model validation and limitations in `reports/MODEL_CARD.md`; retained v1-v3 experiments and immutable reproducibility inputs in ignored `experiments/`.
 
-## Planned Stack
-- Python 3.11+, FastAPI inference API
-- Scikit-learn / XGBoost / PyTorch as appropriate
-- Model artifacts in object storage
-
-## Integration
-- Called by `backend/app/ai_modules/irrigation_engine/`
-- Auth via internal service token (TBD)
-
-## Data
-- Training data under `datasets/`
-- Feature pipeline TBD
-
-## TODO
-- Define OpenAPI contract
-- Add training pipeline
-- Add monitoring and drift detection
+Future integration (not implemented here): backend internal client with authenticated farmer-only authorization, validated measurement provenance and role/resource isolation; authorized aggregation of actual original-site sensor data. Irrigation screening rules only if separately approved against supported agronomic evidence. Do not infer irrigation need/water quantity or extrapolate to individual farms from persistence. Public deployment, service-to-service controls, monitoring and drift review deferred to platform integration; no database needed for standalone. R04/G3 requires other modules and integration evidence.
