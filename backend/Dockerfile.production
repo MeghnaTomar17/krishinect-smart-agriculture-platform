@@ -4,12 +4,13 @@ FROM python:3.12-slim
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates && rm -rf /var/lib/apt/lists/*
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
-COPY requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements.txt requirements-release-constraints.txt ./
+RUN pip install --no-cache-dir -r requirements.txt -c requirements-release-constraints.txt
 COPY app ./app
 COPY alembic ./alembic
 COPY alembic.ini ./
 COPY knowledge/starter_corpus.json ./knowledge/starter_corpus.json
+COPY knowledge/additional_corpus.json ./knowledge/additional_corpus.json
 RUN mkdir -p /app/uploads && chown 10001:10001 /app/uploads
 USER 10001:10001
 EXPOSE 8000

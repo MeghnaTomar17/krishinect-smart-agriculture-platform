@@ -1,5 +1,6 @@
 **
 !requirements.txt
+!requirements-release-constraints.txt
 !app/
 !app/**
 !alembic/
@@ -7,6 +8,7 @@
 !alembic.ini
 !knowledge/
 !knowledge/starter_corpus.json
+!knowledge/additional_corpus.json
 **/__pycache__/
 **/*.pyc
 **/.env*
