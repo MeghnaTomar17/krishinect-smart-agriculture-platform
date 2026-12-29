@@ -3,6 +3,7 @@ import { Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import type { UserRole } from '../types/user';
 import { homePathFor } from './homePath';
+import { RouteLoading } from '../components/common/States';
 
 interface ProtectedRouteProps {
   children: React.ReactElement;
@@ -13,7 +14,7 @@ export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps):
   const { isAuthenticated, isLoading, user } = useAuth();
 
   if (isLoading) {
-    return <div className="page-loading">Loading...</div>;
+    return <RouteLoading />;
   }
 
   if (!isAuthenticated || !user) {

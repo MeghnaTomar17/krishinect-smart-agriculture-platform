@@ -90,7 +90,7 @@ export default function CropRecommendation(): React.ReactElement {
   };
 
   return (
-    <section className="page recommendation-page" aria-labelledby="recommendation-title">
+    <section className="page recommendation-page terrain-crop" aria-labelledby="recommendation-title">
       <div className="page-header recommendation-header">
         <div>
           <p className="eyebrow">Field planning</p>

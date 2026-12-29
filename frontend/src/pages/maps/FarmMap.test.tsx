@@ -47,6 +47,17 @@ describe('FarmMap', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Field saved.');
   }, 15_000); // types six coordinates; slow when the whole suite runs in parallel
 
+  it('allows point creation using coordinates without interacting with the map', async () => {
+    const user = userEvent.setup();
+    render(<MemoryRouter><FarmMap /></MemoryRouter>);
+    await user.type(screen.getByLabelText('Name'), 'Keyboard point');
+    await user.type(screen.getByLabelText('Latitude'), '28');
+    await user.type(screen.getByLabelText('Longitude'), '77');
+    await user.click(screen.getByRole('button', { name: 'Set point coordinates' }));
+    await user.click(screen.getByRole('button', { name: 'Save field' }));
+    expect(mocks.createFarm.mock.calls[0][0].geojson.geometry).toEqual({ type: 'Point', coordinates: [77, 28] });
+  });
+
   it('requires at least three points before creating a boundary', async () => {
     const user = userEvent.setup();
     render(<MemoryRouter><FarmMap /></MemoryRouter>);
@@ -72,6 +83,19 @@ describe('FarmMap', () => {
     expect(mocks.updateFarm).toHaveBeenCalledWith('field-1', expect.objectContaining({ revision: 2 }));
   });
 
+  it('requires an explicit archive confirmation and preserves cancellation', async () => {
+    mocks.farms = [{ type:'Feature', geometry:{type:'Point',coordinates:[77,28]}, properties:{id:'f1',name:'North',area_hectares:1,created_at:''} }];
+    mocks.deleteFarm.mockResolvedValue(undefined);
+    const user = userEvent.setup();
+    render(<MemoryRouter><FarmMap /></MemoryRouter>);
+    await user.click(screen.getByRole('button', {name:'Archive North'}));
+    expect(screen.getByRole('dialog', {name:'Archive North?'})).toBeInTheDocument();
+    await user.click(screen.getByRole('button', {name:'Cancel'}));
+    expect(mocks.deleteFarm).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', {name:'Archive North'}));
+    await user.click(screen.getByRole('button', {name:'Archive field'}));
+    expect(mocks.deleteFarm).toHaveBeenCalledWith('f1');
+  });
   it('has no automated axe violations in the empty field state', async () => {
     const { container } = render(<MemoryRouter><FarmMap /></MemoryRouter>);
     const results = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } });

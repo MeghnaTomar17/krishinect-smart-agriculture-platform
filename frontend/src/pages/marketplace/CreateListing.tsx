@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { LocationFields } from '../../components/marketplace/LocationFields';
 import { getErrorMessage } from '../../services/api';
 import { cropService, resolveImageUrl } from '../../services/cropService';
@@ -67,7 +67,7 @@ export default function CreateListing(): React.ReactElement {
 
   const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (!file) return;
+    if (!file || uploading) return;
     setUploading(true);
     setError('');
     try {
@@ -81,6 +81,7 @@ export default function CreateListing(): React.ReactElement {
   };
 
   const saveListing = async () => {
+    if (submitting || uploading) return;
     const validationError = validateListingDraft({
       categoryId,
       title,
@@ -122,12 +123,11 @@ export default function CreateListing(): React.ReactElement {
   };
 
   return (
-    <div className="page">
-      <h1>{id ? 'Edit listing' : 'Create listing'}</h1>
-      <p className="page-subtitle">Manage your produce details and availability.</p>
+    <div className="page terrain-listing-editor">
+      <header className="page-header"><div><nav className="field-breadcrumb" aria-label="Breadcrumb"><Link to="/marketplace/mine">My listings</Link><span aria-hidden="true">/</span><span aria-current="page">{id ? 'Edit listing' : 'Create listing'}</span></nav><h1>{id ? 'Edit listing' : 'Create listing'}</h1><p className="page-subtitle">Manage your produce details and availability.</p></div></header>
       {loading ? <div className="page-loading" role="status">Loading listing form…</div> : (
-      <form className="profile-form" onSubmit={(event) => { event.preventDefault(); void saveListing(); }}>
-        {error && <div className="form-error" role="alert">{error}{!categories.length && <button type="button" onClick={() => setLoadAttempt((attempt) => attempt + 1)}>Try loading again</button>}</div>}
+      <form className="profile-form listing-editor-grid" onSubmit={(event) => { event.preventDefault(); void saveListing(); }} aria-busy={submitting || uploading}>
+        {error && <div className="form-error listing-editor-wide" role="alert">{error}{!categories.length && <button type="button" onClick={() => setLoadAttempt((attempt) => attempt + 1)}>Try loading again</button>}</div>}
         <label>
           Category
           <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} required>
@@ -142,7 +142,7 @@ export default function CreateListing(): React.ReactElement {
           Title
           <input type="text" minLength={3} maxLength={255} value={title} onChange={(e) => setTitle(e.target.value)} required />
         </label>
-        <label>
+        <label className="listing-editor-wide">
           Description
           <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} />
         </label>
@@ -187,18 +187,19 @@ export default function CreateListing(): React.ReactElement {
             </select>
           </label>
         )}
-        <label>
-          Listing image
-          <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleImageUpload} />
+        <div className="listing-editor-wide listing-image-control">
+          <label htmlFor="listing-image">Listing image</label>
+          <input id="listing-image" type="file" accept="image/png,image/jpeg,image/webp" onChange={handleImageUpload} disabled={uploading || submitting} aria-describedby="listing-image-hint" />
+          <p id="listing-image-hint" className="meta-text">PNG, JPEG or WebP. Use a photograph of the actual produce.</p>
           {uploading && <span className="meta-text" role="status">Uploading image…</span>}
           {imageUrl && (
             <div className="uploaded-image-preview">
               <img src={resolveImageUrl(imageUrl) ?? undefined} alt="Current listing" />
-              <button type="button" className="text-button" onClick={() => setImageUrl(null)}>Remove image</button>
+              <button type="button" className="text-button" disabled={uploading || submitting} onClick={() => setImageUrl(null)}>Remove image</button>
             </div>
           )}
-        </label>
-        <fieldset className="location-consent">
+        </div>
+        <fieldset className="location-consent listing-editor-wide">
           <legend>Public location (optional)</legend>
           <p className="meta-text">Buyers see the locality and an approximate point, rounded to about 1 km. Your field boundaries are never shared. Leave empty to publish no location.</p>
           <label>Village or locality<input value={locality} maxLength={255} onChange={(event) => setLocality(event.target.value)} /></label>

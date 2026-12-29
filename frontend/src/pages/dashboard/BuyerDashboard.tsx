@@ -68,7 +68,7 @@ export default function BuyerDashboard(): React.ReactElement {
 
   const unreadMessages = threads?.reduce((total, thread) => total + thread.unread_count, 0) ?? 0;
 
-  return <div className="page dashboard-page" aria-busy={loading}>
+  return <div className="page dashboard-page terrain-buyer" aria-busy={loading}>
     <header className="dashboard-hero dashboard-hero--buyer">
       <div><p className="eyebrow">BUYER WORKSPACE</p><h1>{profile ? `Welcome, ${profile.display_name}` : 'Find the right harvest'}</h1><p>{profile?.organization || 'Explore available crops, compare market context, and stay close to farmer conversations.'}</p></div>
       <div className="dashboard-hero-actions"><button type="button" className="ui-button ui-button--secondary" onClick={() => void load()} disabled={loading}>{loading ? 'Refreshing…' : 'Refresh overview'}</button><Link className="ui-button ui-button--primary" to="/marketplace">Browse marketplace <span aria-hidden="true">↗</span></Link></div>
@@ -97,7 +97,7 @@ export default function BuyerDashboard(): React.ReactElement {
 
       <Card className="dashboard-panel">
         <div className="dashboard-panel-heading"><div><p className="eyebrow">MARKET WATCH</p><h2>Latest mandi records</h2></div><Link to="/mandi">Explore prices <span aria-hidden="true">→</span></Link></div>
-        {prices === null ? <p className="dashboard-muted">{loading ? 'Loading available market data…' : 'Market data is unavailable right now.'}</p> : prices.length === 0 ? <p className="dashboard-muted">No mandi records are available currently.</p> : <ul className="dashboard-price-list">{prices.map((price) => <li key={price.id}><span><strong>{price.crop?.name ?? 'Crop'}</strong><small>{[price.state, price.district, price.price_date].filter(Boolean).join(' · ')}</small></span><strong>{money(price.price_modal)}</strong></li>)}</ul>}
+        {prices === null ? <p className="dashboard-muted">{loading ? 'Loading available market data…' : 'Market data is unavailable right now.'}</p> : prices.length === 0 ? <p className="dashboard-muted">No mandi records are available currently.</p> : <ul className="dashboard-price-list">{prices.map((price) => <li key={price.id}><span><strong>{price.crop?.name ?? 'Crop'}</strong><small>{[price.state, price.district, price.price_date].filter(Boolean).join(' · ')}</small></span><strong>{money(price.price_modal)}{price.unit && <small> / {price.unit}</small>}</strong></li>)}</ul>}
         <p className="dashboard-footnote">Dated records, not a forecast. See Mandi prices for the source and its freshness.</p>
       </Card>
 

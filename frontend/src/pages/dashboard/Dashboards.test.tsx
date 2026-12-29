@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const services = vi.hoisted(() => ({
+  weather: { getFarmWeather: vi.fn() },
   auth: { getFarmerProfile: vi.fn(), getBuyerProfile: vi.fn() },
   crop: { getAnalytics: vi.fn(), getMyListings: vi.fn(), browseListings: vi.fn() },
   fields: { listFields: vi.fn(), listPredictions: vi.fn() },
@@ -14,6 +15,7 @@ const services = vi.hoisted(() => ({
   notifications: { list: vi.fn(), getUnreadCount: vi.fn() },
 }));
 
+vi.mock('../../services/weatherService', () => ({ weatherService: services.weather }));
 vi.mock('../../services/authService', () => ({ authService: services.auth }));
 vi.mock('../../services/cropService', () => ({ cropService: services.crop }));
 vi.mock('../../services/fieldService', () => ({ fieldService: services.fields }));
@@ -55,6 +57,16 @@ describe('role dashboards', () => {
     expect(screen.getByText('Open buyer inquiries').parentElement).toHaveTextContent('3');
     expect(screen.getByText('Mapped area').parentElement).toHaveTextContent('1.5 ha');
     expect(screen.getByText('No fields yet.')).toBeInTheDocument();
+  });
+
+  it('shows provider weather only for a real saved field', async () => {
+    services.fields.listFields.mockResolvedValue({ items: [{ id: 'field-1', name: 'North parcel', area_hectares: 1, area_sq_m: 10000 }], total: 1 });
+    services.weather.getFarmWeather.mockResolvedValue({ provider: 'Provider', is_stale: true, current: { temperature_c: 23, feels_like_c: 24, relative_humidity_percent: 64, wind_speed_kmh: 8, precipitation_mm: 0, observed_at: '2026-12-27T06:00:00Z' } });
+    render(<MemoryRouter><FarmerDashboard /></MemoryRouter>);
+    expect(await screen.findByText('23°C')).toBeInTheDocument();
+    expect(services.weather.getFarmWeather).toHaveBeenCalledWith('field-1');
+    expect(screen.getByText(/Cached weather/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Full outlook/ })).toHaveAttribute('href', '/weather?field_id=field-1');
   });
 
   it('uses the complete active listing total instead of the five-item preview length', async () => {

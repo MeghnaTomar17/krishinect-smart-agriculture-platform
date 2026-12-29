@@ -1,4 +1,9 @@
 import React from 'react';
+import BrandLogo from './BrandLogo';
+
+export function RouteLoading({ what }: { what?: string } = {}): React.ReactElement {
+  return <div className="brand-route-state"><BrandLogo size="sm"/>{what ? <Loading what={what}/> : <p role="status">Loading...</p>}</div>;
+}
 
 export function Loading({ what }: { what: string }): React.ReactElement {
   return <p className="page-loading" role="status">Loading {what}…</p>;

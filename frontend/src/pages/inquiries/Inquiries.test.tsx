@@ -50,6 +50,17 @@ describe('Inquiries', () => {
     expect(screen.queryByLabelText('Your reply')).not.toBeInTheDocument();
   });
 
+  it('paginates saved listings independently from inquiries', async () => {
+    mocks.role = 'buyer';
+    mocks.inquiries.listFavorites.mockImplementation((number: number) => Promise.resolve({items: [{id:`l${number}`,title:`Saved crop ${number}`,price_per_unit:'10',quantity:'2',unit:'kg'}],total:21,page:number,pages:2,page_size:20}));
+    const user = userEvent.setup(); renderPage();
+    await screen.findByText('Saved crop 1');
+    await user.click(screen.getByRole('button', {name:'Next'}));
+    expect(await screen.findByText('Saved crop 2')).toBeInTheDocument();
+    expect(mocks.inquiries.listFavorites).toHaveBeenCalledWith(2);
+    expect(mocks.inquiries.list).toHaveBeenCalledTimes(1);
+  });
+
   it('has no automated axe violations with an inquiry listed', async () => {
     const { container } = renderPage();
     await screen.findByText('Fresh wheat');

@@ -73,7 +73,7 @@ export default function CropListings(): React.ReactElement {
   }, [loadListings]);
 
   return (
-    <div className="page marketplace-page">
+    <div className="page marketplace-page terrain-marketplace">
       <div className="page-header">
         <div>
           <h1>Marketplace</h1>
@@ -81,8 +81,8 @@ export default function CropListings(): React.ReactElement {
         </div>
       </div>
 
-      <section className="filters-panel" aria-label="Filter marketplace listings">
-        <label>
+      <section className="filters-panel aligned-filter-grid marketplace-search-filters" aria-label="Filter marketplace listings">
+        <label className="marketplace-search-field">
           Search
           <input
           id="listing-search"

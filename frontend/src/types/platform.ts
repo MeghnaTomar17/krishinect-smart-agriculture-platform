@@ -18,6 +18,7 @@ export interface Inquiry {
 }
 
 export interface KnowledgePassage {
+  source_key: string;
   document_title: string;
   publisher: string;
   licence: string;
@@ -25,7 +26,28 @@ export interface KnowledgePassage {
   published_on: string | null;
   section: string | null;
   excerpt: string;
+  region?: string | null;
+  crop?: string | null;
+  category: string;
+  verified_on: string | null;
 }
+
+export interface KnowledgeDocument {
+  id: string;
+  source_key: string;
+  title: string;
+  publisher: string;
+  licence: string;
+  url: string | null;
+  region: string | null;
+  crop: string | null;
+  category: string;
+  published_on: string | null;
+  verified_on: string | null;
+  content_sha256: string;
+}
+
+export interface KnowledgeResource extends KnowledgeDocument { text: string }
 
 export interface KnowledgeSearchResult {
   corpus_documents: number;

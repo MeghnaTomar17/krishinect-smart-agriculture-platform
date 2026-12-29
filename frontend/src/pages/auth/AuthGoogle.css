@@ -1,0 +1,25 @@
+.auth-page .google-continue { margin-top: 16px; display: grid; gap: 12px; }
+.google-auth-divider { display: flex; align-items: center; gap: 12px; color: var(--color-muted); font-size: .8rem; }
+.google-auth-divider::before, .google-auth-divider::after { content: ''; flex: 1; border-top: 1px solid var(--color-line); }
+.auth-page .google-auth-button { display: block; justify-self: center; width: 180px; max-width: 100%; padding: 0; border: 0; border-radius: 4px; background: transparent; box-shadow: none; cursor: pointer; }
+.auth-page .google-auth-button img { display: block; width: 100%; height: auto; }
+.auth-page .google-auth-button:hover:not(:disabled) { background: transparent; box-shadow: 0 0 0 2px #dadce0; transform: none; }
+.auth-page .google-auth-button:focus-visible { outline: 2px solid var(--color-forest-900); outline-offset: 3px; }
+.auth-page .google-auth-button:disabled { background: transparent; cursor: not-allowed; }
+.google-auth-progress { margin: 0; text-align: center; font-size: .85rem; color: var(--color-muted); }
+.auth-password-control { position: relative; min-width: 0; }
+.auth-form .auth-password-control .krishinect-formfield input { padding-inline-end: 4.75rem; }
+.auth-form .auth-password-control .password-visibility { position: absolute; inset-inline-end: 5px; bottom: 4px; min-height: 38px; min-width: 62px; background: transparent; color: var(--color-forest-900); box-shadow: none; font-size: .78rem; }
+.auth-form .auth-password-control .password-visibility:hover:not(:disabled) { background: #eef3e8; transform: none; box-shadow: none; }
+.auth-page .auth-forgot-link { justify-self: end; margin-top: -7px; font-size: .8rem; font-weight: 600; color: var(--color-leaf-700); }
+.google-auth-status { display: grid; gap: 12px; }
+.google-auth-status p { margin: 0; }
+.google-auth-status .auth-form { margin-top: 10px; }
+.google-auth-email { overflow-wrap: anywhere; font-size: .88rem; color: var(--color-forest-900); }
+.google-link-form { margin-top: 14px; }
+.auth-page .auth-recovery-options { display: grid; gap: 8px; margin-bottom: 24px; }
+.auth-page .auth-recovery-options h2, .auth-page .auth-resend-intro h2 { margin: 0; color: var(--color-forest-950); font-size: .95rem; font-weight: 650; }
+.auth-page .auth-recovery-options p, .auth-page .auth-resend-intro p { margin: 0; color: var(--color-muted); font-size: .83rem; line-height: 1.5; }
+.auth-page .auth-recovery-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.auth-page .auth-recovery-actions > a { flex: 1 1 140px; text-align: center; }
+.auth-page .auth-resend-intro { display: grid; gap: 6px; }

@@ -60,19 +60,21 @@ export default function MyListings(): React.ReactElement {
         </Link>
       </div>
 
-      <div className="filters-panel">
+      <div className="filters-panel aligned-filter-grid my-listings-filters">
         <label>
           Search my listings
           <input type="search" value={search} onChange={(e) => { setPage(1); setSearch(e.target.value); }} />
         </label>
-        <label htmlFor="my-listings-status">Status</label>
-        <select id="my-listings-status" value={statusFilter} onChange={(e) => { setPage(1); setStatusFilter(e.target.value as ListingStatus | ''); }}>
-          <option value="">All statuses</option>
-          <option value="draft">Draft</option>
-          <option value="active">Active</option>
-          <option value="sold">Sold</option>
-          <option value="archived">Archived</option>
-        </select>
+        <div className="filter-field">
+          <label htmlFor="my-listings-status">Status</label>
+          <select id="my-listings-status" value={statusFilter} onChange={(e) => { setPage(1); setStatusFilter(e.target.value as ListingStatus | ''); }}>
+            <option value="">All statuses</option>
+            <option value="draft">Draft</option>
+            <option value="active">Active</option>
+            <option value="sold">Sold</option>
+            <option value="archived">Archived</option>
+          </select>
+        </div>
       </div>
 
       {error && <div className="form-error" role="alert">{error}<button type="button" onClick={() => void loadListings()}>Try again</button></div>}

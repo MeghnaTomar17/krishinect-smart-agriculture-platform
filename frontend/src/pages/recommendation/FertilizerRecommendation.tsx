@@ -124,7 +124,7 @@ export default function FertilizerRecommendation(): React.ReactElement {
   );
 
   return (
-    <section className="page recommendation-page" aria-labelledby="fertilizer-recommendation-title">
+    <section className="page recommendation-page terrain-nutrition" aria-labelledby="fertilizer-recommendation-title">
       <div className="page-header recommendation-header">
         <div>
           <p className="eyebrow">Field planning</p>

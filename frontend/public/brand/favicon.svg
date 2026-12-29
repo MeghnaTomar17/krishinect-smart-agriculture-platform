@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="KrishiNect"><title>KrishiNect</title>
+<rect width="64" height="64" rx="12" fill="#142B23"/>
+<path d="M18 15V49" stroke="#B8D86B" stroke-width="6" stroke-linecap="round"/>
+<path d="M18 33C27 21 39 15 51 15" fill="none" stroke="#B8D86B" stroke-width="6" stroke-linecap="round"/>
+<path d="M18 33C30 35 42 42 51 49" fill="none" stroke="#B8D86B" stroke-width="6" stroke-linecap="round"/>
+<path d="M31 29C37 26 44 26 51 26" fill="none" stroke="#F3F0E5" stroke-width="4" stroke-linecap="round"/>
+</svg>

@@ -28,6 +28,7 @@ export interface MapMarker {
   lat: number;
   lng: number;
   label: string;
+  details?: { confidence: string; observedAt: string };
 }
 
 interface FarmMapContainerProps {
@@ -37,6 +38,8 @@ interface FarmMapContainerProps {
   selectedPosition?: [number, number] | null;
   onMapClick?: (lat: number, lng: number) => void;
   fitToMarkers?: boolean;
+  /** Fit saved observations instead of the general farm boundary viewport. */
+  observationViewport?: boolean;
   farms?: GeoJSONFeature[];
   selectedFarmId?: string | null;
   boundaryPoints?: [number, number][];
@@ -47,6 +50,10 @@ interface FarmMapContainerProps {
 }
 
 const vertexIcon = L.divIcon({ className: 'vertex-handle', iconSize: [18, 18], iconAnchor: [9, 9] });
+// Explicit asset URLs avoid Leaflet Default's automatic imagePath prefixing
+// of Vite-generated (including inlined) URLs.
+const observationIcon = L.icon({ iconUrl: markerIcon, iconRetinaUrl: markerIcon2x, shadowUrl: markerShadow,
+  iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41] });
 
 function MapClickHandler({
   onMapClick,
@@ -61,13 +68,19 @@ function MapClickHandler({
   return null;
 }
 
-export function FitBounds({ markers }: { markers: MapMarker[] }): null {
+export function ObservationViewport({ markers, center, zoom }: { markers: MapMarker[]; center: [number, number]; zoom: number }): null {
   const map = useMap();
+  const [latitude, longitude] = center;
   useEffect(() => {
-    if (markers.length === 0) return;
-    const bounds = L.latLngBounds(markers.map((marker) => [marker.lat, marker.lng]));
-    map.fitBounds(bounds, { padding: [30, 30] });
-  }, [map, markers]);
+    if (markers.length === 0) {
+      map.setView([latitude, longitude], zoom, { animate: false });
+    } else if (markers.length === 1) {
+      map.setView([markers[0].lat, markers[0].lng], 15, { animate: false });
+    } else {
+      const bounds = L.latLngBounds(markers.map((marker) => [marker.lat, marker.lng]));
+      map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15, animate: false });
+    }
+  }, [map, markers, latitude, longitude, zoom]);
   return null;
 }
 
@@ -102,6 +115,7 @@ export default function FarmMapContainer({
   selectedPosition,
   onMapClick,
   fitToMarkers = false,
+  observationViewport = false,
   farms = [],
   selectedFarmId = null,
   boundaryPoints = [],
@@ -118,16 +132,17 @@ export default function FarmMapContainer({
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         <MapClickHandler onMapClick={onMapClick} />
-        <FitFarmBounds farms={farms} active={fitToMarkers && !selectedFarmId && !selectedPosition} />
-        <MapViewController center={center} zoom={zoom} active={!!selectedFarmId || !!selectedPosition} />
+        <FitFarmBounds farms={farms} active={!observationViewport && fitToMarkers && !selectedFarmId && !selectedPosition} />
+        <MapViewController center={center} zoom={zoom} active={!observationViewport && (!!selectedFarmId || !!selectedPosition)} />
+        {observationViewport && <ObservationViewport markers={markers} center={center} zoom={zoom} />}
         {showLocations && markers.map((marker) => (
-          <Marker key={marker.id} position={[marker.lat, marker.lng]}>
-            <Popup>{marker.label}</Popup>
+          <Marker key={marker.id} position={[marker.lat, marker.lng]} {...(observationViewport ? { icon: observationIcon, title: marker.label } : {})}>
+            <Popup>{marker.label}{marker.details && <><br />Model confidence: {marker.details.confidence}<br />Observation saved: {marker.details.observedAt}</>}</Popup>
           </Marker>
         ))}
         {showLocations && selectedPosition && (
-          <Marker position={selectedPosition}>
-            <Popup>{selectedFarmId ? 'Selected farm location' : 'New farm location'}</Popup>
+          <Marker position={selectedPosition} {...(observationViewport ? { icon: observationIcon, title: 'Selected observation location (form)' } : {})}>
+            <Popup>{observationViewport ? 'Selected observation location (form)' : selectedFarmId ? 'Selected farm location' : 'New farm location'}</Popup>
           </Marker>
         )}
         {showBoundaries && farms.filter((farm) => farm.geometry.type !== 'Point').map((farm) => {

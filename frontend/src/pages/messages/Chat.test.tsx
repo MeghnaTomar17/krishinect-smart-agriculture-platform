@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -68,5 +68,21 @@ describe('Chat page', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('No conversations yet.')).toBeInTheDocument();
     expect(mocks.getThreads).toHaveBeenCalledTimes(2);
+  });
+
+  it('never renders a slower previous conversation under the newly selected participant', async () => {
+    const second = { ...thread, other_user_id: 'farmer-2', other_user_name: 'Farmer Two', last_message: 'Second preview' };
+    mocks.getThreads.mockResolvedValue([thread, second]);
+    let resolveFirst!: (value: typeof page) => void;
+    const first = new Promise<typeof page>(resolve => { resolveFirst = resolve; });
+    mocks.getConversationPage.mockImplementation((id: string) => id === 'farmer-1' ? first : Promise.resolve({ ...page, messages: [{ ...message, id: 'second', sender_id: 'farmer-2', body: 'Second conversation' }] }));
+    render(<MemoryRouter initialEntries={['/messages?with=farmer-1']}><Chat /></MemoryRouter>);
+    await waitFor(() => expect(mocks.getConversationPage).toHaveBeenCalledWith('farmer-1'));
+    await userEvent.setup().click(screen.getByRole('button', { name: /Farmer Two/ }));
+    expect(await screen.findByText('Second conversation')).toBeInTheDocument();
+    await act(async () => { resolveFirst(page); await first; });
+    const panel = screen.getByRole('heading', { name: 'Farmer Two' }).closest('section')!;
+    expect(within(panel).queryByText('Hello buyer')).not.toBeInTheDocument();
+    expect(within(panel).getByText('Second conversation')).toBeInTheDocument();
   });
 });

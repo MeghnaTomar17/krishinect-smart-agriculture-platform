@@ -86,6 +86,23 @@ export interface MandiNearbyMarket {
 export interface MandiSourceStatus {
   source: string;
   licence: string;
+  reference?: string | null;
+  last_imported_at: string;
+  last_successful_import_at?: string | null;
+  rejected_count: number;
   latest_observation: string | null;
   is_stale: boolean;
+  synchronization?: MandiSyncStatus | null;
+}
+
+export interface MandiSyncStatus {
+  provider?: 'ogd' | 'india_api';
+  enabled: boolean;
+  can_attempt: boolean;
+  status: string;
+  last_attempt_at: string | null;
+  last_success_at: string | null;
+  failure_message: string | null;
+  next_attempt_at: string | null;
+  schedule: string;
 }

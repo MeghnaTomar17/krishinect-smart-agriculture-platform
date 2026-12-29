@@ -9,6 +9,7 @@ import type { Notification } from '../../types/notification';
 export default function Notifications(): React.ReactElement {
   const [items, setItems] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [error, setError] = useState('');
   const [updating, setUpdating] = useState<string | null>(null);
   const [offset, setOffset] = useState(0);
@@ -16,6 +17,7 @@ export default function Notifications(): React.ReactElement {
   const [markingAll, setMarkingAll] = useState(false);
   const load = useCallback(async (requestedOffset: number) => {
     setLoading(true);
+    setLoadFailed(false);
     setError('');
     try {
       const page = await notificationService.listPage(requestedOffset);
@@ -23,7 +25,7 @@ export default function Notifications(): React.ReactElement {
       setHasMore(page.hasMore);
       setOffset(requestedOffset);
     }
-    catch (err) { setError(getErrorMessage(err)); }
+    catch (err) { setLoadFailed(true); setError(getErrorMessage(err)); }
     finally { setLoading(false); }
   }, []);
   useEffect(() => { void load(0); }, [load]);
@@ -50,10 +52,10 @@ export default function Notifications(): React.ReactElement {
   };
 
   return <section className="page-stack">
-    <header className="page-heading"><div><p className="eyebrow">YOUR ACTIVITY</p><h1>Notifications</h1><p>Updates about conversations and activity on your account.</p></div>{items.some((item) => !item.is_read) && <Button type="button" variant="secondary" disabled={markingAll || loading} onClick={() => void markAllRead()}>{markingAll ? 'Marking all read…' : 'Mark all as read'}</Button>}</header>
+    <header className="page-heading"><div><p className="eyebrow">YOUR ACTIVITY</p><h1>Notifications</h1><p>Updates about conversations and activity on your account.</p></div>{!loadFailed && items.some((item) => !item.is_read) && <Button type="button" variant="secondary" disabled={markingAll || loading} onClick={() => void markAllRead()}>{markingAll ? 'Marking all read…' : 'Mark all as read'}</Button>}</header>
     {error && <div className="form-alert" role="alert">{error} <button type="button" onClick={() => void load(offset)}>Try again</button></div>}
     {loading ? <Card><p role="status">Loading notifications…</p></Card>
-      : items.length === 0 ? <Card><div className="empty-state"><h2>You’re all caught up</h2><p>New conversation updates will appear here.</p></div></Card>
+      : loadFailed ? null : items.length === 0 ? <Card><div className="empty-state"><h2>You’re all caught up</h2><p>New conversation updates will appear here.</p></div></Card>
         : <><div className="notification-list">{items.map((item) => {
           const sender = item.payload.message_available === true && typeof item.payload.sender_id === 'string'
             ? item.payload.sender_id

@@ -20,6 +20,7 @@ export default function Profile(): React.ReactElement {
   useEffect(() => {
     const loadProfile = async () => {
       if (!user) return;
+      if (user.role === 'admin') { setLoading(false); return; }
       try {
         const data =
           user.role === 'farmer'
@@ -75,17 +76,22 @@ export default function Profile(): React.ReactElement {
     }
   };
 
+  if (user?.role === 'admin') {
+    return <div className="page"><h1>Account settings</h1><p className="page-subtitle">{user.email} · Administrator</p><AccountSecurity /></div>;
+  }
+
   if (loading) {
-    return <div className="page-loading">Loading profile...</div>;
+    return <div className="page-loading" role="status">Loading profile...</div>;
   }
 
   return (
     <div className="page">
       <h1>Profile</h1>
       <p className="page-subtitle">{user?.email}</p>
-      <form className="profile-form" onSubmit={handleSubmit}>
-        {error && <div className="form-error">{error}</div>}
-        {message && <div className="form-success">{message}</div>}
+      <form className="profile-form" onSubmit={handleSubmit} aria-busy={submitting}>
+        <h2>Personal details</h2>
+        {error && <div className="form-error" role="alert">{error}</div>}
+        {message && <div className="form-success" role="status">{message}</div>}
         <label>
           Display name
           <input
@@ -120,7 +126,7 @@ export default function Profile(): React.ReactElement {
             />
           </label>
         )}
-        <button type="submit" disabled={submitting}>
+        <button type="submit" disabled={submitting || !profile}>
           {submitting ? 'Saving...' : 'Save changes'}
         </button>
       </form>

@@ -24,6 +24,19 @@ function timelineSummary(item: TimelineItem): string {
   return label(String(value));
 }
 
+const intelligenceActions = [
+  { path: '/crop-recommendation', title: 'Crop advice', icon: 'M12 21V11m0 5C5 16 3 12 3 7c5 0 9 3 9 9Zm0-5c0-5 4-8 9-8 0 5-3 8-9 8Z' },
+  { path: '/fertilizer-recommendation', title: 'Fertilizer advice', icon: 'M8 3h8m-6 0v6l-5 8a3 3 0 0 0 3 4h8a3 3 0 0 0 3-4l-5-8V3M8 15h8' },
+  { path: '/disease-detection', title: 'Disease observations', icon: 'M20 4c0 10-5 15-11 15a6 6 0 0 1-6-6C3 7 10 4 20 4ZM4 20l9-9m2-1 1 1' },
+  { path: '/yield-prediction', title: 'Historical yield reference', icon: 'M4 4v16h16M8 15v-3m4 3V8m4 7V5' },
+  { path: '/irrigation-intelligence', title: 'Soil moisture reference', icon: 'M12 3C9 8 5 11 5 15a7 7 0 0 0 14 0c0-4-4-7-7-12Zm-3 13a3 3 0 0 0 3 3' },
+  { path: '/weather', title: 'Field weather', icon: 'M4 17h14a4 4 0 0 0 0-8 6 6 0 0 0-11-1 4.5 4.5 0 0 0-3 9Z' },
+] as const;
+
+function FieldIcon({ path }: { path: string }) {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={path} /></svg>;
+}
+
 export default function FieldDetail(): React.ReactElement {
   const { fieldId = '' } = useParams();
   const [field, setField] = useState<Field | null>(null);
@@ -107,22 +120,24 @@ export default function FieldDetail(): React.ReactElement {
   const shared = { fieldId: field.id, readOnly: archived, onChanged: load };
 
   return (
-    <section className="page platform-page">
-      <header className="page-header">
-        <div>
-          <p className="eyebrow"><Link to="/farms">Farms and fields</Link></p>
+    <section className="page platform-page terrain-field-detail">
+      <header className="page-header field-detail-header">
+        <div className="field-detail-heading">
+          <nav className="field-breadcrumb" aria-label="Breadcrumb"><Link to="/farms">Farms and fields</Link><span aria-hidden="true">/</span><span aria-current="page">Field records</span></nav>
           <h1>{field.name}</h1>
-          <p className="page-subtitle">
-            {formatArea(field.area_sq_m, field.area_hectares)}
-            {field.area_source === 'boundary' ? ' (from boundary)' : field.area_source === 'manual' ? ' (entered by you)' : ''}
-          </p>
+          <div className="field-area">
+            <span className="field-area-value">{formatArea(field.area_sq_m, field.area_hectares)}</span>
+            {field.area_source && <span className="field-area-source">{field.area_source === 'boundary' ? 'From boundary' : 'Entered by you'}</span>}
+          </div>
         </div>
-        <div className="action-row">
-          {!archived && <Link className="button-link" to={`/crop-recommendation?field_id=${field.id}`}>Crop advice</Link>}
-          {!archived && <Link className="button-link" to={`/fertilizer-recommendation?field_id=${field.id}`}>Fertilizer advice</Link>}
-          {!archived && <Link to={`/weather?field_id=${field.id}`}>Weather here</Link>}
-          {!archived && <Link to="/maps">Edit on map</Link>}
-          <button type="button" className="secondary-button" onClick={() => void toggleArchive()}>{archived ? 'Restore field' : 'Archive field'}</button>
+        <div className="field-header-actions">
+          {!archived && <Link className="button-link field-map-action" to="/maps"><FieldIcon path="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2ZM9 3v16m6-14v16" />Edit on map</Link>}
+          <details className="field-management-menu">
+            <summary>Manage field <FieldIcon path="m7 10 5 5 5-5" /></summary>
+            <div className="field-management-options">
+              <button type="button" className="secondary-button" onClick={(event) => { event.currentTarget.closest('details')?.removeAttribute('open'); void toggleArchive(); }}>{archived ? 'Restore field' : 'Archive field'}</button>
+            </div>
+          </details>
         </div>
       </header>
 
@@ -130,7 +145,14 @@ export default function FieldDetail(): React.ReactElement {
       {error && <ErrorNotice message={error} />}
       {saved && <p className="form-success" role="status">{saved}</p>}
 
-      <div className="two-column">
+      {!archived && <section className="panel field-intelligence" aria-labelledby="field-intelligence-heading">
+        <h2 id="field-intelligence-heading">Field Intelligence</h2>
+        <div className="field-intelligence-grid">
+          {intelligenceActions.map((action) => <Link key={action.path} className="field-intelligence-action" to={`${action.path}?field_id=${field.id}`}><span className="field-intelligence-icon"><FieldIcon path={action.icon} /></span><span>{action.title}</span><FieldIcon path="M5 12h14m-5-5 5 5-5 5" /></Link>)}
+        </div>
+      </section>}
+
+      <div className="two-column field-record-grid">
         <CropCycles {...shared} items={records.cycles} />
         <SoilReadings {...shared} items={records.soil} />
         <Activities {...shared} items={records.activities} />

@@ -1,4 +1,6 @@
 import { api } from './api';
+import type { PredictionRecord } from '../types/field';
+import type { PaginatedResponse } from '../types/marketplace';
 import type {
   FarmLocationCreatePayload,
   GeoJSONFeature,
@@ -7,8 +9,16 @@ import type {
 } from '../types/map';
 
 export const mapService = {
+  async diseaseObservations(fieldId: string, page: number, signal?: AbortSignal): Promise<PaginatedResponse<PredictionRecord>> {
+    const { data } = await api.get<PaginatedResponse<PredictionRecord>>('/api/v1/maps/disease-observations', { params: { field_id: fieldId || undefined, page, page_size: 100 }, signal });
+    return data;
+  },
   async listFarms(page = 1, pageSize = 20): Promise<GeoJSONFeaturePage> {
     const { data } = await api.get<GeoJSONFeaturePage>('/api/v1/maps/farms/page', { params: { page, page_size: pageSize } });
+    return data;
+  },
+  async getFarm(id: string): Promise<GeoJSONFeature> {
+    const { data } = await api.get<GeoJSONFeature>(`/api/v1/maps/farms/${encodeURIComponent(id)}`);
     return data;
   },
 

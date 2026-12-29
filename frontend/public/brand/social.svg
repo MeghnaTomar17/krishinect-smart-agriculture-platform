@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="KrishiNect"><title>KrishiNect</title>
+<rect width="1200" height="630" fill="#142B23"/><g transform="translate(96 162) scale(2.4)"><rect width="64" height="64" rx="12" fill="#B8D86B"/>
+<path d="M18 15V49" stroke="#142B23" stroke-width="6" stroke-linecap="round"/>
+<path d="M18 33C27 21 39 15 51 15" fill="none" stroke="#142B23" stroke-width="6" stroke-linecap="round"/>
+<path d="M18 33C30 35 42 42 51 49" fill="none" stroke="#142B23" stroke-width="6" stroke-linecap="round"/>
+<path d="M31 29C37 26 44 26 51 26" fill="none" stroke="#355744" stroke-width="4" stroke-linecap="round"/></g><text x="282" y="267" fill="#F3F0E5" font-family="Georgia, Times New Roman, serif" font-size="86" font-weight="700">KrishiNect</text><text x="98" y="400" font-family="system-ui, sans-serif" font-size="34" fill="#B8D86B">Agricultural intelligence &amp; decision support</text>
+</svg>

@@ -85,8 +85,8 @@ export const fieldService = {
     return data;
   },
 
-  async listPredictions(params: { field_id?: string; module_id?: string; page_size?: number } = {}): Promise<PaginatedResponse<PredictionRecord>> {
-    const { data } = await api.get<PaginatedResponse<PredictionRecord>>(`${BASE}/predictions`, { params });
+  async listPredictions(params: { field_id?: string; module_id?: string; page?: number; page_size?: number } = {}, signal?: AbortSignal): Promise<PaginatedResponse<PredictionRecord>> {
+    const { data } = await api.get<PaginatedResponse<PredictionRecord>>(`${BASE}/predictions`, { params, ...(signal ? { signal } : {}) });
     return data;
   },
 };

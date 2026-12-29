@@ -31,7 +31,11 @@ export default function Inquiries(): React.ReactElement {
   const { user } = useAuth();
   const farmer = user?.role === 'farmer';
   const [data, setData] = useState<PaginatedResponse<Inquiry> | null>(null);
-  const [favorites, setFavorites] = useState<CropListing[]>([]);
+  const [favorites, setFavorites] = useState<PaginatedResponse<CropListing> | null>(null);
+  const [favoritePage, setFavoritePage] = useState(1);
+  const [favoriteError, setFavoriteError] = useState('');
+  const [favoriteLoading, setFavoriteLoading] = useState(false);
+  const [favoriteRevision, setFavoriteRevision] = useState(0);
   const [status, setStatus] = useState<InquiryStatus | ''>('');
   const [page, setPage] = useState(1);
   const [error, setError] = useState('');
@@ -39,22 +43,38 @@ export default function Inquiries(): React.ReactElement {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
+    setLoading(true);
     setError('');
     try {
-      const [inquiries, saved] = await Promise.all([
-        inquiryService.list({ page, status: status || undefined }),
-        farmer ? Promise.resolve(null) : inquiryService.listFavorites(),
-      ]);
+      const inquiries = await inquiryService.list({ page, status: status || undefined });
       setData(inquiries);
-      setFavorites(saved?.items ?? []);
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
       setLoading(false);
     }
-  }, [farmer, page, status]);
+  }, [page, status]);
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    if (farmer) return;
+    let active = true;
+    setFavoriteLoading(true); setFavoriteError('');
+    inquiryService.listFavorites(favoritePage).then(saved => {
+      if (!active) return;
+      if (favoritePage > 1 && favoritePage > saved.pages) { setFavoritePage(Math.max(1, saved.pages)); return; }
+      setFavorites(saved);
+    }).catch(err => { if (active) setFavoriteError(getErrorMessage(err)); })
+      .finally(() => { if (active) setFavoriteLoading(false); });
+    return () => { active = false; };
+  }, [farmer, favoritePage, favoriteRevision]);
+
+  async function removeFavorite(id: string) {
+    setBusy(true); setFavoriteError('');
+    try { await inquiryService.setFavorite(id, false); setFavoriteRevision(value => value + 1); }
+    catch (err) { setFavoriteError(getErrorMessage(err)); }
+    finally { setBusy(false); }
+  }
 
   const act = async (action: () => Promise<void>) => {
     setBusy(true);
@@ -79,12 +99,14 @@ export default function Inquiries(): React.ReactElement {
             {farmer ? 'Buyers interested in your listings.' : 'Your interest in listed produce.'} An inquiry is not a sale: nothing is reserved or paid.
           </p>
         </div>
-        <div className="toolbar">
-          <label htmlFor="inquiry-status">Status</label>
-          <select id="inquiry-status" value={status} onChange={(event) => { setPage(1); setStatus(event.target.value as InquiryStatus | ''); }}>
-            <option value="">All</option>
-            {STATUSES.map((item) => <option key={item} value={item}>{label(item)}</option>)}
-          </select>
+        <div className="toolbar aligned-filter-toolbar">
+          <div className="filter-field">
+            <label htmlFor="inquiry-status">Status</label>
+            <select id="inquiry-status" value={status} onChange={(event) => { setPage(1); setStatus(event.target.value as InquiryStatus | ''); }}>
+              <option value="">All</option>
+              {STATUSES.map((item) => <option key={item} value={item}>{label(item)}</option>)}
+            </select>
+          </div>
         </div>
       </header>
 
@@ -130,22 +152,23 @@ export default function Inquiries(): React.ReactElement {
         {data && <Pager page={data.page} pages={data.pages} onPage={setPage} label="Inquiry pages" />}
       </section>
 
-      {!farmer && !loading && (
+      {!farmer && (
         <section className="panel" aria-labelledby="saved-heading">
           <h2 id="saved-heading">Saved listings</h2>
-          {favorites.length === 0 ? <p className="meta-text">Save a listing to find it again here.</p> : (
+          {favoriteError ? <ErrorNotice message={favoriteError} onRetry={() => setFavoriteRevision(value => value + 1)}/> : favoriteLoading || !favorites ? <Loading what="saved listings"/> : favorites.items.length === 0 ? <p className="meta-text">Save a listing to find it again here.</p> : (
             <ul className="record-list">
-              {favorites.map((listing) => (
+              {favorites.items.map((listing) => (
                 <li key={listing.id}>
                   <div>
                     <Link to={`/marketplace/${listing.id}`}><strong>{listing.title}</strong></Link>
                     <span className="meta-text">₹{listing.price_per_unit}/{listing.unit} · {listing.quantity} {listing.unit}</span>
                   </div>
-                  <button type="button" className="secondary-button" disabled={busy} aria-label={`Remove ${listing.title}`} onClick={() => void act(() => inquiryService.setFavorite(listing.id, false))}>Remove</button>
+                  <button type="button" className="secondary-button" disabled={busy} aria-label={`Remove ${listing.title}`} onClick={() => void removeFavorite(listing.id)}>Remove</button>
                 </li>
               ))}
             </ul>
           )}
+          {favorites && !favoriteLoading && !favoriteError && <Pager page={favorites.page} pages={favorites.pages} onPage={setFavoritePage} label="Saved listing pages"/>}
         </section>
       )}
     </section>

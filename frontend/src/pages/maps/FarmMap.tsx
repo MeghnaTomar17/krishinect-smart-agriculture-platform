@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { Link } from 'react-router-dom';
 import FarmMapContainer, { type MapMarker } from '../../components/maps/MapContainer';
 import { useMap } from '../../hooks/useMap';
@@ -46,6 +47,8 @@ export default function FarmMap(): React.ReactElement {
   const [drawingBoundary, setDrawingBoundary] = useState(false);
   const [boundaryPoints, setBoundaryPoints] = useState<[number, number][]>([]);
   const [selectedFarmId, setSelectedFarmId] = useState<string | null>(null);
+  const [archivingId, setArchivingId] = useState<string | null>(null);
+  const [archiveCandidate, setArchiveCandidate] = useState<{id:string;name:string}|null>(null);
   const [importing, setImporting] = useState(false);
   const [showLocations, setShowLocations] = useState(true);
   const [showBoundaries, setShowBoundaries] = useState(true);
@@ -134,15 +137,16 @@ export default function FarmMap(): React.ReactElement {
       setFormError('Enter a valid WGS84 latitude and longitude.');
       return;
     }
-    if (boundaryPoints.length >= 10_000) { setFormError('A boundary can contain at most 10,000 positions.'); return; }
-    setBoundaryPoints((points) => [...points, [latitude, longitude]]);
+    if (geometryMode === 'Polygon' && boundaryPoints.length >= 10_000) { setFormError('A boundary can contain at most 10,000 positions.'); return; }
+    if (geometryMode === 'Point') setSelectedPosition([latitude, longitude]);
+    else setBoundaryPoints((points) => [...points, [latitude, longitude]]);
     setVertexLatitude(''); setVertexLongitude(''); setFormError('');
   };
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (geometryMode === 'Point' && !selectedPosition) {
-      setFormError('Click the map to choose a field location.');
+      setFormError('Click the map or enter coordinates to choose a field location.');
       return;
     }
     if (geometryMode === 'Polygon' && drawingBoundary && boundaryPoints.length < 3) {
@@ -219,23 +223,31 @@ export default function FarmMap(): React.ReactElement {
   };
 
   const handleDelete = async (farmId: string) => {
-    if (!window.confirm('Archive this field? Its history is kept and you can restore it from Farms and fields.')) return;
+    setArchiveCandidate(null);
+    setArchivingId(farmId);
+    setFormError(''); setMessage('');
     try {
       await deleteFarm(farmId);
       if (editingFarmId === farmId) resetForm();
       setMessage('Field archived.');
     } catch (err) {
       setFormError(getErrorMessage(err));
-    }
+    } finally { setArchivingId(null); }
   };
 
   return (
-    <div className="page map-page farm-management-page">
+    <div className="page map-page farm-management-page terrain-gis">
       <header className="page-header"><div><p className="eyebrow">YOUR LAND</p><h1>Field map</h1><p className="page-subtitle">Draw and edit field boundaries. Coordinates use WGS84 (EPSG:4326).</p></div><div className="farm-data-actions"><button type="button" className="ui-button ui-button--secondary" onClick={() => void exportGeoJSON()} disabled={!total}>Export GeoJSON</button><label className="ui-button ui-button--secondary import-geojson">{importing ? 'Importing…' : 'Import GeoJSON'}<input type="file" accept=".json,.geojson,application/geo+json,application/json" disabled={importing} onChange={(event) => { void importGeoJSON(event.target.files?.[0]); event.currentTarget.value = ''; }} /></label></div></header>
+      {archiveCandidate && <ConfirmDialog title={`Archive ${archiveCandidate.name}?`} description="Its history is kept and you can restore it from Farms and fields." confirmLabel="Archive field" onCancel={() => setArchiveCandidate(null)} onConfirm={() => void handleDelete(archiveCandidate.id)} />}
       {(error || formError) && <div className="form-error" role="alert">{error ?? formError}</div>}
       {message && <div className="form-success" role="status">{message}</div>}
 
       <div className="map-layout">
+        <section className="map-workspace" aria-label="Field mapping workspace">
+          <div className="map-workspace-toolbar">
+            <div><strong>{editingFarmId ? 'Editing field' : geometryMode === 'Polygon' && drawingBoundary ? 'Draw boundary' : 'Field locations'}</strong><span>{geometryMode === 'Polygon' && drawingBoundary ? `${boundaryPoints.length} corners · minimum 3` : 'Select a saved field or click the map to place a point.'}</span></div>
+            <Link className="ui-button ui-button--secondary" to="/farms">Field records</Link>
+          </div>
         <FarmMapContainer
           center={mapCenter}
           zoom={mapZoom}
@@ -251,6 +263,11 @@ export default function FarmMap(): React.ReactElement {
           showLocations={showLocations}
           showBoundaries={showBoundaries}
         />
+          <div className="map-workspace-controls">
+          <fieldset className="map-layer-control"><legend>Map layers</legend><label><input type="checkbox" checked={showLocations} onChange={(event) => setShowLocations(event.target.checked)} /> Field points</label><label><input type="checkbox" checked={showBoundaries} onChange={(event) => setShowBoundaries(event.target.checked)} /> Field boundaries</label></fieldset>
+          <div className="map-legend" aria-label="Map legend"><span><i className="legend-point"/>Field point</span><span><i className="legend-boundary"/>Field boundary</span></div>
+          </div>
+        </section>
 
         <div className="map-sidebar">
           <form className="profile-form farm-editor" onSubmit={handleSubmit}>
@@ -261,12 +278,13 @@ export default function FarmMap(): React.ReactElement {
               <input type="text" maxLength={255} value={name} onChange={(e) => setName(e.target.value)} required />
             </label>
             <label>Map geometry
-              <select value={geometryMode} disabled={!!editingFarmId} onChange={(event) => { setGeometryMode(event.target.value as 'Point' | 'Polygon'); setSelectedPosition(null); setBoundaryPoints([]); setDrawingBoundary(event.target.value === 'Polygon'); }}><option value="Point">Point location</option><option value="Polygon">Field boundary</option></select>
+              <select value={geometryMode} disabled={!!editingFarmId} onChange={(event) => { setGeometryMode(event.target.value as 'Point' | 'Polygon'); setSelectedPosition(null); setBoundaryPoints([]); setVertexLatitude(''); setVertexLongitude(''); setDrawingBoundary(event.target.value === 'Polygon'); }}><option value="Point">Point location</option><option value="Polygon">Field boundary</option></select>
             </label>
             {geometryMode === 'Point' && <label>
               Area (hectares)
               <input type="number" min="0" step="0.01" value={areaHectares} onChange={(e) => setAreaHectares(e.target.value)} />
             </label>}
+            {geometryMode === 'Point' && <div className="boundary-coordinate-entry"><label>Latitude<input type="number" min="-90" max="90" step="any" value={vertexLatitude} onChange={event => setVertexLatitude(event.target.value)} /></label><label>Longitude<input type="number" min="-180" max="180" step="any" value={vertexLongitude} onChange={event => setVertexLongitude(event.target.value)} /></label><button type="button" className="secondary-button" onClick={addBoundaryCoordinate}>Set point coordinates</button></div>}
             {geometryMode === 'Point' && selectedPosition && (
               <p className="meta-text">
                 Selected: {selectedPosition[0].toFixed(5)}, {selectedPosition[1].toFixed(5)}
@@ -314,7 +332,8 @@ export default function FarmMap(): React.ReactElement {
                       type="button"
                       className="danger-button"
                       aria-label={`Archive ${farm.properties.name}`}
-                      onClick={() => void handleDelete(farm.properties.id)}
+                      disabled={archivingId !== null}
+                      onClick={() => setArchiveCandidate({id:farm.properties.id,name:farm.properties.name})}
                     >
                       Archive
                     </button>
@@ -323,8 +342,6 @@ export default function FarmMap(): React.ReactElement {
               ))
             )}
           </section>
-          <fieldset className="map-layer-control"><legend>Map layers</legend><label><input type="checkbox" checked={showLocations} onChange={(event) => setShowLocations(event.target.checked)} /> Field points</label><label><input type="checkbox" checked={showBoundaries} onChange={(event) => setShowBoundaries(event.target.checked)} /> Field boundaries</label></fieldset>
-          <div className="map-legend" aria-label="Map legend"><span><i className="legend-point"/>Field point</span><span><i className="legend-boundary"/>Field boundary</span></div>
           {pages > 1 && <nav className="farm-pagination" aria-label="Field pages"><button type="button" className="secondary-button" disabled={page <= 1 || loading} onClick={() => setPage(page - 1)}>Previous</button><span>Page {page} of {pages} · {total} fields</span><button type="button" className="secondary-button" disabled={page >= pages || loading} onClick={() => setPage(page + 1)}>Next</button></nav>}
         </div>
       </div>

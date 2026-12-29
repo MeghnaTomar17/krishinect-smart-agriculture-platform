@@ -88,12 +88,14 @@ export default function Farms(): React.ReactElement {
         <section className="panel" aria-labelledby="fields-heading">
           <div className="panel-heading">
             <h2 id="fields-heading">Fields{fields ? ` (${fields.total})` : ''}</h2>
-            <div className="toolbar">
-              <label htmlFor="field-farm-filter">Farm</label>
-              <select id="field-farm-filter" value={farmId} onChange={(event) => { setPage(1); setFarmId(event.target.value); }}>
-                <option value="">All farms</option>
-                {farms.map((farm) => <option key={farm.id} value={farm.id}>{farm.name}</option>)}
-              </select>
+            <div className="toolbar aligned-filter-toolbar">
+              <div className="filter-field">
+                <label htmlFor="field-farm-filter">Farm</label>
+                <select id="field-farm-filter" value={farmId} onChange={(event) => { setPage(1); setFarmId(event.target.value); }}>
+                  <option value="">All farms</option>
+                  {farms.map((farm) => <option key={farm.id} value={farm.id}>{farm.name}</option>)}
+                </select>
+              </div>
               <label className="inline-check">
                 <input type="checkbox" checked={showArchived} onChange={(event) => { setPage(1); setShowArchived(event.target.checked); }} />
                 Show archived

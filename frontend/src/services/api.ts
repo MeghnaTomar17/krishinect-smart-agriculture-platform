@@ -95,7 +95,7 @@ export async function waitForSessionRefresh(): Promise<void> {
 }
 
 function isAuthEntryPoint(url = ''): boolean {
-  return /\/api\/v1\/auth\/(login|register\/|refresh|logout|password\/forgot|password\/reset|email\/verification\/confirm)/.test(url);
+  return /\/api\/v1\/auth\/(login|register\/|refresh|logout|password\/forgot|password\/reset|email\/verification\/confirm|google(?:\/|$))/.test(url);
 }
 
 api.interceptors.request.use((config: InternalAxiosRequestConfig) => {

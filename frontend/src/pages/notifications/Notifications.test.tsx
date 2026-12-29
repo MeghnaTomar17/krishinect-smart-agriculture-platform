@@ -29,6 +29,13 @@ describe('Notifications page', () => {
     notifications.markRead.mockResolvedValue({ ...item, is_read: true });
   });
 
+  it('does not report an empty inbox when loading fails', async () => {
+    notifications.listPage.mockRejectedValueOnce(new Error('offline'));
+    render(<MemoryRouter><Notifications /></MemoryRouter>);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Notification service unavailable');
+    expect(screen.queryByText("You're all caught up")).not.toBeInTheDocument();
+  });
+
   it('paginates recipient notifications and marks the visible items read', async () => {
     render(<MemoryRouter><Notifications /></MemoryRouter>);
     expect(await screen.findByText('You received a new message.')).toBeInTheDocument();

@@ -5,6 +5,7 @@ import { FormField } from '../../components/forms/FormField';
 import { useAuth } from '../../context/AuthContext';
 import { getErrorMessage } from '../../services/api';
 import type { UserRole } from '../../types/user';
+import GoogleContinue from './GoogleContinue';
 
 export default function Register(): React.ReactElement {
   const navigate = useNavigate();
@@ -19,9 +20,11 @@ export default function Register(): React.ReactElement {
   const [organization, setOrganization] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (googleBusy || submitting) return;
     setError('');
     setSubmitting(true);
     try {
@@ -90,10 +93,11 @@ export default function Register(): React.ReactElement {
             <input type="text" value={organization} onChange={(event) => setOrganization(event.target.value)} autoComplete="organization" placeholder="Your business or organization" />
           </FormField>
         )}
-        <Button type="submit" isLoading={submitting} className="auth-submit auth-form-wide">
+        <Button type="submit" isLoading={submitting} disabled={googleBusy} className="auth-submit auth-form-wide">
           {submitting ? 'Creating your account' : 'Create account'}
         </Button>
       </form>
+      <GoogleContinue disabled={submitting} onBusyChange={setGoogleBusy} />
       <p className="auth-footer">Already have an account? <Link to="/login">Sign in</Link></p>
     </div>
   );

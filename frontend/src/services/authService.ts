@@ -7,6 +7,26 @@ export interface TokenResponse {
   role: UserRole;
 }
 
+export interface GoogleStatus {
+  enabled: boolean;
+  linked?: boolean | null;
+  has_password?: boolean | null;
+}
+
+export interface GoogleOnboardingProfile {
+  display_name: string;
+  email: string;
+}
+
+export type GoogleOnboardingPayload = {
+  role: 'farmer' | 'buyer';
+  display_name: string;
+  phone?: string;
+  district?: string;
+  state?: string;
+  organization?: string;
+};
+
 export interface AuthSession {
   id: string;
   created_at: string;
@@ -85,6 +105,35 @@ export const authService = {
     const { data } = await api.post<TokenResponse>('/api/v1/auth/login', { email, password });
     persistToken(data.access_token);
     return data;
+  },
+
+  async googleStatus(): Promise<GoogleStatus> {
+    const { data } = await api.get<GoogleStatus>('/api/v1/auth/google/status');
+    return data;
+  },
+
+  async startGoogle(): Promise<string> {
+    await waitForSessionRefresh();
+    const { data } = await api.post<{ authorization_url: string }>('/api/v1/auth/google/start');
+    return data.authorization_url;
+  },
+
+  async googleOnboarding(): Promise<GoogleOnboardingProfile> {
+    const { data } = await api.get<GoogleOnboardingProfile>('/api/v1/auth/google/onboarding');
+    return data;
+  },
+
+  async completeGoogleOnboarding(payload: GoogleOnboardingPayload): Promise<TokenResponse> {
+    await waitForSessionRefresh();
+    const { data } = await api.post<TokenResponse>('/api/v1/auth/google/onboarding', payload);
+    persistToken(data.access_token);
+    return data;
+  },
+
+  async startGoogleLink(current_password: string): Promise<string> {
+    await waitForSessionRefresh();
+    const { data } = await api.post<{ authorization_url: string }>('/api/v1/auth/google/link/start', { current_password });
+    return data.authorization_url;
   },
 
   async registerFarmer(payload: FarmerRegisterPayload): Promise<void> {

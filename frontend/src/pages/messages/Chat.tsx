@@ -23,6 +23,8 @@ export default function Chat(): React.ReactElement {
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [focusMessageMissing, setFocusMessageMissing] = useState(false);
   const messagesRef = useRef<HTMLDivElement>(null);
+  const conversationRef = useRef<string | null>(selectedUserId);
+  const conversationRequest = useRef(0);
 
   const loadThreads = useCallback(async () => {
     const data = await messageService.getThreads();
@@ -30,9 +32,12 @@ export default function Chat(): React.ReactElement {
   }, []);
 
   const loadConversation = useCallback(async (otherUserId: string) => {
+    if (conversationRef.current !== otherUserId) return;
+    const request = ++conversationRequest.current;
     const panel = messagesRef.current;
     const wasNearBottom = !panel || panel.scrollHeight - panel.scrollTop - panel.clientHeight < 80;
     const page = await messageService.getConversationPage(otherUserId);
+    if (conversationRef.current !== otherUserId || request !== conversationRequest.current) return page;
     window.dispatchEvent(new Event('krishinect:messages-changed'));
     window.dispatchEvent(new Event('krishinect:notifications-changed'));
     setMessages(page.messages);
@@ -54,7 +59,7 @@ export default function Chat(): React.ReactElement {
       try {
         await Promise.all([loadConversation(selectedUserId), loadThreads()]);
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (conversationRef.current === selectedUserId) setError(getErrorMessage(err));
       } finally {
         inFlight = false;
       }
@@ -70,6 +75,7 @@ export default function Chat(): React.ReactElement {
     const previousHeight = messagesRef.current?.scrollHeight ?? 0;
     try {
       const page = await messageService.getConversationPage(selectedUserId, olderCursor);
+      if (conversationRef.current !== selectedUserId) return;
       setMessages((current) => [...page.messages, ...current]);
       setOlderCursor(page.nextCursor);
       setHasOlderMessages(page.hasMore);
@@ -78,51 +84,62 @@ export default function Chat(): React.ReactElement {
         if (panel) panel.scrollTop += panel.scrollHeight - previousHeight;
       });
     } catch (err) {
-      setError(getErrorMessage(err));
+      if (conversationRef.current === selectedUserId) setError(getErrorMessage(err));
     } finally {
       setLoadingOlder(false);
     }
   };
 
   useEffect(() => {
+    let current = true;
     const bootstrap = async () => {
       setLoading(true);
       setError('');
+      const withParam = searchParams.get('with');
+      const listingParam = searchParams.get('listing');
+      if (conversationRef.current !== withParam) {
+        conversationRef.current = withParam; conversationRequest.current++;
+        setSelectedUserId(withParam); setMessages([]); setOlderCursor(null); setHasOlderMessages(false); setBody(''); setFocusMessageMissing(false);
+      }
+      setListingId(listingParam); setListingTitle(null);
       try {
         await loadThreads();
-
-        const withParam = searchParams.get('with');
-        const listingParam = searchParams.get('listing');
+        if (!current) return;
 
         if (listingParam && !withParam) {
           const listing = await cropService.getListing(listingParam);
+          if (!current) return;
           const farmerUserId = listing.farmer?.user_id;
           if (farmerUserId) {
+            conversationRef.current = farmerUserId;
             setSelectedUserId(farmerUserId);
             setListingId(listingParam);
             setListingTitle(listing.title);
             setSearchParams({ with: farmerUserId, listing: listingParam }, { replace: true });
-            await loadConversation(farmerUserId);
             return;
           }
         }
 
         if (withParam) {
+          if (conversationRef.current !== withParam) { setMessages([]); setOlderCursor(null); setHasOlderMessages(false); setBody(''); }
+          conversationRef.current = withParam;
           setSelectedUserId(withParam);
           if (listingParam) {
             setListingId(listingParam);
             const listing = await cropService.getListing(listingParam);
+            if (!current) return;
             setListingTitle(listing.title);
           }
           await loadConversation(withParam);
         }
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (current) setError(getErrorMessage(err));
       } finally {
-        setLoading(false);
+        if (current) setLoading(false);
       }
     };
     void bootstrap();
+    return () => { current = false; };
   }, [loadConversation, loadThreads, searchParams, setSearchParams]);
 
   useEffect(() => {
@@ -137,22 +154,20 @@ export default function Chat(): React.ReactElement {
     }
   }, [hasOlderMessages, messages, searchParams]);
 
-  const handleSelectThread = async (otherUserId: string) => {
+  const handleSelectThread = (otherUserId: string) => {
+    if (sending || otherUserId === selectedUserId) return;
+    conversationRef.current = otherUserId;
+    conversationRequest.current++;
+    setMessages([]); setOlderCursor(null); setHasOlderMessages(false); setBody(''); setFocusMessageMissing(false); setLoading(true);
     setSelectedUserId(otherUserId);
     setListingId(null);
     setListingTitle(null);
     setSearchParams({ with: otherUserId });
-    try {
-      await loadConversation(otherUserId);
-      await loadThreads();
-    } catch (err) {
-      setError(getErrorMessage(err));
-    }
   };
 
   const handleSend = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!selectedUserId || !body.trim()) return;
+    if (!selectedUserId || !body.trim() || sending || loading) return;
     setSending(true);
     setError('');
     try {
@@ -161,11 +176,11 @@ export default function Chat(): React.ReactElement {
         recipient_id: selectedUserId,
         listing_id: listingId ?? undefined,
       });
-      setBody('');
+      if (conversationRef.current === selectedUserId) setBody('');
       await loadConversation(selectedUserId);
       await loadThreads();
     } catch (err) {
-      setError(getErrorMessage(err));
+      if (conversationRef.current === selectedUserId) setError(getErrorMessage(err));
     } finally {
       setSending(false);
     }
@@ -200,7 +215,9 @@ export default function Chat(): React.ReactElement {
                 key={thread.other_user_id}
                 type="button"
                 className={`thread-item ${selectedUserId === thread.other_user_id ? 'active' : ''}`}
-                onClick={() => void handleSelectThread(thread.other_user_id)}
+                onClick={() => handleSelectThread(thread.other_user_id)}
+                aria-pressed={selectedUserId === thread.other_user_id}
+                disabled={sending}
               >
                 <strong>{thread.other_user_name}</strong>
                 <span className="meta-text">{thread.last_message}</span>
@@ -220,6 +237,8 @@ export default function Chat(): React.ReactElement {
                 {listingTitle && <p className="meta-text">Re: {listingTitle}</p>}
               </div>
               <div className="chat-messages" ref={messagesRef} aria-live="polite" aria-relevant="additions text">
+                {loading && <p role="status">Loading conversation.</p>}
+                {!loading && !error && messages.length === 0 && <p className="meta-text">No messages yet. Start the conversation below.</p>}
                 {focusMessageMissing && <p className="chat-notice" role="status">This message is no longer available in this conversation.</p>}
                 {hasOlderMessages && (
                   <button type="button" className="load-older-messages" onClick={() => void handleLoadOlder()} disabled={loadingOlder}>
@@ -245,13 +264,14 @@ export default function Chat(): React.ReactElement {
               </div>
               <form className="chat-compose" onSubmit={handleSend}>
                 <textarea
+                  aria-label="Message"
                   value={body}
                   onChange={(e) => setBody(e.target.value)}
                   placeholder="Write a message..."
                   rows={3}
                   required
                 />
-                <button type="submit" disabled={sending}>
+                <button type="submit" disabled={sending || loading || !body.trim()}>
                   {sending ? 'Sending...' : 'Send message'}
                 </button>
               </form>

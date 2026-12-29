@@ -28,6 +28,7 @@ export const mandiService = {
     state: string;
     district?: string;
     days?: number;
+    unit?: string;
   }): Promise<MandiTrend> {
     const { data } = await api.get<MandiTrend>('/api/v1/mandi/history', { params });
     return data;

@@ -5,9 +5,11 @@ import { adminService } from '../../services/adminService';
 import type { PaginatedResponse } from '../../types/marketplace';
 import type { AdminListing, AdminOverview, AdminUser, AuditEvent, Report } from '../../types/platform';
 import { formatDateTime, label } from '../../utils/format';
+import KnowledgeManagement from './KnowledgeManagement';
+import MarketDataManagement from './MarketDataManagement';
 
-type Tab = 'overview' | 'reports' | 'users' | 'listings' | 'audit';
-const TABS: Tab[] = ['overview', 'reports', 'users', 'listings', 'audit'];
+type Tab = 'overview' | 'reports' | 'users' | 'listings' | 'knowledge' | 'market_data' | 'audit';
+const TABS: Tab[] = ['overview', 'reports', 'users', 'listings', 'knowledge', 'market_data', 'audit'];
 
 /** Every admin change needs a reason, which is written to the audit trail. */
 function askReason(action: string): string | null {
@@ -80,9 +82,11 @@ function AdminList<T extends { id: string }>({ load, empty, searchable, render }
   return (
     <section className="panel">
       {searchable && (
-        <div className="toolbar">
-          <label htmlFor="admin-search">Search</label>
-          <input id="admin-search" type="search" value={search} maxLength={255} onChange={(event) => { setPage(1); setSearch(event.target.value); }} />
+        <div className="toolbar aligned-filter-toolbar">
+          <div className="filter-field">
+            <label htmlFor="admin-search">Search</label>
+            <input id="admin-search" type="search" value={search} maxLength={255} onChange={(event) => { setPage(1); setSearch(event.target.value); }} />
+          </div>
         </div>
       )}
       {error && <ErrorNotice message={error} />}
@@ -112,6 +116,8 @@ export default function Admin(): React.ReactElement {
         ))}
       </nav>
       {tab === 'overview' && <Overview />}
+      {tab === 'knowledge' && <KnowledgeManagement />}
+      {tab === 'market_data' && <MarketDataManagement />}
       {tab === 'reports' && (
         <AdminList<Report> key="reports" load={loadReports} empty="No open reports" render={(report, act) => {
           const resolve = (status: 'resolved' | 'dismissed') => {
