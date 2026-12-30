@@ -7,6 +7,11 @@ on:
         description: 'Full main commit SHA with passing release CI'
         required: true
         type: string
+      retain_review_images:
+        description: 'Retain source-only image archive for private review (repo artifact access; not deployment)'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -97,15 +102,55 @@ jobs:
           cat "$out/summary.tsv"
           cat "$out/provenance.txt"
           (cd "$out" && sha256sum provenance.txt summary.tsv krishinect-backend.json krishinect-web.json > SHA256SUMS)
-      - name: Retain source-only vulnerability evidence (no image archives)
-        if: steps.scan.outcome == 'success'
+      - name: Verify exact scanned backend runtime isolation without network
+        id: runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/krishinect-scan"
+          python -B scripts/verify_release_runtime.py --scan-dir "$out" > "$RUNNER_TEMP/runtime-preflight.json"
+          mv "$RUNNER_TEMP/runtime-preflight.json" "$out/runtime-preflight.json"
+          cat "$out/runtime-preflight.json"
+          (cd "$out" && sha256sum runtime-preflight.json >> SHA256SUMS)
+      - name: Retain source-only vulnerability evidence
+        if: always() && steps.scan.outcome == 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: krishinect-source-only-security-${{ github.run_id }}
           path: ${{ runner.temp }}/krishinect-scan/
           retention-days: 7
           if-no-files-found: error
+      - name: Prepare exact scanned images for private review only
+        id: archive
+        if: inputs.retain_review_images && steps.runtime.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/krishinect-scan"
+          # Archive only a known residual set with zero critical findings.
+          # This never approves the findings or starts/pushes an image.
+          jq -e '(.new_or_changed_findings | length) == 0 and .images.backend.critical == 0 and .images.web.critical == 0 and (.runtime | type) == "object" and .risk_approval == "NOT_APPROVED"' "$out/runtime-preflight.json" >/dev/null
+          archive="$RUNNER_TEMP/krishinect-review-images"
+          mkdir -p "$archive"
+          for name in backend web; do
+            actual=$(docker image inspect "krishinect-$name:scan" --format '{{.Id}}')
+            expected=$(jq -r --arg name "$name" '.images[$name].id' "$out/runtime-preflight.json")
+            test "$actual" = "$expected"
+          done
+          docker save krishinect-backend:scan krishinect-web:scan | gzip -1 > "$archive/source-only-images.tar.gz"
+          cp "$out/runtime-preflight.json" "$out/provenance.txt" "$archive/"
+          (cd "$archive" && sha256sum source-only-images.tar.gz runtime-preflight.json provenance.txt > SHA256SUMS)
+      - name: Retain opt-in source-only private-review image archive
+        if: inputs.retain_review_images && steps.archive.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: krishinect-private-review-images-${{ github.run_id }}
+          path: ${{ runner.temp }}/krishinect-review-images/
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0
       - name: Fail release gate if high or critical findings remain unreviewed
+        if: always() && steps.scan.outcome == 'success'
         shell: bash
         run: |
           set -euo pipefail

@@ -1,0 +1,843 @@
+{
+  "schema_version": 1,
+  "state": "DRAFT_NOT_APPROVED",
+  "review_date_ist": "2026-12-30",
+  "proposed_expiry_date_ist": "2027-01-30",
+  "scope": "source-only backend Debian image; no other image or artifact approved",
+  "baseline": {
+    "source_sha": "f9a1946d65f597383cccced7f490029dd72347f8",
+    "scan_run_id": "52702781329",
+    "artifact_sha256": "f0e4650c4ca25826ec6289be66e6fbd99e9f4be31f2043f89a0f8b72f5241da9",
+    "backend_image_id": "sha256:59ac5d2006daace7f613680e1ba638a41fb4ddb6f03352c79bdcae29bacd3c10",
+    "web_image_id": "sha256:7b893f03cc57856b3627afae9413533af11bd56a278646ace68af141fe958345",
+    "trivy_version": "0.77.0"
+  },
+  "counts": {
+    "high": 69,
+    "critical": 0,
+    "distinct_cves": 21,
+    "conditional_candidates": 67,
+    "additional_review": 2,
+    "approved": 0
+  },
+  "requirements": [
+    "Fresh immutable image scan; all changed versions and new findings require separate review.",
+    "Exact image runtime isolation probe and private deployment configuration verification.",
+    "No public ingress, provider activation, production data or ML artifact promotion implied.",
+    "Explicit owner approval naming exact image digest, findings, rationale and expiry."
+  ],
+  "cve_review": [
+    {
+      "cve": "CVE-2025-69720",
+      "family": "ncurses",
+      "occurrences": 4,
+      "rationale": "No application path invokes infocmp or parses terminal capability definitions from user input; CLI itself remains installed. No public shell.",
+      "tracker": "https://security-tracker.debian.org/tracker/CVE-2025-69720",
+      "disposition": "conditional_non_applicability_candidate",
+      "approval": "pending"
+    },
+    {
+      "cve": "CVE-2026-119373",
+      "family": "sqlite3",
+      "occurrences": 1,
+      "rationale": "PostgreSQL is the application database; no user-facing SQLite FTS5 table construction or SQL execution path.",
+      "tracker": "https://security-tracker.debian.org/tracker/CVE-2026-119373",
+      "disposition": "conditional_non_applicability_candidate",
+      "approval": "pending"
+    },
+    {
+      "cve": "CVE-2026-119374",
+      "family": "sqlite3",
+      "occurrences": 1,
+      "rationale": "No SQLite file import or secure-delete operation on untrusted SQLite indexes.",
+      "tracker": "https://security-tracker.debian.org/tracker/CVE-2026-119374",
+      "disposition": "conditional_non_applicability_candidate",
+      "approval": "pending"
+    },
+    {
+      "cve": "CVE-2026-119379",
+      "family": "sqlite3",
+      "occurrences": 1,
+      "rationale": "No SQLite session-extension changeset import or apply operation.",
+      "tracker": "https://security-tracker.debian.org/tracker/CVE-2026-119379",
+      "disposition": "conditional_non_applicability_candidate",
+      "approval": "pending"
+    },
+    {
+      "cve": "CVE-2026-119586",
+      "family": "sqlite3",
+      "occurrences": 1,
+      "rationale": "No SQLite CLI database recovery or pipe of recovery output into a shell.",
+      "tracker": "https://security-tracker.debian.org/tracker/CVE-2026-119586",
+      "disposition": "conditional_non_applicability_candidate",
+      "approval": "pending"
+    },
+    {
+      "cve": "CVE-2026-12064",
+      "family": "curl",
+      "occurrences": 2,
+      "rationale": "OGD curl invocation fixes HTTPS protocol and uses a complete HTTPS URL; no SSH, SCP or SFTP options.",
+      "tracker": "https://security-tracker.debian.org/tracker/CVE-2026-12064",
+      "disposition": "conditional_non_applicability_candidate",
+      "approval": "pending"
+    },
+    {
+      "cve": "CVE-2026-137717",
+      "family": "krb5",
+      "occurrences": 4,
+      "rationale": "No Kerberos KDC server or AS-REQ listener; verify daemon absence and database authentication mode.",
+      "tracker": "https://security-tracker.debian.org/tracker/CVE-2026-137717",
+      "disposition": "conditional_non_applicability_candidate",
+      "approval": "pending"
+    },
+    {
+      "cve": "CVE-2026-144713",
+      "family": "krb5",
+      "occurrences": 4,
+      "rationale": "No Kerberos realm mapping or cross-realm identity trust in application; verify no runtime Kerberos configuration.",
+      "tracker": "https://security-tracker.debian.org/tracker/CVE-2026-144713",
+      "disposition": "conditional_non_applicability_candidate",
+      "approval": "pending"
+    },
+    {
+      "cve": "CVE-2026-144715",
+      "family": "krb5",
+      "occurrences": 4,
+      "rationale": "No kadmin/KDC administration service or key-setting API; verify daemon absence.",
+      "tracker": "https://security-tracker.debian.org/tracker/CVE-2026-144715",
+      "disposition": "conditional_non_applicability_candidate",
+      "approval": "pending"
+    },
+    {
+      "cve": "CVE-2026-146838",
+      "family": "glibc",
+      "occurrences": 2,
+      "rationale": "Shared libc remains present. Require C.UTF-8 process locale, only C/POSIX/UTF-8 locale inventory, no charset conversion route and runtime proof. Additional review needed.",
+      "tracker": "https://security-tracker.debian.org/tracker/CVE-2026-146838",
+      "disposition": "additional_review_required",
+      "approval": "pending"
+    },
+    {
+      "cve": "CVE-2026-154739",
+      "family": "sqlite3",
+      "occurrences": 1,
+      "rationale": "No untrusted SQLite SQL or FTS5 NEAR query path; verify runtime configuration remains PostgreSQL-only.",
+      "tracker": "https://security-tracker.debian.org/tracker/CVE-2026-154739",
+      "disposition": "conditional_non_applicability_candidate",
+      "approval": "pending"
+    },
+    {
+      "cve": "CVE-2026-154740",
+      "family": "sqlite3",
+      "occurrences": 1,
+      "rationale": "No SQLite index ingestion or arbitrary SQLite SQL route.",
+      "tracker": "https://security-tracker.debian.org/tracker/CVE-2026-154740",
+      "disposition": "conditional_non_applicability_candidate",
+      "approval": "pending"
+    },
+    {
+      "cve": "CVE-2026-16742",
+      "family": "systemd",
+      "occurrences": 2,
+      "rationale": "Image starts Uvicorn, not systemd-homed; no homed-managed user workflow. Verify daemon absence.",
+      "tracker": "https://security-tracker.debian.org/tracker/CVE-2026-16742",
+      "disposition": "conditional_non_applicability_candidate",
+      "approval": "pending"
+    },
+    {
+      "cve": "CVE-2026-54369",
+      "family": "acl",
+      "occurrences": 1,
+      "rationale": "No user-directed privileged ACL operation; enforce non-root, no capabilities, no-new-privileges and writable uploads only.",
+      "tracker": "https://security-tracker.debian.org/tracker/CVE-2026-54369",
+      "disposition": "conditional_non_applicability_candidate",
+      "approval": "pending"
+    },
+    {
+      "cve": "CVE-2026-76642",
+      "family": "util-linux",
+      "occurrences": 9,
+      "rationale": "No privileged mount helper invocation; enforce no capabilities, non-root, no-new-privileges, no host mounts.",
+      "tracker": "https://security-tracker.debian.org/tracker/CVE-2026-76642",
+      "disposition": "conditional_non_applicability_candidate",
+      "approval": "pending"
+    },
+    {
+      "cve": "CVE-2026-78408",
+      "family": "util-linux",
+      "occurrences": 9,
+      "rationale": "No nsenter --join-cgroup invocation or privileged namespace operation; verify same isolation controls.",
+      "tracker": "https://security-tracker.debian.org/tracker/CVE-2026-78408",
+      "disposition": "conditional_non_applicability_candidate",
+      "approval": "pending"
+    },
+    {
+      "cve": "CVE-2026-78409",
+      "family": "util-linux",
+      "occurrences": 9,
+      "rationale": "No fstab-authorized X-mount.subdir workflow or privileged mount path; no host mounts.",
+      "tracker": "https://security-tracker.debian.org/tracker/CVE-2026-78409",
+      "disposition": "conditional_non_applicability_candidate",
+      "approval": "pending"
+    },
+    {
+      "cve": "CVE-2026-78410",
+      "family": "util-linux",
+      "occurrences": 9,
+      "rationale": "No restricted bind mount workflow or privileged ownership/permission hooks; no host mounts.",
+      "tracker": "https://security-tracker.debian.org/tracker/CVE-2026-78410",
+      "disposition": "conditional_non_applicability_candidate",
+      "approval": "pending"
+    },
+    {
+      "cve": "CVE-2026-8458",
+      "family": "curl",
+      "occurrences": 2,
+      "rationale": "Single curl process per request to fixed HTTPS endpoint; no Negotiate authentication or cross-service connection reuse.",
+      "tracker": "https://security-tracker.debian.org/tracker/CVE-2026-8458",
+      "disposition": "conditional_non_applicability_candidate",
+      "approval": "pending"
+    },
+    {
+      "cve": "CVE-2026-91094",
+      "family": "dpkg",
+      "occurrences": 1,
+      "rationale": "No user-supplied source package extraction or package installation at runtime. Root filesystem read-only; trusted binary package installation at build only.",
+      "tracker": "https://security-tracker.debian.org/tracker/CVE-2026-91094",
+      "disposition": "conditional_non_applicability_candidate",
+      "approval": "pending"
+    },
+    {
+      "cve": "CVE-2026-9538",
+      "family": "perl",
+      "occurrences": 1,
+      "rationale": "No Perl Archive::Tar parsing or user-supplied archive execution path; no shell invocation other than fixed curl subprocess.",
+      "tracker": "https://security-tracker.debian.org/tracker/CVE-2026-9538",
+      "disposition": "conditional_non_applicability_candidate",
+      "approval": "pending"
+    }
+  ],
+  "findings": [
+    {
+      "cve": "CVE-2025-69720",
+      "package": "libncursesw6",
+      "installed": "6.5+20250216-2",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "ncurses"
+    },
+    {
+      "cve": "CVE-2025-69720",
+      "package": "libtinfo6",
+      "installed": "6.5+20250216-2",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "ncurses"
+    },
+    {
+      "cve": "CVE-2025-69720",
+      "package": "ncurses-base",
+      "installed": "6.5+20250216-2",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "ncurses"
+    },
+    {
+      "cve": "CVE-2025-69720",
+      "package": "ncurses-bin",
+      "installed": "6.5+20250216-2",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "ncurses"
+    },
+    {
+      "cve": "CVE-2026-119373",
+      "package": "libsqlite3-0",
+      "installed": "3.46.1-7+deb13u2",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "sqlite3"
+    },
+    {
+      "cve": "CVE-2026-119374",
+      "package": "libsqlite3-0",
+      "installed": "3.46.1-7+deb13u2",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "sqlite3"
+    },
+    {
+      "cve": "CVE-2026-119379",
+      "package": "libsqlite3-0",
+      "installed": "3.46.1-7+deb13u2",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "sqlite3"
+    },
+    {
+      "cve": "CVE-2026-119586",
+      "package": "libsqlite3-0",
+      "installed": "3.46.1-7+deb13u2",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "sqlite3"
+    },
+    {
+      "cve": "CVE-2026-12064",
+      "package": "curl",
+      "installed": "8.14.1-2+deb13u7",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "curl"
+    },
+    {
+      "cve": "CVE-2026-12064",
+      "package": "libcurl4t64",
+      "installed": "8.14.1-2+deb13u7",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "curl"
+    },
+    {
+      "cve": "CVE-2026-137717",
+      "package": "libgssapi-krb5-2",
+      "installed": "1.21.3-5+deb13u2",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "krb5"
+    },
+    {
+      "cve": "CVE-2026-137717",
+      "package": "libk5crypto3",
+      "installed": "1.21.3-5+deb13u2",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "krb5"
+    },
+    {
+      "cve": "CVE-2026-137717",
+      "package": "libkrb5-3",
+      "installed": "1.21.3-5+deb13u2",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "krb5"
+    },
+    {
+      "cve": "CVE-2026-137717",
+      "package": "libkrb5support0",
+      "installed": "1.21.3-5+deb13u2",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "krb5"
+    },
+    {
+      "cve": "CVE-2026-144713",
+      "package": "libgssapi-krb5-2",
+      "installed": "1.21.3-5+deb13u2",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "krb5"
+    },
+    {
+      "cve": "CVE-2026-144713",
+      "package": "libk5crypto3",
+      "installed": "1.21.3-5+deb13u2",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "krb5"
+    },
+    {
+      "cve": "CVE-2026-144713",
+      "package": "libkrb5-3",
+      "installed": "1.21.3-5+deb13u2",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "krb5"
+    },
+    {
+      "cve": "CVE-2026-144713",
+      "package": "libkrb5support0",
+      "installed": "1.21.3-5+deb13u2",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "krb5"
+    },
+    {
+      "cve": "CVE-2026-144715",
+      "package": "libgssapi-krb5-2",
+      "installed": "1.21.3-5+deb13u2",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "krb5"
+    },
+    {
+      "cve": "CVE-2026-144715",
+      "package": "libk5crypto3",
+      "installed": "1.21.3-5+deb13u2",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "krb5"
+    },
+    {
+      "cve": "CVE-2026-144715",
+      "package": "libkrb5-3",
+      "installed": "1.21.3-5+deb13u2",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "krb5"
+    },
+    {
+      "cve": "CVE-2026-144715",
+      "package": "libkrb5support0",
+      "installed": "1.21.3-5+deb13u2",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "krb5"
+    },
+    {
+      "cve": "CVE-2026-146838",
+      "package": "libc-bin",
+      "installed": "2.41-12+deb13u6",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "glibc"
+    },
+    {
+      "cve": "CVE-2026-146838",
+      "package": "libc6",
+      "installed": "2.41-12+deb13u6",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "glibc"
+    },
+    {
+      "cve": "CVE-2026-154739",
+      "package": "libsqlite3-0",
+      "installed": "3.46.1-7+deb13u2",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "sqlite3"
+    },
+    {
+      "cve": "CVE-2026-154740",
+      "package": "libsqlite3-0",
+      "installed": "3.46.1-7+deb13u2",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "sqlite3"
+    },
+    {
+      "cve": "CVE-2026-16742",
+      "package": "libsystemd0",
+      "installed": "257.13-1~deb13u1",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "systemd"
+    },
+    {
+      "cve": "CVE-2026-16742",
+      "package": "libudev1",
+      "installed": "257.13-1~deb13u1",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "systemd"
+    },
+    {
+      "cve": "CVE-2026-54369",
+      "package": "libacl1",
+      "installed": "2.3.2-2+b1",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "acl"
+    },
+    {
+      "cve": "CVE-2026-76642",
+      "package": "bsdutils",
+      "installed": "1:2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "util-linux"
+    },
+    {
+      "cve": "CVE-2026-76642",
+      "package": "libblkid1",
+      "installed": "2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "util-linux"
+    },
+    {
+      "cve": "CVE-2026-76642",
+      "package": "liblastlog2-2",
+      "installed": "2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "util-linux"
+    },
+    {
+      "cve": "CVE-2026-76642",
+      "package": "libmount1",
+      "installed": "2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "util-linux"
+    },
+    {
+      "cve": "CVE-2026-76642",
+      "package": "libsmartcols1",
+      "installed": "2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "util-linux"
+    },
+    {
+      "cve": "CVE-2026-76642",
+      "package": "libuuid1",
+      "installed": "2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "util-linux"
+    },
+    {
+      "cve": "CVE-2026-76642",
+      "package": "login",
+      "installed": "1:4.16.0-2+really2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "util-linux"
+    },
+    {
+      "cve": "CVE-2026-76642",
+      "package": "mount",
+      "installed": "2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "util-linux"
+    },
+    {
+      "cve": "CVE-2026-76642",
+      "package": "util-linux",
+      "installed": "2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "util-linux"
+    },
+    {
+      "cve": "CVE-2026-78408",
+      "package": "bsdutils",
+      "installed": "1:2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "util-linux"
+    },
+    {
+      "cve": "CVE-2026-78408",
+      "package": "libblkid1",
+      "installed": "2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "util-linux"
+    },
+    {
+      "cve": "CVE-2026-78408",
+      "package": "liblastlog2-2",
+      "installed": "2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "util-linux"
+    },
+    {
+      "cve": "CVE-2026-78408",
+      "package": "libmount1",
+      "installed": "2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "util-linux"
+    },
+    {
+      "cve": "CVE-2026-78408",
+      "package": "libsmartcols1",
+      "installed": "2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "util-linux"
+    },
+    {
+      "cve": "CVE-2026-78408",
+      "package": "libuuid1",
+      "installed": "2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "util-linux"
+    },
+    {
+      "cve": "CVE-2026-78408",
+      "package": "login",
+      "installed": "1:4.16.0-2+really2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "util-linux"
+    },
+    {
+      "cve": "CVE-2026-78408",
+      "package": "mount",
+      "installed": "2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "util-linux"
+    },
+    {
+      "cve": "CVE-2026-78408",
+      "package": "util-linux",
+      "installed": "2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "util-linux"
+    },
+    {
+      "cve": "CVE-2026-78409",
+      "package": "bsdutils",
+      "installed": "1:2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "util-linux"
+    },
+    {
+      "cve": "CVE-2026-78409",
+      "package": "libblkid1",
+      "installed": "2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "util-linux"
+    },
+    {
+      "cve": "CVE-2026-78409",
+      "package": "liblastlog2-2",
+      "installed": "2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "util-linux"
+    },
+    {
+      "cve": "CVE-2026-78409",
+      "package": "libmount1",
+      "installed": "2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "util-linux"
+    },
+    {
+      "cve": "CVE-2026-78409",
+      "package": "libsmartcols1",
+      "installed": "2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "util-linux"
+    },
+    {
+      "cve": "CVE-2026-78409",
+      "package": "libuuid1",
+      "installed": "2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "util-linux"
+    },
+    {
+      "cve": "CVE-2026-78409",
+      "package": "login",
+      "installed": "1:4.16.0-2+really2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "util-linux"
+    },
+    {
+      "cve": "CVE-2026-78409",
+      "package": "mount",
+      "installed": "2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "util-linux"
+    },
+    {
+      "cve": "CVE-2026-78409",
+      "package": "util-linux",
+      "installed": "2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "util-linux"
+    },
+    {
+      "cve": "CVE-2026-78410",
+      "package": "bsdutils",
+      "installed": "1:2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "util-linux"
+    },
+    {
+      "cve": "CVE-2026-78410",
+      "package": "libblkid1",
+      "installed": "2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "util-linux"
+    },
+    {
+      "cve": "CVE-2026-78410",
+      "package": "liblastlog2-2",
+      "installed": "2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "util-linux"
+    },
+    {
+      "cve": "CVE-2026-78410",
+      "package": "libmount1",
+      "installed": "2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "util-linux"
+    },
+    {
+      "cve": "CVE-2026-78410",
+      "package": "libsmartcols1",
+      "installed": "2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "util-linux"
+    },
+    {
+      "cve": "CVE-2026-78410",
+      "package": "libuuid1",
+      "installed": "2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "util-linux"
+    },
+    {
+      "cve": "CVE-2026-78410",
+      "package": "login",
+      "installed": "1:4.16.0-2+really2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "util-linux"
+    },
+    {
+      "cve": "CVE-2026-78410",
+      "package": "mount",
+      "installed": "2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "util-linux"
+    },
+    {
+      "cve": "CVE-2026-78410",
+      "package": "util-linux",
+      "installed": "2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "util-linux"
+    },
+    {
+      "cve": "CVE-2026-8458",
+      "package": "curl",
+      "installed": "8.14.1-2+deb13u7",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "curl"
+    },
+    {
+      "cve": "CVE-2026-8458",
+      "package": "libcurl4t64",
+      "installed": "8.14.1-2+deb13u7",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "curl"
+    },
+    {
+      "cve": "CVE-2026-91094",
+      "package": "dpkg",
+      "installed": "1.22.22",
+      "severity": "HIGH",
+      "status": "affected",
+      "fixed_version": "",
+      "family": "dpkg"
+    },
+    {
+      "cve": "CVE-2026-9538",
+      "package": "perl-base",
+      "installed": "5.40.1-6+deb13u1",
+      "severity": "HIGH",
+      "status": "fix_deferred",
+      "fixed_version": "",
+      "family": "perl"
+    }
+  ]
+}

@@ -3,8 +3,18 @@
 services:
   backend:
     image: ${KRISHINECT_BACKEND_IMAGE:?set reviewed immutable backend image}
+    # Keep this runtime contract when reviewing residual Debian findings.
+    user: "10001:10001"
+    privileged: false
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,size=256m,mode=1777
     environment:
       APP_ENV: production
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+      PYTHONUTF8: "1"
       DATABASE_URL: ${PRODUCTION_DATABASE_URL:?set authorized private production database URL}
       JWT_SECRET_KEY: ${PRODUCTION_JWT_SECRET:?set a secure release JWT secret}
       AUTH_COOKIE_SECURE: "true"

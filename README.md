@@ -9,7 +9,7 @@
   <p>Smart agriculture · Geospatial intelligence · Agricultural commerce</p>
 
   <a href="https://github.com/MeghnaTomar17/krishinect-smart-agriculture-platform/actions/workflows/release-ci.yml"><img src="https://github.com/MeghnaTomar17/krishinect-smart-agriculture-platform/actions/workflows/release-ci.yml/badge.svg?branch=main" alt="Release CI status" /></a>
-  <a href="https://github.com/MeghnaTomar17/krishinect-smart-agriculture-platform/actions/runs/52582471921">Verified release CI</a>
+  <a href="https://github.com/MeghnaTomar17/krishinect-smart-agriculture-platform/actions/runs/52698026174">Verified release CI</a>
   · <a href="#engineering-at-a-glance">Engineering metrics</a>
   · <a href="#getting-started">Getting started</a>
   · <a href="#release-status">Release status</a>
@@ -35,10 +35,10 @@ The project began as a hackathon idea in my first year of college and evolved in
 | Independent agricultural intelligence services | 6 |
 | ORM application tables | 31 |
 | Alembic migrations | 14 |
-| Distinct passing automated CI tests | 585 |
+| Distinct passing automated CI tests (latest verified CI) | 588 |
 | Git commits reachable from the measured revision | 40 |
 
-Measured at [`63edc90`](https://github.com/MeghnaTomar17/krishinect-smart-agriculture-platform/commit/63edc906a167b45804ab3e5dfac079510eb131d1), 29 December 2026 IST. Source inventory: 12,486 backend Python lines, 10,499 frontend TS/JS/CSS lines and 5,552 ML service Python lines. Physical lines include comments and blanks; tests, notebooks, migrations, generated outputs, dependencies and datasets are excluded. Endpoint counts include explicitly declared health/metadata operations, not framework-generated OpenAPI routes. Route count excludes the catch-all 404. These are engineering counts, not user or impact statistics.
+Source and Git inventory measured at [`63edc90`](https://github.com/MeghnaTomar17/krishinect-smart-agriculture-platform/commit/63edc906a167b45804ab3e5dfac079510eb131d1), 29 December 2026 IST. Test count updated from successful [CI run 52698026174](https://github.com/MeghnaTomar17/krishinect-smart-agriculture-platform/actions/runs/52698026174) at `f9a1946`, 30 December 2026 IST. Source inventory: 12,486 backend Python lines, 10,499 frontend TS/JS/CSS lines and 5,552 ML service Python lines. Physical lines include comments and blanks; tests, notebooks, migrations, generated outputs, dependencies and datasets are excluded. Endpoint counts include explicitly declared health/metadata operations, not framework-generated OpenAPI routes. Route count excludes the catch-all 404. These are engineering counts, not user or impact statistics.
 
 ## Product capabilities
 
@@ -276,18 +276,18 @@ For an already provisioned, authorized private full-stack candidate, the [integr
 
 ## Testing and quality gates
 
-[Release CI run 52582471921](https://github.com/MeghnaTomar17/krishinect-smart-agriculture-platform/actions/runs/52582471921) succeeded on `63edc90` in 3m 38s. All four jobs passed.
+[Release CI run 52698026174](https://github.com/MeghnaTomar17/krishinect-smart-agriculture-platform/actions/runs/52698026174) succeeded on `f9a1946`. All four jobs passed; the pinned CI inventory was 588 tests. Earlier baseline run 52582471921 passed 585 tests.
 
 | Verification | Distinct passing cases / result |
 | --- | ---: |
-| Backend security | 317 |
+| Backend security | 320 |
 | PostgreSQL/PostGIS integration | 104 |
 | Frontend | 164 |
-| **Total CI test inventory** | **585** |
+| **Total CI test inventory** | **588** |
 | TypeScript, ESLint and production frontend build | Passed |
-
-The initial [container security scan](https://github.com/MeghnaTomar17/krishinect-smart-agriculture-platform/actions/runs/52695498126) completed on the same application revision but did not pass the vulnerability gate. See [release image security checkpoint](docs/engineering/RELEASE_IMAGE_SECURITY_CHECKPOINT.md) for remediation and remaining acceptance. The 585 passing tests above are historical verified evidence, not a claim that the security-remediation candidate has passed.
 | Source-only backend and web Docker image builds | Passed |
+
+The [second container scan](https://github.com/MeghnaTomar17/krishinect-smart-agriculture-platform/actions/runs/52702781329) cleared all critical, Python and web findings. The strict gate remains failed for 69 Debian HIGH occurrences (21 CVEs). See the [release image security checkpoint](docs/engineering/RELEASE_IMAGE_SECURITY_CHECKPOINT.md) for remaining runtime validation and owner-reviewed acceptance.
 
 The CI count excludes earlier repeated runs, historical standalone ML tests and manual smoke checks. Integration tests use a separate disposable PostGIS instance with actual-server identity and mutation guards. Do not point pytest at a regular development or production database.
 
@@ -321,13 +321,13 @@ The public privacy policy is implemented at `/privacy` in the application. Publi
 
 ## Release status
 
-| Area | Status at 29 December 2026 |
+| Area | Status at 30 December 2026 |
 | --- | --- |
 | Integrated private local application | Owner-confirmed functional acceptance |
 | Database migration and reviewed catalogue publication | Verified on development; disposable fixtures excluded |
 | India API automatic synchronization implementation | Live disposable acceptance passed; production scheduler off |
 | Source-only GitHub CI and Docker builds | Passed |
-| Production vulnerability screening and image packaging | First scan completed; 103 HIGH / 6 CRITICAL findings, remediation and rescan pending |
+| Production vulnerability screening and image packaging | Rescan: 69 HIGH / 0 CRITICAL, Python and web findings cleared; Debian residual review pending |
 | Azure production infrastructure, domain/HTTPS, backup/restore rehearsal | Pending |
 | Public provider activation and restricted ML artifact delivery | Separate approval and verification required |
 | M06 predictive forecasts | Not qualified; remain unavailable |
