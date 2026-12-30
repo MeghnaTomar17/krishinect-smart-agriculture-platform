@@ -1,0 +1,104 @@
+name: KrishiNect release security (source-only)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan-release-images:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      SOURCE_SHA: 63edc906a167b45804ab3e5dfac079510eb131d1
+      VULN_SCANNER_VERSION: '0.77.0'
+      CHECKSUMS_SHA256: 8bae635124385ea8e63dfbf5308ea30df8de6326a01be38368360b67de65977a
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 63edc906a167b45804ab3e5dfac079510eb131d1
+          persist-credentials: false
+      - name: Build only the accepted source revision with resolved base digests
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          out="$RUNNER_TEMP/krishinect-scan"
+          mkdir -p "$out"
+          printf 'source_sha=%s\n' "$SOURCE_SHA" > "$out/provenance.txt"
+          resolve_base() {
+            local tag=$1 digest
+            docker pull --platform linux/amd64 "$tag" >&2 || return 1
+            digest=$(docker image inspect --format '{{index .RepoDigests 0}}' "$tag") || return 1
+            [[ "$digest" =~ @sha256:[a-f0-9]{64}$ ]] || { echo "Base digest not resolved: $tag" >&2; return 1; }
+            printf '%s=%s\n' "$tag" "$digest" >> "$out/provenance.txt"
+            printf '%s' "$digest"
+          }
+          py=$(resolve_base python:3.12-slim)
+          node=$(resolve_base node:22-alpine)
+          nginx=$(resolve_base nginx:alpine)
+          # Only the FROM lines change in this ephemeral checkout; ignore files stay effective.
+          sed -i "s|^FROM python:3.12-slim$|FROM $py|" backend/Dockerfile.production
+          sed -i "s|^FROM node:22-alpine AS build$|FROM $node AS build|; s|^FROM nginx:alpine$|FROM $nginx|" frontend/Dockerfile.production
+          grep -Fx "FROM $py" backend/Dockerfile.production
+          grep -Fx "FROM $node AS build" frontend/Dockerfile.production
+          grep -Fx "FROM $nginx" frontend/Dockerfile.production
+          docker build --platform linux/amd64 --label "org.opencontainers.image.revision=$SOURCE_SHA" -f backend/Dockerfile.production -t krishinect-backend:scan backend
+          docker build --platform linux/amd64 --label "org.opencontainers.image.revision=$SOURCE_SHA" -f frontend/Dockerfile.production -t krishinect-web:scan frontend
+          for image in krishinect-backend:scan krishinect-web:scan; do
+            docker image inspect "$image" --format '{{.Id}} {{.Size}}' | sed "s|^|$image |" >> "$out/provenance.txt"
+          done
+          docker run --rm --network none --entrypoint python krishinect-backend:scan -c "from pathlib import Path; import json; assert len(json.loads(Path('knowledge/starter_corpus.json').read_text())) == 15; assert len(json.loads(Path('knowledge/additional_corpus.json').read_text())) == 20; assert not Path('.env').exists()"
+          docker run --rm --network none --entrypoint sh krishinect-web:scan -ec 'test -f /usr/share/nginx/html/index.html; test -z "$(find /usr/share/nginx/html -type f -iname "*gradcam-validation*" -print)"'
+      - name: Install checksum-verified Trivy binary
+        shell: bash
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d)
+          cd "$work"
+          archive="trivy_${VULN_SCANNER_VERSION}_Linux-64bit.tar.gz"
+          checksums="trivy_${VULN_SCANNER_VERSION}_checksums.txt"
+          url="https://github.com/aquasecurity/trivy/releases/download/v${VULN_SCANNER_VERSION}"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' "$url/$checksums" -o "$checksums"
+          printf '%s  %s\n' "$CHECKSUMS_SHA256" "$checksums" | sha256sum -c -
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' "$url/$archive" -o "$archive"
+          awk -v name="$archive" '$2 == name || $2 == "*" name {print}' "$checksums" > selected.sha256
+          test "$(wc -l < selected.sha256)" -eq 1
+          sha256sum -c selected.sha256
+          mkdir -p "$RUNNER_TEMP/trivy-bin"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/trivy-bin" trivy
+          "$RUNNER_TEMP/trivy-bin/trivy" --version
+      - name: Scan both source-only images without vulnerability exclusions
+        id: scan
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/krishinect-scan"
+          scanner="$RUNNER_TEMP/trivy-bin/trivy"
+          for name in krishinect-backend krishinect-web; do
+            "$scanner" image --scanners vuln --severity HIGH,CRITICAL --ignorefile /dev/null --format json --output "$out/$name.json" --timeout 10m "$name:scan"
+            jq -e '.Results | type == "array" and length > 0' "$out/$name.json" >/dev/null
+          done
+          "$scanner" --version >> "$out/provenance.txt"
+          printf 'image\tHIGH\tCRITICAL\n' > "$out/summary.tsv"
+          for name in krishinect-backend krishinect-web; do
+            jq -r --arg image "$name" '[$image, ([.Results[].Vulnerabilities[]? | select(.Severity == "HIGH")] | length), ([.Results[].Vulnerabilities[]? | select(.Severity == "CRITICAL")] | length)] | @tsv' "$out/$name.json" >> "$out/summary.tsv"
+          done
+          cat "$out/summary.tsv"
+          cat "$out/provenance.txt"
+          (cd "$out" && sha256sum provenance.txt summary.tsv krishinect-backend.json krishinect-web.json > SHA256SUMS)
+      - name: Retain source-only vulnerability evidence (no image archives)
+        if: steps.scan.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: krishinect-source-only-security-${{ github.run_id }}
+          path: ${{ runner.temp }}/krishinect-scan/
+          retention-days: 7
+          if-no-files-found: error
+      - name: Fail release gate if high or critical findings remain unreviewed
+        shell: bash
+        run: |
+          set -euo pipefail
+          awk -F '\t' 'NR > 1 {if ($2 != 0 || $3 != 0) failed=1; rows++} END {exit(failed || rows != 2)}' "$RUNNER_TEMP/krishinect-scan/summary.tsv"
