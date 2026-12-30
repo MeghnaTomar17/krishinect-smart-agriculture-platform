@@ -9,7 +9,7 @@ const modules = [
   ['Plant Disease Detection', 'Classify supported plant-leaf images and examine model attention.', 'Leaf image → Classification → Grad-CAM', 'Image classification'],
   ['Historical Regional Yield Estimation', 'Explore historical district-level crop yield estimates, not current-season farm predictions.', 'District · Crop · Historical year', 'Historical regional estimate'],
   ['Next-Day Soil Moisture Estimation', 'Use the latest measured moisture as a persistence-based next-day reference, not an irrigation prescription.', 'Latest measurement → Next day', 'Persistence baseline'],
-  ['Historical Market Price Intelligence', 'Explore supported historical market series. Predictive forecasting did not pass qualification and remains unavailable.', 'Market · Variety · Grade · Date', 'Historical research'],
+  ['Historical Market Price Intelligence', 'Explore 50 supported historical market series and observed price trends. This module provides historical intelligence, not future-price forecasts.', 'Market · Variety · Grade · Date', 'Historical research'],
 ];
 
 const links = [['Platform', '#platform'], ['Intelligence', '#intelligence'], ['For Farmers', '#farmers'], ['For Buyers', '#buyers']];
@@ -57,8 +57,8 @@ export default function Landing() {
       <p className="terrain-image-caption">Illustrative agricultural landscape</p>
     </section>
     <section className="landing-metrics" aria-label="Platform highlights">
-      <div><strong>6</strong><span>Intelligence modules</span></div><div><strong>27</strong><span>States & union territories</span></div><div><strong>271</strong><span>Mandi commodities</span></div><div><strong>2</strong><span>Farmer & buyer workspaces</span></div>
-      <p>Market coverage: verified import of 16,200 official observations dated 28 December 2026.</p>
+      <div><strong>6</strong><span>Intelligence modules</span></div><div><strong>27</strong><span>States & union territories</span></div><div><strong>283</strong><span>Mandi commodities at launch</span></div><div><strong>2</strong><span>Farmer & buyer workspaces</span></div>
+      <p>Market coverage: 30,341 official observations verified at launch (28–29 December 2026), with daily updates.</p>
     </section>
     <section id="platform" className="landing-section">
       <div className="landing-section-heading"><h2>From field to market.</h2><p>A connected workspace for the people who grow, manage and source agricultural produce.</p></div>
@@ -81,7 +81,7 @@ export default function Landing() {
       {showPrivatePreview ? <figure><img src="/private-preview/gradcam-validation.png" width="1280" height="1152" loading="lazy" onError={() => setShowPrivatePreview(false)} alt="Validation leaf photographs with model attention heatmaps, including correct and incorrect classifications"/><figcaption>Existing CNN validation figure (local portfolio preview). Images: <a href="https://github.com/spMohanty/PlantVillage-Dataset">PlantVillage (Hughes, Salathe and Mohanty)</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>; research illustration, not diagnostic evidence.</figcaption></figure> : <div className="landing-plant-public-note"><h3>How model attention works</h3><p>Grad-CAM highlights regions that influence a trained classifier. A highlighted region is not proof of disease, and a confident prediction can still be incorrect.</p><p>Validation imagery is not distributed in the public release. Research source: <a href="https://github.com/spMohanty/PlantVillage-Dataset">PlantVillage (CC BY-SA 3.0)</a>.</p></div>}
     </section>
     <section className="landing-section landing-split" id="markets">
-      <div><h2>Price intelligence with a source and a date.</h2><p>Explore official AGMARKNET observations by commodity and geography, find nearby markets within supported coverage, and discover agricultural listings.</p><p>Historical market research remains separate from operational observations. Automatic synchronization is not yet operationally accepted.</p><Link className="landing-text-link" to="/marketplace">Explore the marketplace →</Link></div><MarketPreview/>
+      <div><h2>Price intelligence with a source and a date.</h2><p>Explore official AGMARKNET observations by commodity and geography, find nearby markets within supported coverage, and discover agricultural listings.</p><p>Official market observations synchronize automatically every day at 8 PM IST through India API, with source attribution and freshness information. Historical market intelligence remains separate from daily operational prices.</p><Link className="landing-text-link" to="/marketplace">Explore the marketplace →</Link></div><MarketPreview/>
     </section>
     <section className="landing-section landing-connected">
       <div className="landing-section-heading"><h2>One connected agricultural workspace.</h2><p>From field records and weather to knowledge, trading and conversations.</p></div>
