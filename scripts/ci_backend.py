@@ -73,7 +73,7 @@ def main() -> None:
     for name in ("ML_CROP_RECOMMENDATION_URL", "ML_FERTILIZER_RECOMMENDATION_URL", "ML_DISEASE_DETECTION_URL",
                  "ML_YIELD_PREDICTION_URL", "ML_IRRIGATION_ENGINE_URL", "ML_PRICE_FORECASTING_URL"):
         env[name] = "http://127.0.0.1:1"
-    suite, expected = "security_tests", 317
+    suite, expected = "security_tests", 320
     if args.suite == "integration":
         verify_ci_database()
         env.update(TEST_DATABASE_URL=CI_URL, KRISHINECT_ALLOW_TEST_DB_MUTATION="1", KRISHINECT_TEST_DB_DISPOSABLE="YES")

@@ -60,7 +60,7 @@ class GradCAM(BaseModel):
     @model_validator(mode='after')
     def image(self):
         try:
-            with Image.open(io.BytesIO(base64.b64decode(self.data, validate=True))) as im:
+            with Image.open(io.BytesIO(base64.b64decode(self.data, validate=True)), formats=["PNG"]) as im:
                 if im.format != 'PNG' or im.size != (128,128) or im.mode != 'L' or getattr(im,'n_frames',1) != 1:
                     raise ValueError('Invalid explanation')
                 im.verify()

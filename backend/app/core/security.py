@@ -6,7 +6,8 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
 import bcrypt
-from jose import JWTError, jwt
+import jwt
+from jwt.exceptions import PyJWTError
 
 from app.core.config import get_settings
 
@@ -73,17 +74,9 @@ def decode_access_token(token: str) -> dict[str, Any]:
             algorithms=["HS256"],
             audience="krishinect-client",
             issuer="krishinect-api",
-            options={
-                "require_exp": True,
-                "require_iat": True,
-                "require_nbf": True,
-                "require_sub": True,
-                "require_jti": True,
-                "require_aud": True,
-                "require_iss": True,
-            },
+            options={"require": ["exp", "iat", "nbf", "sub", "jti", "aud", "iss"]},
         )
-    except JWTError as exc:
+    except (PyJWTError, ValueError, TypeError) as exc:
         raise ValueError("Invalid or expired token") from exc
 
 

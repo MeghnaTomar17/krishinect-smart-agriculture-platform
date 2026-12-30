@@ -31,11 +31,11 @@ def inspect_image(data):
         if not data or len(data)>MAX_FILE: raise ValueError()
         with warnings.catch_warnings():
             warnings.simplefilter('error', Image.DecompressionBombWarning)
-            with Image.open(io.BytesIO(data)) as im:
+            with Image.open(io.BytesIO(data), formats=["JPEG", "PNG", "WEBP"]) as im:
                 fmt=im.format; width,height=im.size
                 if fmt not in ('JPEG','PNG','WEBP') or width*height>16_000_000 or getattr(im,'n_frames',1)!=1: raise ValueError()
                 im.verify()
-            with Image.open(io.BytesIO(data)) as im: im.load()
+            with Image.open(io.BytesIO(data), formats=["JPEG", "PNG", "WEBP"]) as im: im.load()
         return fmt,width,height
     except Exception:
         raise HTTPException(422,'Uploaded file is not a valid supported image') from None

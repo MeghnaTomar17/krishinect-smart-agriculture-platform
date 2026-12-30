@@ -66,7 +66,7 @@ def _decode_image(content: bytes, expected_format: str) -> Image.Image:
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("error", Image.DecompressionBombWarning)
-            with Image.open(io.BytesIO(content)) as image:
+            with Image.open(io.BytesIO(content), formats=[expected_format]) as image:
                 if image.format != expected_format:
                     raise ValueError("Image type does not match its content")
                 if image.width * image.height > _MAX_IMAGE_PIXELS:
@@ -75,7 +75,7 @@ def _decode_image(content: bytes, expected_format: str) -> Image.Image:
                     raise ValueError("Animated images are not supported")
                 image.verify()
 
-            with Image.open(io.BytesIO(content)) as image:
+            with Image.open(io.BytesIO(content), formats=[expected_format]) as image:
                 if image.width * image.height > _MAX_IMAGE_PIXELS:
                     raise ValueError("Image dimensions exceed the allowed limit")
                 if getattr(image, "n_frames", 1) != 1:

@@ -2,6 +2,11 @@ name: KrishiNect release security (source-only)
 
 on:
   workflow_dispatch:
+    inputs:
+      source_sha:
+        description: 'Full main commit SHA with passing release CI'
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -12,18 +17,21 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      SOURCE_SHA: 63edc906a167b45804ab3e5dfac079510eb131d1
+      SOURCE_SHA: ${{ inputs.source_sha }}
+      WORKFLOW_SHA: ${{ github.sha }}
       VULN_SCANNER_VERSION: '0.77.0'
       CHECKSUMS_SHA256: 8bae635124385ea8e63dfbf5308ea30df8de6326a01be38368360b67de65977a
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: 63edc906a167b45804ab3e5dfac079510eb131d1
+          ref: ${{ github.sha }}
           persist-credentials: false
       - name: Build only the accepted source revision with resolved base digests
         shell: bash
         run: |
           set -euo pipefail
+          [[ "$SOURCE_SHA" =~ ^[a-f0-9]{40}$ ]]
+          test "$SOURCE_SHA" = "$WORKFLOW_SHA"
           test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
           out="$RUNNER_TEMP/krishinect-scan"
           mkdir -p "$out"

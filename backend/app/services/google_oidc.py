@@ -8,7 +8,8 @@ from datetime import datetime, timezone
 from urllib.parse import urlencode
 
 import httpx
-from jose import JOSEError, jwt
+import jwt
+from jwt.exceptions import PyJWTError
 from pydantic import EmailStr, TypeAdapter, ValidationError
 
 from app.core.config import Settings
@@ -49,13 +50,22 @@ def verify_id_token(token: str, keyset: dict, *, client_id: str, nonce_hash: str
         keys = [key for key in keyset["keys"] if key.get("kid") == kid]
         if len(keys) != 1 or keys[0].get("kty") != "RSA" or keys[0].get("alg", "RS256") != "RS256" or keys[0].get("use", "sig") != "sig":
             raise ValueError()
-        claims = jwt.decode(token, keys[0], algorithms=["RS256"], audience=client_id, issuer=_ISSUERS,
-                            access_token=access_token,
-                            options={"require_exp": True, "require_iat": True, "require_iss": True,
-                                     "require_aud": True, "require_sub": True})
+        key = jwt.PyJWK.from_dict(keys[0], algorithm="RS256").key
+        claims = jwt.decode(token, key, algorithms=["RS256"], audience=client_id, issuer=_ISSUERS,
+                            options={"require": ["exp", "iat", "iss", "aud", "sub"],
+                                     # Retain the explicit, bounded iat policy below.
+                                     "verify_iat": False})
         now = datetime.now(timezone.utc).timestamp()
         if type(claims["iat"]) is not int or type(claims["exp"]) is not int or claims["iat"] > now + 30 or claims["iat"] < now - 900 or claims["exp"] <= now:
             raise ValueError()
+        # PyJWT does not verify the optional OIDC access-token binding itself.
+        # RS256 fixes the hash to SHA-256; the left half is base64url encoded.
+        if "at_hash" in claims:
+            if not isinstance(access_token, str) or not access_token or not isinstance(claims["at_hash"], str):
+                raise ValueError()
+            expected_hash = base64.urlsafe_b64encode(hashlib.sha256(access_token.encode("ascii")).digest()[:16]).decode("ascii").rstrip("=")
+            if not secrets.compare_digest(expected_hash, claims["at_hash"]):
+                raise ValueError()
         if (isinstance(claims["aud"], list) and len(claims["aud"]) > 1 and claims.get("azp") != client_id) or ("azp" in claims and claims["azp"] != client_id):
             raise ValueError()
         nonce = claims.get("nonce")
@@ -73,7 +83,7 @@ def verify_id_token(token: str, keyset: dict, *, client_id: str, nonce_hash: str
         hd = claims.get("hd")
         authoritative = domain == "gmail.com" or (isinstance(hd, str) and hd.casefold() == domain)
         return GoogleClaims(sub, email, display_name, authoritative)
-    except (AttributeError, KeyError, ValueError, TypeError, JOSEError, ValidationError):
+    except (AttributeError, KeyError, ValueError, TypeError, PyJWTError, ValidationError):
         raise GoogleOIDCError("Invalid Google identity") from None
 
 

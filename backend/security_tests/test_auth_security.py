@@ -1,9 +1,13 @@
 """Database-independent checks for JWT and auth configuration boundaries."""
 
 from datetime import timedelta
+import base64
+import hashlib
+import hmac
+import json
 
 import pytest
-from jose import jwt
+import jwt
 from pydantic import ValidationError
 
 from app.core.config import Settings, get_settings
@@ -71,6 +75,23 @@ def test_token_validation_rejects_wrong_algorithm_issuer_audience_and_expiration
 def test_access_token_cannot_be_created_with_reserved_claim_overrides() -> None:
     with pytest.raises(ValueError):
         create_access_token("user-1", "farmer", "session-1", extra_claims={"role": "admin"})
+
+
+def test_existing_hs256_wire_format_and_required_claims() -> None:
+    claims = decode_access_token(create_access_token("user-1", "farmer", "session-1"))
+    secret = get_settings().JWT_SECRET_KEY.encode("utf-8")
+
+    def encode_part(value):
+        return base64.urlsafe_b64encode(json.dumps(value, separators=(",", ":")).encode()).rstrip(b"=")
+
+    # Independent JWS construction checks compatibility with already-issued HS256 tokens.
+    message = encode_part({"alg": "HS256", "typ": "JWT"}) + b"." + encode_part(claims)
+    signature = base64.urlsafe_b64encode(hmac.digest(secret, message, hashlib.sha256)).rstrip(b"=")
+    assert decode_access_token((message + b"." + signature).decode()) == claims
+    for required in ("exp", "iat", "nbf", "sub", "jti", "aud", "iss"):
+        incomplete = {key: value for key, value in claims.items() if key != required}
+        with pytest.raises(ValueError):
+            decode_access_token(jwt.encode(incomplete, secret, algorithm="HS256"))
 
 
 def test_password_hashing_rejects_bcrypt_byte_truncation() -> None:

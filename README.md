@@ -285,6 +285,8 @@ For an already provisioned, authorized private full-stack candidate, the [integr
 | Frontend | 164 |
 | **Total CI test inventory** | **585** |
 | TypeScript, ESLint and production frontend build | Passed |
+
+The initial [container security scan](https://github.com/MeghnaTomar17/krishinect-smart-agriculture-platform/actions/runs/52695498126) completed on the same application revision but did not pass the vulnerability gate. See [release image security checkpoint](docs/engineering/RELEASE_IMAGE_SECURITY_CHECKPOINT.md) for remediation and remaining acceptance. The 585 passing tests above are historical verified evidence, not a claim that the security-remediation candidate has passed.
 | Source-only backend and web Docker image builds | Passed |
 
 The CI count excludes earlier repeated runs, historical standalone ML tests and manual smoke checks. Integration tests use a separate disposable PostGIS instance with actual-server identity and mutation guards. Do not point pytest at a regular development or production database.
@@ -325,7 +327,7 @@ The public privacy policy is implemented at `/privacy` in the application. Publi
 | Database migration and reviewed catalogue publication | Verified on development; disposable fixtures excluded |
 | India API automatic synchronization implementation | Live disposable acceptance passed; production scheduler off |
 | Source-only GitHub CI and Docker builds | Passed |
-| Production vulnerability screening and image packaging | Pending; build success is not a security scan |
+| Production vulnerability screening and image packaging | First scan completed; 103 HIGH / 6 CRITICAL findings, remediation and rescan pending |
 | Azure production infrastructure, domain/HTTPS, backup/restore rehearsal | Pending |
 | Public provider activation and restricted ML artifact delivery | Separate approval and verification required |
 | M06 predictive forecasts | Not qualified; remain unavailable |

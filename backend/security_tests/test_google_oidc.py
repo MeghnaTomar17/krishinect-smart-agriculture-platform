@@ -1,5 +1,7 @@
 """Provider-mocked Google OIDC security checks; no database or network access."""
 
+import base64
+import hashlib
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
@@ -9,7 +11,8 @@ import pytest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import HTTPException
-from jose import jwk, jwt
+import jwt
+from jwt.algorithms import RSAAlgorithm
 from pydantic import ValidationError
 from starlette.requests import Request
 
@@ -36,7 +39,7 @@ def settings(**overrides):
 def keypair():
     private = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     pem = private.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
-    public = jwk.construct(private.public_key(), algorithm="RS256").to_dict()
+    public = RSAAlgorithm.to_jwk(private.public_key(), as_dict=True)
     return pem, {"keys": [public | {"kid": "test-key", "alg": "RS256", "use": "sig"}]}
 
 
@@ -92,9 +95,31 @@ def test_invalid_identity_claims_are_rejected(keypair, changes):
 def test_wrong_jwks_or_algorithm_is_rejected(keypair):
     with pytest.raises(GoogleOIDCError):
         verify_id_token(token(keypair), {"keys": []}, client_id=CLIENT, nonce_hash=hash_opaque_token(NONCE))
-    forged = jwt.encode({"sub": "fake"}, "synthetic-secret", algorithm="HS256", headers={"kid": "test-key"})
+    forged = jwt.encode({"sub": "fake"}, "synthetic-test-secret-at-least-32-bytes", algorithm="HS256", headers={"kid": "test-key"})
     with pytest.raises(GoogleOIDCError):
         verify_id_token(forged, keypair[1], client_id=CLIENT, nonce_hash=hash_opaque_token(NONCE))
+
+
+def test_oidc_access_token_hash_binding_is_preserved(keypair):
+    access = "synthetic-provider-access-token"
+    binding = base64.urlsafe_b64encode(hashlib.sha256(access.encode("ascii")).digest()[:16]).decode().rstrip("=")
+    signed = token(keypair, at_hash=binding)
+    kwargs = {"client_id": CLIENT, "nonce_hash": hash_opaque_token(NONCE)}
+    assert verify_id_token(signed, keypair[1], access_token=access, **kwargs).subject == "google-subject"
+    for invalid in (None, "", "different-access-token"):
+        with pytest.raises(GoogleOIDCError):
+            verify_id_token(signed, keypair[1], access_token=invalid, **kwargs)
+    for invalid_hash in (None, 123, "wrong", "\u00e9"):
+        with pytest.raises(GoogleOIDCError):
+            verify_id_token(token(keypair, at_hash=invalid_hash), keypair[1], access_token=access, **kwargs)
+
+
+def test_google_accepts_documented_issuer_alias_and_rejects_invalid_signature(keypair):
+    assert verify(keypair, iss="accounts.google.com").subject == "google-subject"
+    other = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    forged_keys = {"keys": [RSAAlgorithm.to_jwk(other.public_key(), as_dict=True) | {"kid": "test-key", "alg": "RS256", "use": "sig"}]}
+    with pytest.raises(GoogleOIDCError):
+        verify_id_token(token(keypair), forged_keys, client_id=CLIENT, nonce_hash=hash_opaque_token(NONCE))
 
 
 def request(query="", *, cookie="", origin=ORIGIN):
