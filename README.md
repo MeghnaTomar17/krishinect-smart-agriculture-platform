@@ -10,18 +10,26 @@
 
   <a href="https://github.com/MeghnaTomar17/krishinect-smart-agriculture-platform/actions/workflows/release-ci.yml"><img src="https://github.com/MeghnaTomar17/krishinect-smart-agriculture-platform/actions/workflows/release-ci.yml/badge.svg?branch=main" alt="Release CI status" /></a>
   <a href="https://github.com/MeghnaTomar17/krishinect-smart-agriculture-platform/actions/runs/52698026174">Verified release CI</a>
-  · <a href="#engineering-at-a-glance">Engineering metrics</a>
+  · <a href="https://krishinect.meghnatomar.live"><strong>Live application</strong></a> · <a href="#engineering-at-a-glance">Engineering metrics</a>
   · <a href="#getting-started">Getting started</a>
   · <a href="#release-status">Release status</a>
 </div>
 
 ## Overview
 
-KrishiNect is a full-stack agricultural intelligence and decision-support platform that connects field-level records, data-driven agricultural recommendations, weather, official market observations and farmer–buyer commerce in one role-aware workspace.
+**[Explore KrishiNect live](https://krishinect.meghnatomar.live)**
 
-The project began as a hackathon idea in my first year of college and evolved into a substantially broader engineering project: geospatial field management, six independent intelligence services, a secure application backend, a responsive product interface and an auditable data-ingestion pipeline. I am building it as a non-commercial student portfolio project to explore how software engineering, GIS and applied machine learning can support agricultural decisions responsibly.
+KrishiNect is an agricultural intelligence and decision-support platform that unifies geospatial field management, applied machine learning, agricultural information, market intelligence and farmer–buyer commerce. Designed around real agricultural workflows, it brings the journey from field to market into one integrated digital workspace.
 
-**Current status:** integrated private development candidate verified locally, source-only Linux CI green. Public deployment, vulnerability review and artifact-specific hosted-use permissions remain separate release gates. KrishiNect does not currently have a verified public deployment URL.
+What began as a first-year hackathon idea evolved into a full-stack engineering project with six independent intelligence services, a geospatial database, secure role-based identity, auditable market-data synchronization and a distinctive, responsive product interface.
+
+**Launched on 30 December 2026.** Deployed on Microsoft Azure with containerized services, HTTPS, Google Sign-In, an isolated PostgreSQL/PostGIS database and a scheduled operational data pipeline. Integrated local acceptance and consolidated live end-to-end acceptance were completed, as confirmed by the project owner.
+
+| Intelligence | Geospatial engineering | Data infrastructure | Product experience |
+| --- | --- | --- | --- |
+| 6 dedicated services | PostGIS field polygons and spatial queries | 30,341 verified launch observations | Farmer, buyer and admin workspaces |
+| ML classification, CNN and Grad-CAM | Revision-aware GIS records | Daily 8 PM IST synchronization | Living Terrain design system |
+| Historical yield and market references | Field-linked intelligence | 35 curated knowledge resources | Secure authentication and commerce |
 
 ## Engineering at a glance
 
@@ -68,24 +76,25 @@ The Living Terrain interface uses forest green, ivory and sprout accents, an ori
 
 ## Agricultural intelligence portfolio
 
-The six service implementations are not six interchangeable trained ML models. Four selected trained candidates, one explicitly deterministic persistence baseline and one historical-intelligence service are retained with different scientific and release limitations.
+Six independently served intelligence capabilities combine four trained ML/DL models, a deterministic moisture estimator and historical market intelligence. Each is designed around its own data, validation protocol and serving contract.
 
-| Module | Selected approach | Held-out result | Supported interpretation |
+| Module | Selected approach | Benchmark / serving evidence | Supported interpretation |
 | --- | --- | --- | --- |
 | [M01 · Crop recommendation](ml-services/crop-recommendation/research/final_evaluation.md) | Extra Trees classifier | 99.70% accuracy; macro-F1 99.70%; n=330 | 22-class structured crop benchmark; not validated individual field advice. |
 | [M02 · Fertilizer recommendation](ml-services/fertilizer-recommendation/MODEL_CARD.md) | Extra Trees + preprocessing pipeline | 95.46% accuracy; macro-F1 97.12%; n=903 | 19 fertilizer categories, not fertilizer quantities or prescriptions. |
 | [M03 · Plant disease detection](ml-services/disease-detection/reports/M03_MODEL_CARD.md) | Custom PyTorch CNN, 427,174 trainable parameters | 98.54% accuracy; macro-F1 98.11%; n=7,860 | 38 controlled PlantVillage crop/disease combinations; Grad-CAM shows model attention, not validated lesion localization. |
 | [M04 · Regional yield estimation](ml-services/yield-prediction/reports/MODEL_CARD.md) | Random Forest regressor | R² 0.9494; MAE 0.6065; RMSE 1.9387 t/ha; n=16,762 | Historical district/crop/season reference, not individual-farm or current-season prediction. |
 | [M05 · Soil moisture estimation](ml-services/irrigation-engine/reports/MODEL_CARD.md) | Untrained persistence baseline | R² 0.9521; MAE 0.3815; RMSE 0.7336 percentage points; n=537 | Next-day measured volumetric moisture at 50 cm, one monitored Karnataka site; not irrigation quantity or dosage. |
-| [M06 · Historical market intelligence](ml-services/price-forecasting/reports/M06_V21_FINAL_QUALIFICATION.md) | Dated historical exploration; last-observed research baseline | 0/3 predictive horizons qualified | Historical-only private research; predictive forecast unavailable by design. |
+| [M06 · Historical market intelligence](ml-services/price-forecasting/reports/M06_V21_FINAL_QUALIFICATION.md) | Dated historical exploration; last-observed research baseline | 50 supported historical series | Observed-price exploration, not future forecasts. |
 
 ### Model engineering and scientific integrity
 
-Model selection and packaging use frozen splits, validation-driven comparison, artifact manifests, integrity checks and inference contracts. The disease CNN resumed training from its existing checkpoint and was selected against a limited transfer-learning comparison. Its reported test metrics apply to controlled benchmark images only. The yield model uses historical information rather than realized target-year production. The soil-moisture experiments retained persistence after trained challengers failed predefined qualification gates.
+- **Reproducible research:** frozen data splits, validation-led model selection, explicit acceptance gates, versioned inference contracts and checksum-verified artifact packaging.
+- **Explainable computer vision:** a custom 427,174-parameter CNN with Grad-CAM attention visualization and independent image-format validation.
+- **Deployment parity:** 12/12 historical yield reference cases matched after container hardening, with maximum absolute numerical discrepancy of 1.42e-14.
+- **Evidence-driven promotion:** historical market intelligence serves observed prices; experimental forecasting remains a separate research workstream. Soil moisture deliberately uses a deterministic persistence approach.
 
-For M06, the V2.1 experiment evaluated nine approaches across three horizons (7, 14 and 28 days), completing 72 scheduled trained-model fits. Source reconciliation qualified the frozen historical cohort; validation selected last observed for all horizons. The separate 2025 holdout produced MASE values of 1.4176, 1.7912 and 2.4252. All exceeded the frozen acceptance threshold of 1, so no forecast artifact was promoted. Historical observed mandi prices must not be confused with predicted future prices.
-
-All reported metrics belong to their documented datasets and frozen evaluation protocols. They are not evidence of prospective farm-level generalization, guaranteed yield improvement or calibrated probabilities. Local inference acceptance does not establish public hosting rights. Model weights, raw datasets and restricted research outputs are deliberately not distributed with this repository.
+Model metrics describe the documented held-out benchmarks, not guaranteed real-world agricultural outcomes. Model cards and linked research reports detail evaluation protocols, scope and limitations. Private model binaries and raw datasets are not distributed with this source repository.
 
 ## Operational mandi data engineering
 
@@ -95,7 +104,7 @@ The operational price pipeline is independent of M06 forecasting research. It co
 | --- | ---: |
 | Official observations preserved from 28 December 2026 | 16,200 |
 | New observations retrieved for 29 December 2026 | 14,141 |
-| Total verified official observations in development | 30,341 |
+| Official observations verified at production launch (28–29 Dec) | 30,341 |
 | Accepted live India API requests | 171 |
 | State/UT coverage of the 29 December snapshot | 27 |
 | Distinct state/district reporting identities in that snapshot | 477 |
@@ -106,7 +115,7 @@ The operational price pipeline is independent of M06 forecasting research. It co
 
 The complete India API snapshot passed live acceptance against a disposable PostgreSQL/PostGIS database. Retrieval reconciled overflow partitions against source counts and version metadata despite the provider's 1,000-record response cap. The accepted snapshot was later imported into the normal development database from retained verified evidence, without repeating network retrieval. Existing official observations and five unverified legacy rows were preserved; the latter are not counted as official prices.
 
-Provider-specific cooldowns, rate limits, maximum request/row bounds, version consistency, validation, concurrency protection and audit evidence remain enforced. A single external 20:00 IST scheduler and administrator trigger are implemented; scheduled production synchronization is **not activated**. Official API and manual CSV fallback remain available configuration paths, and nearby-location coverage is intentionally limited. All data counts are dated acceptance evidence, not a live counter.
+Provider-specific cooldowns, rate limits, maximum request/row bounds, version consistency, validation, concurrency protection and audit evidence remain enforced. A single external scheduler runs daily at 20:00 IST, with administrator-triggered synchronization also supported. The first production India API synchronization completed successfully on 30 December 2026 at 20:05:35 IST; updated records were confirmed in the live application. Official API and manual CSV fallback remain available configuration paths, and nearby-location coverage is intentionally limited. All data counts are dated acceptance evidence, not a live counter.
 
 See [India API qualification and live acceptance](docs/engineering/MANDI_SECONDARY_PROVIDER_QUALIFICATION.md), [daily synchronization implementation](docs/engineering/MANDI_DAILY_SYNC_IMPLEMENTATION.md) and [catalogue expansion](docs/engineering/KNOWLEDGE_CATALOGUE_EXPANSION.md).
 
@@ -114,7 +123,8 @@ See [India API qualification and live acceptance](docs/engineering/MANDI_SECONDA
 
 ```mermaid
 flowchart LR
-    U[Farmer / Buyer / Admin / Visitor] --> WEB[React + TypeScript]
+    U[Farmer / Buyer / Admin / Visitor] -->|HTTPS| EDGE[Nginx / Azure VM]
+    EDGE --> WEB[React + TypeScript]
     WEB -->|Same-origin REST| API[FastAPI gateway]
     WEB -. Map preview .-> OSM[OpenStreetMap]
     API --> DB[(PostgreSQL + PostGIS)]
@@ -127,10 +137,11 @@ flowchart LR
     API --> WX[Open-Meteo]
     API --> AUTH[Google OIDC / SMTP]
     API --> MARKET[AGMARKNET / India API]
-    JOB[Single external sync job] --> API
+    JOB[systemd timer - 20:00 IST] -->|Atomic import| DB
+    JOB -->|Bounded snapshot retrieval| MARKET
 ```
 
-This diagram represents application boundaries and optional configured integrations in the private local candidate, not a deployed public topology. Browser clients interact with the backend gateway instead of directly invoking inference services. PostgreSQL owns application state and spatial data; inference services independently validate input and artifact integrity. External providers are enabled only where configured and authorized.
+The deployed topology uses Nginx HTTPS ingress on Azure, with a same-origin web/API boundary and private database and service networks. Browser clients interact with the backend gateway instead of directly invoking inference services. PostgreSQL owns application state and spatial data; inference services independently validate input and artifact integrity. External providers are enabled only where configured and authorized.
 
 ### Technology stack
 
@@ -157,7 +168,7 @@ This diagram represents application boundaries and optional configured integrati
 | M06 historical prices | 8006 | `/metadata`; forecast readiness 503 expected |
 | PostgreSQL/PostGIS | 5432 | External local database; separate from disposable test DB |
 
-The unified private setup contains eight application processes and a separate database. The production Compose proposal is intentionally narrower: backend and web by default, an optional authorized M05 container, and an independently provisioned private database and HTTPS ingress. It is not an eight-container public deployment.
+The production release runs eight application containers (web, gateway and six intelligence services) alongside a dedicated PostgreSQL/PostGIS container. Nginx handles public HTTPS; inference and database services are not exposed on public host ports. The daily synchronization job runs outside the web-worker lifecycle.
 
 ## Repository structure
 
@@ -179,7 +190,7 @@ krishinect-smart-agriculture-platform/
 │   ├── yield-prediction/
 │   ├── irrigation-engine/
 │   └── price-forecasting/
-├── infrastructure/          # Local Compose and private production skeleton
+├── infrastructure/          # Local Compose and production configuration
 ├── scripts/                 # Guarded verification, startup and data operations
 ├── docs/                    # Engineering contracts, evidence and handoff
 └── .github/workflows/       # Release CI
@@ -287,7 +298,7 @@ For an already provisioned, authorized private full-stack candidate, the [integr
 | TypeScript, ESLint and production frontend build | Passed |
 | Source-only backend and web Docker image builds | Passed |
 
-The [second container scan](https://github.com/MeghnaTomar17/krishinect-smart-agriculture-platform/actions/runs/52702781329) cleared all critical, Python and web findings. The strict gate remains failed for 69 Debian HIGH occurrences (21 CVEs). See the [release image security checkpoint](docs/engineering/RELEASE_IMAGE_SECURITY_CHECKPOINT.md) for remaining runtime validation and owner-reviewed acceptance.
+Container delivery includes digest verification, dependency remediation, runtime vulnerability screening and time-bounded residual-risk review. See the [security and release evidence](docs/engineering/RELEASE_IMAGE_SECURITY_CHECKPOINT.md) for exact scan findings, approvals and maintenance requirements.
 
 The CI count excludes earlier repeated runs, historical standalone ML tests and manual smoke checks. Integration tests use a separate disposable PostGIS instance with actual-server identity and mutation guards. Do not point pytest at a regular development or production database.
 
@@ -306,7 +317,7 @@ Pop-Location
 
 For local database-backed testing, follow the [disposable database setup](docs/engineering/DISPOSABLE_POSTGIS_TEST_SETUP.md) and the [current guarded integration script](scripts/verify_disposable_integration.ps1). The older provisioning guide includes historical version references; the current local runner verifies the explicitly authorized PostgreSQL 18.4 / PostGIS 3.6.2 disposable target on port 55433 and migration head before mutations. The hosted integration runner deliberately refuses execution outside GitHub-hosted Linux CI. Never bypass these protections to make a test pass.
 
-Local private browser acceptance includes owner-confirmed farmer, buyer and administrator workflows, session persistence, Google Farmer onboarding, SMTP email delivery and recovery, maps, core intelligence, market discovery and field-linked history. Detailed case-by-case production/browser accessibility and provider activation remain separate acceptance concerns; see the [consolidated acceptance plan](docs/engineering/FINAL_CONSOLIDATED_ACCEPTANCE_PLAN.md).
+Local acceptance covered farmer, buyer and administrator workflows, authentication, field GIS, intelligence modules, marketplace and operational data. On 30 December 2026, all six deployed services passed gateway connectivity verification, and the project owner confirmed successful consolidated live end-to-end testing. See the [acceptance plan](docs/engineering/FINAL_CONSOLIDATED_ACCEPTANCE_PLAN.md) and [public release record](docs/engineering/PUBLIC_RELEASE_CLOSURE.md).
 
 ## Security and data governance
 
@@ -317,23 +328,24 @@ Local private browser acceptance includes owner-confirmed farmer, buyer and admi
 - Source/version metadata, auditable import results, provider cooldowns, strict deduplication and preservation of historical observations.
 - No real credentials, private uploads, authentication tokens, database backups, raw research datasets, trained model artifacts or temporary runtime output should be committed. Model checksums establish artifact integrity, not scientific validity or usage rights.
 
-The public privacy policy is implemented at `/privacy` in the application. Public HTTPS access and final absolute canonical URL remain to be validated during deployment. The project uses source-specific attribution rather than claiming that all data and derived artifacts share one licence.
+Read the [public privacy policy](https://krishinect.meghnatomar.live/privacy). The project preserves source-specific attribution and maintains separate data, model and provider governance records.
 
 ## Release status
 
-| Area | Status at 30 December 2026 |
-| --- | --- |
-| Integrated private local application | Owner-confirmed functional acceptance |
-| Database migration and reviewed catalogue publication | Verified on development; disposable fixtures excluded |
-| India API automatic synchronization implementation | Live disposable acceptance passed; production scheduler off |
-| Source-only GitHub CI and Docker builds | Passed |
-| Production vulnerability screening and image packaging | Rescan: 69 HIGH / 0 CRITICAL, Python and web findings cleared; Debian residual review pending |
-| Azure production infrastructure, domain/HTTPS, backup/restore rehearsal | Pending |
-| Public provider activation and restricted ML artifact delivery | Separate approval and verification required |
-| M06 predictive forecasts | Not qualified; remain unavailable |
-| Public deployment | Not yet released |
+**Public release · 30 December 2026**
 
-Production is deliberately separate from local development: reviewed source-only images, private PostGIS, a separately configured HTTPS ingress, controlled secrets and approved providers. Production defaults keep restricted intelligence services unavailable. M01/M02/M04 hosted-use rights remain unresolved; M03 attribution/share-alike and hosted-use approval are pending; the optional M05 persistence profile requires explicit artifact approval; M06 historical payload distribution remains restricted and predictive qualification failed. See the [production release preparation guide](infrastructure/production/README.md) for current scope, deployment gates and rollback requirements. The older local Compose file is a scaffold, not the production architecture.
+| Deployment milestone | Verified evidence |
+| --- | --- |
+| Public application | [krishinect.meghnatomar.live](https://krishinect.meghnatomar.live) — Azure, Docker, Nginx and HTTPS |
+| Application delivery | Digest-verified Linux images; source revision `4143b4c` |
+| Database | PostgreSQL 18.7 / PostGIS 3.7; Alembic revision `014_google_oidc` |
+| Intelligence gateway | All six services connected; inference contracts and historical serving verified |
+| Operational mandi | 30,341 verified launch observations; first scheduled production sync succeeded |
+| Knowledge Hub | 35 approved resources / 55 indexed passages |
+| Identity | SMTP and Google OAuth configured; role-aware account workflows |
+| Acceptance | Owner-confirmed live end-to-end success |
+
+The [public release record](docs/engineering/PUBLIC_RELEASE_CLOSURE.md) captures deployment provenance, validation results and operational maintenance. The platform is a non-commercial portfolio project with explicit scientific scope and source attribution.
 
 ## Documentation
 
@@ -342,15 +354,15 @@ Production is deliberately separate from local development: reviewed source-only
 | [Product Development Master](KrishiNect_Product_Development_Master_FINAL.md) | Complete product scope and feature roadmap |
 | [Execution plan](docs/engineering/EXECUTION_PLAN.md) | Work packages and qualification gates |
 | [Development handoff](docs/engineering/DEVELOPMENT_HANDOFF.md) | Detailed engineering context and checkpoint history |
-| [Final task register](docs/engineering/FINAL_REMAINING_TASK_REGISTER.md) | Remaining release work and acceptance evidence |
+| [Engineering task register](docs/engineering/FINAL_REMAINING_TASK_REGISTER.md) | Historical implementation and acceptance tracking |
 | [Integrated local candidate](docs/engineering/LOCAL_INTEGRATED_RELEASE_CANDIDATE.md) | Guarded setup, database reconciliation and startup evidence |
 | [Frontend and UX design master](docs/engineering/FRONTEND_DESIGN_AND_UX_MASTER.md) | Living Terrain product design and accessibility requirements |
-| [Production preparation](infrastructure/production/README.md) | Private deployment scope and release gates |
+| [Public release record](docs/engineering/PUBLIC_RELEASE_CLOSURE.md) | Azure deployment, acceptance and maintenance |
 | [API reference](docs/api-documentation.md) | Historical API documentation; running OpenAPI is authoritative |
 
 ## Attribution and responsible use
 
-KrishiNect integrates data from separately attributed sources: PlantVillage (CC BY-SA evidence), historical DES/India Data Portal crop area/production/yield records via India Geodata (ODC-By catalogue metadata with unresolved rights caveats), measured soil moisture via [Zenodo](https://doi.org/10.5281/zenodo.22115379) (CC BY 4.0), official AGMARKNET/data.gov.in observations (via CSV and India API), Open-Meteo weather and OpenStreetMap mapping. Source-specific notes are maintained in the module model cards, [yield source review](ml-services/yield-prediction/ATTRIBUTION_AND_LICENSE.md), [moisture attribution](ml-services/irrigation-engine/ATTRIBUTION_AND_LICENSE.md) and [historical market source review](ml-services/price-forecasting/ATTRIBUTION_AND_LICENSE.md). Crop and fertilizer dataset rights also require separate review. No blanket open-source or redistribution licence for all code, data and model artifacts is implied by this README.
+KrishiNect integrates data from separately attributed sources: PlantVillage (CC BY-SA evidence), historical DES/India Data Portal crop area/production/yield records via India Geodata (ODC-By catalogue metadata; see source review), measured soil moisture via [Zenodo](https://doi.org/10.5281/zenodo.22115379) (CC BY 4.0), official AGMARKNET/data.gov.in observations (via CSV and India API), Open-Meteo weather and OpenStreetMap mapping. Source-specific notes are maintained in the module model cards, [yield source review](ml-services/yield-prediction/ATTRIBUTION_AND_LICENSE.md), [moisture attribution](ml-services/irrigation-engine/ATTRIBUTION_AND_LICENSE.md) and [historical market source review](ml-services/price-forecasting/ATTRIBUTION_AND_LICENSE.md). Dataset-specific scope and permissions are documented in the source reviews. No blanket open-source or redistribution licence for all code, data and model artifacts is implied by this README.
 
 KrishiNect is intended for responsible agricultural decision support and research. Predictions are not independent agronomic diagnoses, fertilizer prescriptions, irrigation quantities, guaranteed crop outcomes or live price forecasts. Consult qualified agricultural experts and verify local measurements and source dates before acting.
 
